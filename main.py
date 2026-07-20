@@ -1,6 +1,14 @@
 import os
 import sys
 
+# Injection des dossiers backend/ et tools/ dans le path pour conserver les imports existants
+_backend_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'backend')
+_tools_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tools')
+if _backend_path not in sys.path:
+    sys.path.insert(0, _backend_path)
+if _tools_path not in sys.path:
+    sys.path.insert(0, _tools_path)
+
 # Configuration de l'encodage standard en UTF-8 pour supporter les emojis et caractères spéciaux sur Windows
 try:
     sys.stdout.reconfigure(encoding='utf-8')
@@ -72,6 +80,7 @@ try:
             "[SPEAKER]": ("🎙️", "cyan"),
             "[BIOMETRICS]": ("🎙️", "cyan"),
             "[VAD]": ("🎙️", "cyan"),
+            "[WAKEWORD]": ("🎙️", "cyan"),
             "[AV LIVE]": ("🛡️", "cyan"),
             "[AV]": ("🛡️", "cyan"),
             "[AUDIOSTREAMMANAGER]": ("🔊", "cyan"),
@@ -318,7 +327,8 @@ try:
         init_wakeword()
         WAKEWORD_MODEL = WakeWordDetector()
         WAKEWORD_THRESHOLD = float(_cfg_ww.get("wakeword_threshold", 0.35))
-        print(f"✔  [WAKEWORD] openWakeWord 'hey jarvis' initialisé (seuil {WAKEWORD_THRESHOLD}). Le STT n'est appelé qu'après détection locale.")
+        _ww_nom = next(iter(WAKEWORD_MODEL.model.models), "?")
+        print(f"✔  [WAKEWORD] openWakeWord '{_ww_nom}' initialisé (seuil {WAKEWORD_THRESHOLD}). Le STT n'est appelé qu'après détection locale.")
     else:
         print("ℹ  [WAKEWORD] openWakeWord désactivé via config (use_openwakeword=false).")
 except Exception as e:
@@ -3616,8 +3626,8 @@ async def resoudre_commandes_locales(texte):
 
     # --- TRANSFORMATION DE L'ORBE EN MOT ---
     _mots_orbe = ["écrit le mot", "écris le mot", "ecris le mot", "écrit moi", "écris moi", "ecris moi", "écris-moi", "ecris-moi", "orbe écrit", "orbe ecris"]
+    word = ""
     if any(m in t for m in _mots_orbe):
-        word = ""
         for prefix in _mots_orbe:
             if prefix in t:
                 parts = t.split(prefix, 1)
@@ -3626,10 +3636,23 @@ async def resoudre_commandes_locales(texte):
                     if word.startswith("le mot "):
                         word = word[7:].strip()
                 break
-        if word:
-            word = word.rstrip(".?! ")
-            _safe_ws_send(json.dumps({"action": "orb_write_word", "word": word}))
-            return f"Très bien monsieur, je reconfigure l'orbe pour dessiner le mot : {word}."
+    else:
+        # Forme naturelle "écris X" / "écrit X" (sans "le mot"/"moi") → orbe,
+        # uniquement si X est court : on évite de détourner une vraie dictée
+        # (mail, message, long texte) qui doit partir vers le cloud.
+        for prefix in ("écris ", "écrit ", "ecris ", "ecrit "):
+            if t.startswith(prefix):
+                candidat = t[len(prefix):].strip().rstrip(".?! ")
+                _mots_dictee = ("mail", "email", "e-mail", "message", "sms", "code",
+                                "document", "lettre", "texte", " dans ", " sur ", " à ")
+                if candidat and len(candidat.split()) <= 3 and len(candidat) <= 25 \
+                   and not any(a in candidat for a in _mots_dictee):
+                    word = candidat
+                break
+    if word:
+        word = word.rstrip(".?! ")
+        _safe_ws_send(json.dumps({"action": "orb_write_word", "word": word}))
+        return f"Très bien monsieur, je reconfigure l'orbe pour dessiner le mot : {word}."
 
     # --- DECLENCHEMENT PROTOCOLE DEMONSTRATION ORBE ---
     if any(k in t for k in ["démonstration", "demonstration", "démo", "demo", "lance la démo", "lance une démo", "lance une démonstration", "lance la démonstration", "protocole de démo", "fais une démo", "fais une demo"]):
@@ -6004,7 +6027,7 @@ else:
 def start_mobile_http_server():
     """Serveur HTTP minimal pour servir l'interface mobile sur le port 8080."""
     import http.server
-    mobile_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mobile")
+    mobile_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "interfaces", "mobile")
     if not os.path.exists(mobile_dir):
         print("[MOBILE] Dossier mobile/ introuvable, serveur non demarre.")
         return
@@ -6095,7 +6118,7 @@ def main():
         print(f"[DÉMARRAGE] Impossible de libérer les ports : {_e}")
 
     # Lancer le serveur Frontend
-    frontend_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend")
+    frontend_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "interfaces", "frontend")
     frontend_process = None
     FRONTEND_URL = "http://localhost:5173"
 
@@ -6612,7 +6635,7 @@ async def handle_cortex_ws(data, websocket):
 
         # 2. Souvenirs locaux clé-valeur
         souvenirs_kv = []
-        mem_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jarvis_memoire.json")
+        mem_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "jarvis_memoire.json")
         if os.path.exists(mem_path):
             try:
                 with open(mem_path, "r", encoding="utf-8") as f:
@@ -6631,7 +6654,7 @@ async def handle_cortex_ws(data, websocket):
                 print(f"[CORTEX] Erreur lecture jarvis_memoire.json : {err}")
                 
         # Charger les synapses personnalisées créées par Drag-and-Link
-        synapses_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jarvis_synapses.json")
+        synapses_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "jarvis_synapses.json")
         custom_links = []
         if os.path.exists(synapses_path):
             try:
@@ -6663,7 +6686,7 @@ async def handle_cortex_ws(data, websocket):
             new_key = user_txt.replace("Fait retenu : ", "").strip()
             new_val = assistant_txt.replace("Valeur mémorisée : ", "").strip()
             
-            mem_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jarvis_memoire.json")
+            mem_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "jarvis_memoire.json")
             if os.path.exists(mem_path):
                 try:
                     with open(mem_path, "r", encoding="utf-8") as f:
@@ -6725,7 +6748,7 @@ async def handle_cortex_ws(data, websocket):
         if souvenir_id.startswith("kv_"):
             # Suppression clé-valeur locale
             key_to_delete = souvenir_id[3:]
-            mem_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jarvis_memoire.json")
+            mem_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "jarvis_memoire.json")
             if os.path.exists(mem_path):
                 try:
                     with open(mem_path, "r", encoding="utf-8") as f:
@@ -6767,7 +6790,7 @@ async def handle_cortex_ws(data, websocket):
         if souvenir_id.startswith("kv_"):
             # Fait local clé-valeur
             key = souvenir_id[3:]
-            mem_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jarvis_memoire.json")
+            mem_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "jarvis_memoire.json")
             if os.path.exists(mem_path):
                 try:
                     with open(mem_path, "r", encoding="utf-8") as f:
@@ -6814,7 +6837,7 @@ async def handle_cortex_ws(data, websocket):
         from_id = data.get("from_id")
         to_id = data.get("to_id")
         if from_id and to_id:
-            synapses_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jarvis_synapses.json")
+            synapses_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "jarvis_synapses.json")
             custom_links = []
             if os.path.exists(synapses_path):
                 try:

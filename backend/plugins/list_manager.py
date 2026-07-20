@@ -3,7 +3,7 @@ import json
 import builtins
 import asyncio
 
-_LISTES_PATH = "jarvis_listes.json"
+_LISTES_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data", "jarvis_listes.json")  # backend/plugins/ -> racine projet
 
 def _charger_listes():
     if os.path.exists(_LISTES_PATH):

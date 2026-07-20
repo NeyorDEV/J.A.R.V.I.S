@@ -21,7 +21,7 @@ class JarvisAgent:
     def __init__(self,
                  api_key: str = None,
                  model: str = "gemini-2.5-flash",
-                 memory_file: str = "jarvis_memoire.json"):
+                 memory_file: str = "data/jarvis_memoire.json"):
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY")
         self.model = model
         self.memory_file = Path(memory_file)
@@ -74,7 +74,7 @@ class JarvisAgent:
             "\n\nTu es connecte a Home Assistant, la domotique de mylane. "
             "Quand mylane parle de lumieres, prises, chauffage, temperature, "
             "scenes ou alarme, tu DOIS generer une commande JSON. "
-            "Pour CES demandes domotiques UNIQUEMENT, reponds avec le JSON."\n
+            "Pour CES demandes domotiques UNIQUEMENT, reponds avec le JSON.\n"
         )
         return base
 
@@ -110,7 +110,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run the JARVIS agent scaffold.")
     parser.add_argument("message", nargs="+", help="User message for the agent.")
     parser.add_argument("--model", default="gemini-2.5-flash", help="Model to use.")
-    parser.add_argument("--memory-file", default="jarvis_memoire.json", help="Memory file path.")
+    parser.add_argument("--memory-file", default="data/jarvis_memoire.json", help="Memory file path.")
     args = parser.parse_args()
 
     agent = JarvisAgent(model=args.model, memory_file=args.memory_file)

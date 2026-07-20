@@ -17,7 +17,7 @@ if os.name == 'nt':
         os.environ["PATH"] = cudnn_bin + os.pathsep + os.environ["PATH"]
 
 # Chemin vers la DB vectorielle
-CHROMA_PATH = os.path.join(os.path.dirname(__file__), "chroma_db")
+CHROMA_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data", "chroma_db")
 
 # Variable globale pour le client et la collection afin d'éviter de les recharger à chaque fois
 _client = None
