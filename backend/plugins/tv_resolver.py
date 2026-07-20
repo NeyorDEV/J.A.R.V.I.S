@@ -14,7 +14,7 @@ from adb_shell.auth.keygen import keygen
 TV_NAME = "43PUS7906/12"
 TV_IP   = "192.168.0.151"
 TV_MAC  = "24-b7-2a-74-97-db"
-ADB_KEY_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "adb_key")
+ADB_KEY_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "adb_key")
 
 def get_adb_signer():
     """Génère ou récupère la clé de signature ADB."""

@@ -27,7 +27,7 @@ Tu es l'intelligence artificielle de JARVIS. Ton but est de modifier ou d'ajoute
 Tu as un accès complet de lecture/écriture sur ton code source.
 
 Voici la structure de ton projet pour t'orienter :
-- main2.py : Orchestrateur principal Python (gestion des resolvers de commandes et exécution)
+- main.py : Orchestrateur principal Python (gestion des resolvers de commandes et exécution)
 - core/
   - brain.py : Client de génération Gemini/Groq
   - speech.py : Moteur de synthèse vocale (TTS)
@@ -62,10 +62,10 @@ Pour MODIFIER un fichier existant, fournis une portion de code existant extrême
 Ne renvoie aucun texte explicatif en dehors du JSON. Sois extrêmement rigoureux sur la syntaxe TypeScript, CSS et Python.
 
 ---------------------------------------------------------
-CONSIGNES D'ÉDITIONS CRITIQUES POUR MAIN2.PY :
-Si tu dois importer et enregistrer un nouveau resolver (ex : plugins.recipe_resolver) dans main2.py, voici les blocs EXACTS du fichier sur lesquels faire tes remplacements :
+CONSIGNES D'ÉDITIONS CRITIQUES POUR MAIN.PY :
+Si tu dois importer et enregistrer un nouveau resolver (ex : plugins.recipe_resolver) dans main.py, voici les blocs EXACTS du fichier sur lesquels faire tes remplacements :
 
-1. Bloc d'importation des resolvers dans main2.py :
+1. Bloc d'importation des resolvers dans main.py :
 ---------------------------------------------
 import plugins.dom_controller_resolver
 import plugins.developer_resolver
@@ -74,7 +74,7 @@ Remplacement type pour ajouter ton import :
 target_code: "import plugins.dom_controller_resolver\nimport plugins.developer_resolver"
 replacement_code: "import plugins.dom_controller_resolver\nimport plugins.developer_resolver\nimport plugins.recipe_resolver"
 
-2. Bloc de la chaîne de résolution locale dans traiter_reponse_ia (main2.py) :
+2. Bloc de la chaîne de résolution locale dans traiter_reponse_ia (main.py) :
 ---------------------------------------------
         # TENTATIVE DE RÉSOLUTION LOCALE (Commandes, Math, Français, etc.)
         print(f"[DEBUG] Tentative de résolution locale pour : {texte_utilisateur}")
@@ -248,7 +248,7 @@ async def resoudre_developpement(cmd):
             "- Le HUD possède déjà la structure HTML '#recipe-modal' dans frontend/index.html.\n"
             "- Le HUD possède déjà le style CSS pour le widget recette dans frontend/src/style.css.\n"
             "- Le HUD possède déjà le gestionnaire de messages 'show_recipe' dans frontend/src/main.ts qui attend un message WebSocket de type 'show_recipe' avec les champs 'recipe_title' (string), 'ingredients' (array of strings) et 'instructions' (array of strings).\n"
-            "- Ainsi, pour la demande de widget de recette, TU NE DOIS PAS MODIFIER les fichiers frontend (index.html, main.ts, etc.). Il te suffit de créer le plugin Python backend 'plugins/recipe_resolver.py' qui va capter la demande vocale, utiliser un appel LLM interne si nécessaire pour générer la recette demandée de manière structurée, puis renvoyer l'action WebSocket 'show_recipe' correspondante via le courtier d'actions génériques de main2.py, et enfin importer et enregistrer ce resolver dans main2.py."
+            "- Ainsi, pour la demande de widget de recette, TU NE DOIS PAS MODIFIER les fichiers frontend (index.html, main.ts, etc.). Il te suffit de créer le plugin Python backend 'plugins/recipe_resolver.py' qui va capter la demande vocale, utiliser un appel LLM interne si nécessaire pour générer la recette demandée de manière structurée, puis renvoyer l'action WebSocket 'show_recipe' correspondante via le courtier d'actions génériques de main.py, et enfin importer et enregistrer ce resolver dans main.py."
         )
         prompt = f"L'utilisateur (mylane) demande la modification suivante :\n\"{description}\"\n{contexte_codebase}\n\nGénère le tableau JSON des modifications de code nécessaires."
         

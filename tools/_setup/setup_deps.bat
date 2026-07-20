@@ -173,7 +173,7 @@ echo @echo off
 echo TITLE J.A.R.V.I.S - www.techenclair.fr
 echo COLOR 0B
 echo cd /d "%%~dp0"
-echo ".\venv\Scripts\python.exe" "main2.py"
+echo ".\venv\Scripts\python.exe" "main.py"
 echo pause
 ) > "DEMARRER_JARVIS.bat"
 

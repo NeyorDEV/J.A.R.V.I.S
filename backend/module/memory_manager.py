@@ -5,7 +5,8 @@ from google.genai import types
 
 # MEMOIRE PERSISTANTE
 # ==========================================
-MEMOIRE_FILE = "jarvis_memoire.json"
+_ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # racine projet (backend/module/ -> N:\JARVIS)
+MEMOIRE_FILE = os.path.join(_ROOT_DIR, "data", "jarvis_memoire.json")
 
 def charger_memoire():
     if os.path.exists(MEMOIRE_FILE):
@@ -48,7 +49,7 @@ def construire_contexte_memoire():
 # ==========================================
 # HISTORIQUE CONVERSATIONS PERSISTANT
 # ==========================================
-HISTORIQUE_CONV_FILE = "jarvis_conversations.json"
+HISTORIQUE_CONV_FILE = os.path.join(_ROOT_DIR, "data", "jarvis_conversations.json")
 MAX_ECHANGES_FICHIER = 200   # max échanges stockés sur disque
 MAX_ECHANGES_CHARGE  = 30    # échanges rechargés au démarrage (contexte IA)
 

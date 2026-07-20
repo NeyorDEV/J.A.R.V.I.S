@@ -15,7 +15,7 @@ import asyncio
 def _charger_user_name():
     try:
         _dir = os.path.dirname(os.path.abspath(__file__))
-        _root = os.path.dirname(_dir) if os.path.basename(_dir) == "module" else _dir
+        _root = os.path.dirname(os.path.dirname(_dir))  # backend/module/ -> racine projet
         _p = os.path.join(_root, "jarvis_config.json")
         with open(_p, "r", encoding="utf-8") as _f:
             return json.load(_f).get("user_name", "Mylane")
@@ -25,7 +25,7 @@ def _charger_user_name():
 def _update_ha_env():
     global HA_URL, HA_TOKEN, HA_HEADERS
     _dir = os.path.dirname(os.path.abspath(__file__))
-    _root = os.path.dirname(_dir) if os.path.basename(_dir) == "module" else _dir
+    _root = os.path.dirname(os.path.dirname(_dir))  # backend/module/ -> racine projet
     load_dotenv(os.path.join(_root, ".env"), override=True)
     HA_URL    = os.getenv("HA_URL", "").rstrip("/")
     HA_TOKEN  = os.getenv("HA_TOKEN", "")
@@ -447,7 +447,7 @@ def _charger_custom_ha_entities():
     global PIECES_LUMIERES, PIECES_PRISES, PIECES_CAPTEURS
     try:
         _dir = os.path.dirname(os.path.abspath(__file__))
-        _root = os.path.dirname(_dir) if os.path.basename(_dir) == "module" else _dir
+        _root = os.path.dirname(os.path.dirname(_dir))  # backend/module/ -> racine projet
         path = os.path.join(_root, "jarvis_config.json")
         if os.path.exists(path):
             with open(path, "r", encoding="utf-8") as f:

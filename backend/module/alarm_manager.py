@@ -12,8 +12,8 @@ from datetime import datetime, timedelta
 import re
 
 _dir = os.path.dirname(os.path.abspath(__file__))
-_root = os.path.dirname(_dir) if os.path.basename(_dir) == "module" else _dir
-ALARM_FILE = os.path.join(_root, "alarmes.json")
+_root = os.path.dirname(os.path.dirname(_dir))  # backend/module/ -> racine projet
+ALARM_FILE = os.path.join(_root, "data", "alarmes.json")
 
 # Callback global — sera défini par main2.py
 _parler_callback = None
