@@ -17,7 +17,7 @@ import requests
 
 from controller.deezer_controller import deezer_obtenir_titre_encours
 
-_BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # racine projet
 
 
 def _clients():

@@ -55,7 +55,7 @@ class AudioStreamManager:
     def _load_gain(self):
         self.software_gain = 1.0
         try:
-            config_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jarvis_config.json")
+            config_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "jarvis_config.json")  # backend/core/ -> racine projet
             if os.path.exists(config_path):
                 import json
                 with open(config_path, "r", encoding="utf-8") as f:

@@ -66,7 +66,7 @@ async def resoudre_apps_localement(texte):
         import json as _j
         lien_perso = ""
         try:
-            _p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "jarvis_config.json")
+            _p = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "jarvis_config.json")  # backend/plugins/ -> racine projet
             with open(_p, "r", encoding="utf-8") as _f:
                 lien_perso = _j.load(_f).get("musique_lien", "").strip()
         except: pass

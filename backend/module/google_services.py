@@ -40,8 +40,8 @@ def get_google_creds():
     # Chemins absolus basés sur l'emplacement de la racine de JARVIS
     _dir = os.path.dirname(os.path.abspath(__file__))
     _root = os.path.dirname(_dir) if os.path.basename(_dir) == "module" else _dir
-    token_path       = os.path.join(_root, "token.pickle")
-    credentials_path = os.path.join(_root, "credentials.json")
+    token_path       = os.path.join(_root, "config", "token.pickle")
+    credentials_path = os.path.join(_root, "config", "credentials.json")
 
     creds = None
     if os.path.exists(token_path):
