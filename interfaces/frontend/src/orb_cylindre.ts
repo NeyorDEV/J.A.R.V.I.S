@@ -430,13 +430,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     g.restore();
   }
 
-  function chemin(x: number, y: number, w: number, h: number, c: number, tab: boolean): void {
-    g.beginPath(); g.moveTo(x, y); g.lineTo(x + w - c, y); g.lineTo(x + w, y + c); g.lineTo(x + w, y + h); g.lineTo(x + c, y + h); g.lineTo(x, y + h - c);
-    if (tab) { g.lineTo(x, y + h * 0.62); g.lineTo(x - 5, y + h * 0.62 - 5); g.lineTo(x - 5, y + h * 0.38 + 5); g.lineTo(x, y + h * 0.38); }
-    g.closePath();
-  }
-
-  /** Cadre d'un panneau : fond sombre, double trait très fin, coin coupé, languette à gauche, coins repères. */
+  /** Cadre d'un panneau latéral : seulement un repère blanc en angle et un repère discret en bas (plus de boîte). */
   function fr(x: number, y: number, _w: number, h: number, a: number, _tab = true): void {
     // Style casque d'Iron Man (comme les widgets, css/21_flottant.css) : pas de boîte, un repère blanc en angle et un repère discret en bas
     g.save(); g.shadowColor = "#00e5ff"; g.shadowBlur = 6; g.strokeStyle = A("255,255,255", 0.95 * a); g.lineWidth = 1.6;

@@ -282,6 +282,30 @@ export function handleCodeWorkshopMessage(data: JarvisMessage): boolean {
   return false;
 }
 
+let suiviEditeur = 0;
+const LANGAGES: Record<string, string> = { py: "PYTHON", ts: "TYPESCRIPT", js: "JAVASCRIPT", html: "HTML", css: "CSS", json: "JSON", md: "MARKDOWN", bat: "BATCH", ps1: "POWERSHELL", yml: "YAML", yaml: "YAML" };
+
+/** Numéros de ligne (colonne graduée à gauche) et barre d'état de l'éditeur : ligne, colonne, langage, nombre de lignes, « non enregistré ». */
+function suivreEditeur(textarea: HTMLTextAreaElement, nomFichier: string): void {
+  const gutter = document.getElementById("code-editor-gutter"), statut = document.getElementById("code-editor-statut");
+  if (!gutter || !statut) return;
+  let modifie = false, derniere = -1;
+  const langage = LANGAGES[(nomFichier.split(".").pop() ?? "").toLowerCase()] ?? "TEXTE";
+  const maj = (): void => {
+    const n = textarea.value.split("\n").length;
+    if (n !== derniere) { derniere = n; gutter.textContent = Array.from({ length: n }, (_, i) => String(i + 1)).join("\n"); }
+    gutter.scrollTop = textarea.scrollTop;
+    const avant = textarea.value.slice(0, textarea.selectionStart), ligne = avant.split("\n").length, colonne = avant.length - avant.lastIndexOf("\n");
+    statut.textContent = `LIGNE ${ligne} · COLONNE ${colonne} · ${langage} · UTF-8 · ${n} LIGNES${modifie ? " · NON ENREGISTRÉ" : ""}`;
+  };
+  textarea.oninput = () => { modifie = true; maj(); };
+  for (const ev of ["keyup", "click", "scroll", "select"]) textarea.addEventListener(ev, maj);
+  document.getElementById("save-code-btn")?.addEventListener("click", () => { modifie = false; maj(); });
+  window.clearInterval(suiviEditeur);
+  suiviEditeur = window.setInterval(() => { if (!document.getElementById("code-editor-modal")?.classList.contains("hidden")) maj(); }, 400);   // le contenu arrive du backend après l'ouverture
+  maj();
+}
+
 export function openCodeEditorModal(filePath: string, projectName?: string) {
   const modal = document.getElementById("code-editor-modal");
   const filenameEl = document.getElementById("code-editor-filename");
@@ -312,6 +336,7 @@ export function openCodeEditorModal(filePath: string, projectName?: string) {
   if (filepathEl) filepathEl.textContent = `Fichier : ${fullPath}`;
 
   textarea.value = `// Chargement de ${filePath} depuis le disque...`;
+  suivreEditeur(textarea, filePath);
 
   if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
     wsRef.current.send(JSON.stringify({ type: "read_file", action: "read_file", filepath: fullPath }));

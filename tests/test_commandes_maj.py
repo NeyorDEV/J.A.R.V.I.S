@@ -3,6 +3,11 @@ import asyncio
 import os
 import sys
 
+import pytest
+
+pytest.importorskip("edge_tts")   # le chargement des commandes locales tire la synthèse vocale : ignoré là où elle n'est pas installée (CI)
+pytest.importorskip("pygame")
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
 
