@@ -9,6 +9,7 @@ import chess
 
 import core.shared as shared
 import core.speech as speech
+from core import appareils
 from controller.actions_pc import recenser_applications
 from core.confirmation import resoudre_confirmation
 from core.etat_parole import get_is_speaking, set_stop_parler
@@ -41,28 +42,50 @@ from plugins.list_manager import _relire_listes
 # On filtre donc l'en-tête Origin : les clients légitimes sont soit natifs
 # (pywebview : pas d'Origin), soit servis en local (Vite).
 # Tout le reste — c'est-à-dire un vrai site distant — est refusé.
-def _origine_autorisee(websocket) -> bool:
+def _classer(websocket) -> str:
+    """« local » (HUD du PC), « distant » (appareil appairé : jeton exigé) ou « refuse » : voir core/appareils.classer_connexion."""
+    if getattr(websocket, "canal", "") == "relais":   # navigateur du Remote Control (core/remote_control.py) : déjà chiffré de bout en bout, mais jeton exigé comme pour le wifi
+        return "distant"
     try:
         # websockets >= 12 expose request.headers ; les versions antérieures request_headers
         entetes = getattr(getattr(websocket, "request", None), "headers", None)
         if entetes is None:
             entetes = getattr(websocket, "request_headers", None)
         origine = entetes.get("Origin") if entetes else None
+        ip = (getattr(websocket, "remote_address", None) or ("",))[0]
+        return appareils.classer_connexion(origine, ip, entetes)
     except Exception:
-        return True  # en cas de doute on n'enferme pas l'utilisateur dehors
+        return "refuse"
 
-    if not origine:
-        return True  # client natif (pywebview) : pas d'Origin
 
-    o = origine.lower().strip()
-    # « null » et file:// sont refusés : une iframe sandbox d'un site distant envoie « Origin: null ».
-    # Extension JARVIS (Chrome / Opera) : son origine « chrome-extension://<id> » était
-    # refusée, si bien qu'elle ne se connectait jamais.
-    if o.startswith("chrome-extension://"):
-        return True
-    # Le HUD n'est servi que sur le port 5173 (Vite ou dist/) : les autres ports locaux (Vue de Dieu 4173, serveurs de dev) ne sont pas le HUD
-    import re as _re_o
-    return bool(_re_o.match(r"^https?://(localhost|127\.0\.0\.1|\[::1\]):5173$", o))
+async def _authentifier_distant(websocket):
+    """Premier message d'un appareil distant : {"type": "auth", "jeton"} ou {"type": "appairer", "code", "nom"}. Renvoie l'appareil, ou None (connexion fermée)."""
+    from core.audit_log import consigner
+    appareil = None
+    try:
+        brut = await asyncio.wait_for(websocket.recv(), 10)
+        d = json.loads(brut)
+        if d.get("type") == "auth":
+            appareil = appareils.verifier_jeton(d.get("jeton"))
+        elif d.get("type") == "appairer":
+            res = appareils.echanger_code(str(d.get("code", "")), str(d.get("nom", "")))
+            if res:
+                appareil, jeton = res
+                await websocket.send(json.dumps({"action": "appairage_ok", "jeton": jeton, "nom": appareil["nom"]}))
+                consigner("appareil_appaire", nom=appareil["nom"])
+    except Exception:
+        appareil = None
+    if appareil is None:
+        consigner("appareil_refuse")
+        print("[WEB] ⛔ Appareil distant refusé (jeton ou code invalide).")
+        try:
+            await websocket.send(json.dumps({"action": "auth_refuse"}))
+            await websocket.close(code=1008, reason="Authentification refusee")
+        except Exception:
+            pass
+        return None
+    await websocket.send(json.dumps({"action": "auth_ok", "nom": appareil["nom"], "complet": bool(appareil.get("complet"))}))
+    return appareil
 
 
 def _origine_extension(websocket) -> bool:
@@ -112,13 +135,20 @@ def _en_tache_de_fond(coro):
 
 
 async def gerer_connexion_ws(websocket):
-    if not _origine_autorisee(websocket):
-        print("[WEB] ⛔ Connexion refusée : origine non autorisée (site web distant ?).")
+    mode = _classer(websocket)
+    if mode == "refuse":
+        print("[WEB] ⛔ Connexion refusée : origine ou adresse non autorisée (site web distant ?).")
         try:
             await websocket.close(code=1008, reason="Origine non autorisee")
         except Exception:
             pass
         return
+    appareil = None
+    if mode == "distant":
+        appareil = await _authentifier_distant(websocket)
+        if appareil is None:
+            return
+        shared.APPAREILS_WS[websocket] = appareil
 
     est_extension = _origine_extension(websocket)
     if est_extension:
@@ -130,7 +160,7 @@ async def gerer_connexion_ws(websocket):
     else:
         shared.CONNECTED_CLIENTS.add(websocket)
         shared.interface_deja_connectee = True
-        print(f"[WEB] HUD connecté (clients : {len(shared.CONNECTED_CLIENTS)})")
+        print(f"[WEB] {'Appareil « ' + appareil['nom'] + ' »' if appareil else 'HUD'} connecté (clients : {len(shared.CONNECTED_CLIENTS)})")
 
     if not est_extension:
         # Force le broadcast immédiat de tous les widgets
@@ -149,6 +179,9 @@ async def gerer_connexion_ws(websocket):
         async for message in websocket:
             try:
                 data = json.loads(message)
+                if appareil is not None and data.get("type") not in appareils.TYPES_DISTANTS:
+                    print(f"[WEB] Message « {data.get('type')} » refusé pour l'appareil « {appareil['nom']} ».")
+                    continue
                 if est_extension:
                     # Une extension n'a accès qu'à ses propres messages (authentification, réponses)
                     await traiter_message_extension(websocket, data)
@@ -157,6 +190,11 @@ async def gerer_connexion_ws(websocket):
                     shared.STOP_PARLER = True
                     set_stop_parler(True)
                     speech.vider_files()
+                    try:
+                        from module import agent_web
+                        agent_web.arreter()   # le bouton Stop arrête aussi l'agent web en cours
+                    except Exception:
+                        pass
                     print("[WEB] Signal STOP audio recu")
                 elif data.get("type") == "toggle_mic":
                     shared.MIC_MUTED = not shared.MIC_MUTED
@@ -184,6 +222,10 @@ async def gerer_connexion_ws(websocket):
                     from core.audit_log import consigner
                     consigner("partage_cle_gev", fournisseur=fournisseur, ok=ok)   # jamais la clé elle-même
                     await websocket.send(json.dumps({"action": "vue_de_dieu_partage", "fournisseur": fournisseur, "ok": ok, "texte": texte}))
+                elif data.get("type") == "open_url":   # lien du panneau de résultats de l'agent web (seules les adresses affichées sont ouvrables)
+                    from module import agent_web
+                    print(f"[WEB] open_url reçu : {str(data.get('url', ''))[:90]}")
+                    await agent_web.ouvrir_lien(str(data.get("url", "")))
                 elif data.get("type") == "toggle_fullscreen":
                     if hasattr(shared, "_WEBVIEW_WINDOW") and shared._WEBVIEW_WINDOW:
                         shared._WEBVIEW_WINDOW.toggle_fullscreen()
@@ -274,13 +316,18 @@ async def gerer_connexion_ws(websocket):
                             shared.STOP_PARLER = True
                             set_stop_parler(True)
                             speech.vider_files()
-                        elif re.search(r"\b(re-?enregistre|enregistre|mets? a jour)\s+ma voix\b",
+                        elif appareil is None and re.search(r"\b(re-?enregistre|enregistre|mets? a jour)\s+ma voix\b",
                                        unicodedata.normalize("NFD", texte.lower()).encode("ascii", "ignore").decode()):
                             # Enrôlement vocal du créateur lancé par la boucle d'écoute (core/ecoute.py)
                             shared.ENROLEMENT_CLAVIER = True
                         else:
-                            # Clavier du HUD local (utilisateur physiquement présent) → de confiance
-                            asyncio.ensure_future(gerer_reponse_ia(texte, de_confiance=True))
+                            if appareil is None:
+                                # Clavier du HUD local (utilisateur physiquement présent) → de confiance
+                                asyncio.ensure_future(gerer_reponse_ia(texte, de_confiance=True))
+                            else:
+                                # Téléphone : les droits du clavier du PC seulement si le créateur les a accordés (« donne l'accès complet au téléphone »), sinon régime invité
+                                complet = bool(appareil.get("complet"))
+                                asyncio.ensure_future(gerer_reponse_ia(texte, de_confiance=complet, profil=None if complet else "guest"))
                 elif data.get("type") == "screen_frame":
                     req_id = data.get("id")
                     if req_id in shared.PENDING_SCREEN_CAPTURES:
@@ -410,5 +457,6 @@ async def gerer_connexion_ws(websocket):
     finally:
         shared.CONNECTED_CLIENTS.discard(websocket)
         shared.CLIENTS_EXTENSION.discard(websocket)
+        shared.APPAREILS_WS.pop(websocket, None)
         ext_deconnecter(websocket)
         print(f"[WEB] {'Extension déconnectée' if est_extension else 'HUD déconnecté'} (clients : {len(shared.CONNECTED_CLIENTS)})")

@@ -52,6 +52,7 @@ def est_action_oriented(texte):
         "envoie", "envoyer", "réponds", "repondre", "reponds", "agenda", "calendrier", "partage", "partager", "tableur", "ligne",
         "cellule", "mail", "email", "courriel", "doc", "document", "téléverse", "televerse", "téléverser", "televerser", "charge",
         "charger", "dossier", "sheet", "sheets", "docs",
+        "trouve", "trouver", "réserve", "reserve", "réserver", "reserver", "prends", "prendre", "commande", "commander", "achète", "achete", "acheter", "compare", "comparer", "inscris", "inscrire", "remplis", "remplir",   # tâches web (agent web)
         "play", "open", "close", "launch", "start", "stop", "turn", "switch", "set", "remind", "timer", "volume", "pause", "skip", "next", "show", "hide", "search", "send", "delete", "remove", "add", "create", "mute", "shut", "restart", "lights", "calendar", "playlist", "song", "music"
     ]
     # Mots entiers : « met » dans « permet », « doc » dans « docteur », « ligne » dans « alignement » rangeaient des conversations dans les actions
@@ -118,7 +119,7 @@ _INTERJECTIONS = {
 # répond à toute phrase ressemblant à un ancien échange) reste en tout dernier.
 _ORDRE_RESOLVEURS = [
     # Commandes précises (phrases ou mots-clés explicites)
-    "resoudre_repetition", "resoudre_quota_stt", "resoudre_cout_llm", "resoudre_briefing", "resoudre_journal", "resoudre_sauvegarde", "resoudre_macros", "resoudre_presse_papiers", "resoudre_dictee", "resoudre_conversation", "resoudre_habitudes", "resoudre_ecran", "resoudre_voix_roles", "resoudre_reunion", "resoudre_suivi", "resoudre_langue", "resoudre_musique", "resoudre_dom_hud", "resoudre_developpement", "resoudre_uninstaller_localement", "resoudre_local_mode",
+    "resoudre_repetition", "resoudre_quota_stt", "resoudre_cout_llm", "resoudre_briefing", "resoudre_journal", "resoudre_sauvegarde", "resoudre_macros", "resoudre_presse_papiers", "resoudre_dictee", "resoudre_conversation", "resoudre_habitudes", "resoudre_ecran", "resoudre_voix_roles", "resoudre_reunion", "resoudre_suivi", "resoudre_appareils", "resoudre_agent_web", "resoudre_langue", "resoudre_musique", "resoudre_dom_hud", "resoudre_developpement", "resoudre_uninstaller_localement", "resoudre_local_mode",
     "resoudre_lancer_enigme", "resoudre_os_autopilot", "resoudre_creation_plugin",
     "resoudre_generation_document", "resoudre_images_locales", "resoudre_modifier_image",
     "resoudre_recipe", "resoudre_connexions_reseau", "resoudre_vue_de_dieu",
@@ -146,7 +147,7 @@ _INTERDITS_INVITE = {
     "resoudre_navigateur", "resoudre_discord", "resoudre_skills", "resoudre_vue_de_dieu", "resoudre_briefing", "resoudre_langue", "resoudre_repetition", "resoudre_musique",
     "resoudre_journal", "resoudre_sauvegarde", "resoudre_macros", "resoudre_presse_papiers", "resoudre_dictee",
     "resoudre_conversation", "resoudre_habitudes", "resoudre_ecran", "resoudre_voix_roles",
-    "resoudre_reunion", "resoudre_suivi",
+    "resoudre_reunion", "resoudre_suivi", "resoudre_appareils", "resoudre_agent_web",
     "resoudre_apps_localement", "resoudre_ouvrir_site_web", "resoudre_lancer_enigme",   # lancer des applications du PC, ouvrir un site de la sandbox : réservés aux voix reconnues
 }
 # Fonctions builtins.resoudre_* qui ne sont pas des resolvers de commande
@@ -244,7 +245,7 @@ async def _resoudre_localement(texte_utilisateur):
     return reponse
 
 
-async def gerer_reponse_ia(texte_utilisateur, from_voice=False, de_confiance=False):
+async def gerer_reponse_ia(texte_utilisateur, from_voice=False, de_confiance=False, profil=None):
     """Enveloppe garantissant que l'état « réflexion » est toujours relâché.
 
     Sans ce try/finally, is_thinking restait à True dès qu'une commande était
@@ -255,7 +256,7 @@ async def gerer_reponse_ia(texte_utilisateur, from_voice=False, de_confiance=Fal
     """
     try:
         return await _traiter_reponse_ia_impl(
-            texte_utilisateur, from_voice=from_voice, de_confiance=de_confiance
+            texte_utilisateur, from_voice=from_voice, de_confiance=de_confiance, profil=profil
         )
     finally:
         shared.is_thinking = False
@@ -265,7 +266,7 @@ async def gerer_reponse_ia(texte_utilisateur, from_voice=False, de_confiance=Fal
             pass
 
 
-async def _traiter_reponse_ia_impl(texte_utilisateur, from_voice=False, de_confiance=False):
+async def _traiter_reponse_ia_impl(texte_utilisateur, from_voice=False, de_confiance=False, profil=None):
     shared.dernier_message = time.time()
     _t_entree = time.monotonic()   # chronomètres [PERF] : où partent les secondes avant la première parole
     try:   # « répète » : une nouvelle commande ouvre un nouveau tour de parole (core/repeter.py)
@@ -284,7 +285,7 @@ async def _traiter_reponse_ia_impl(texte_utilisateur, from_voice=False, de_confi
             return
     # Locuteur de CETTE commande (core/locuteur.py), lu une fois : les droits d'invité se jugent sur lui jusqu'au bout, pas sur le global
     # shared.ACTIVE_SPEAKER, qu'une autre voix, une saisie clavier ou une routine peut changer pendant l'attente du verrou ou l'appel à l'IA.
-    locuteur = locuteur_effectif(de_confiance, from_voice, shared.ACTIVE_SPEAKER)
+    locuteur = profil or locuteur_effectif(de_confiance, from_voice, shared.ACTIVE_SPEAKER)   # profil : imposé par l'appelant (téléphone sans accès complet = « guest »)
     if from_voice:
         shared.jarvis_actif = True  # Seules les commandes vocales ouvrent/maintiennent la session
     elif de_confiance:

@@ -1,0 +1,17 @@
+# Relais du Remote Control de JARVIS (Cloudflare Workers, offre gratuite).
+# Il met en relation le PC (connexion sortante, jamais de port ouvert) et les navigateurs, et sert les pages telephone.html / tableau.html.
+# Il ne voit que des messages chiffrés de bout en bout. Déploiement : voir README.md.
+name = "jarvis-relais"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./public"
+
+[[durable_objects.bindings]]
+name = "SALLE"
+class_name = "Salle"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Salle"]
