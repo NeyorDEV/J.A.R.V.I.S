@@ -421,3 +421,12 @@
 /* Couleur de JARVIS (Paramètres > Apparence) : la page entière tourne de --teinte (orb_cylindre.ts, setTheme) ; ce qui doit garder
    ses vraies couleurs (photos, vidéos, cartes, globe) tourne en sens inverse. */
 html.teinte-active img, html.teinte-active video, html.teinte-active .leaflet-container, html.teinte-active #globe-canvas { filter: hue-rotate(calc(var(--teinte) * -1)); }
+.me-ligne:has(.me-lien) { grid-template-columns: 8px minmax(0, 1fr) auto; grid-template-areas: "p t t" ". v l"; row-gap: 5px; }
+.me-ligne:has(.me-lien) .me-pastille { grid-area: p; }
+.me-ligne:has(.me-lien) .me-texte { grid-area: t; }
+.me-ligne:has(.me-lien) .me-texte b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.me-ligne:has(.me-lien) .me-valeur { grid-area: v; white-space: normal; }
+.me-ligne:has(.me-lien) .me-lien { grid-area: l; }
+.me-on .me-valeur { font-size: 13px; color: #00e5ff; }
+.me-lien { font: 400 8px Orbitron, Consolas, monospace; letter-spacing: 1px; color: #00e5ff; background: transparent; border: 1px solid rgba(0, 229, 255, 0.4); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+.me-lien:hover { background: rgba(0, 229, 255, 0.12); border-color: #00e5ff; }
