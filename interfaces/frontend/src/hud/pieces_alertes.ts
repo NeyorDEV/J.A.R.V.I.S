@@ -242,7 +242,7 @@ function poser(n: Notification): void {
       txt.textContent = n.priorite === "astuce" ? "" : texte;
       (k.closest(".ec-piece") as HTMLElement | null)?.addEventListener("click", fermer);
       const barre = k.querySelector(".al-duree") as HTMLElement;
-      requestAnimationFrame(() => requestAnimationFrame(() => { barre.style.transitionDuration = `${duree}ms`; barre.style.width = "0%"; }));
+      barre.animate([{ width: "100%" }, { width: "0%" }], { duration: duree, easing: "linear", fill: "forwards" });   // barre de durée restante (animation, pas transition : fiable même quand la carte vient d'être posée)
     },
     tick: n.priorite === "astuce" ? (k, t) => {                // l'astuce se tape, lettre après lettre
       if (!t0) t0 = t;

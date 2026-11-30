@@ -1,10 +1,9 @@
-// ── Écran de contenu d'une catégorie du cylindre (agenda, mail, maison, journal, télé) ──
-// Le backend envoie `module_ecran` (voir core/module_ecrans.py) : le cylindre cherche la catégorie, s'ouvre en écran, et la fiche
-// y apparaît. Se referme par la croix, ou toute seule après un délai.
-import { fermerEcran, ouvrirEcran } from "../hud/cylindre_ouvert";
+// ── Écran de contenu d'une catégorie du cylindre (mail, maison, journal, télé, agent web…) ──
+// Le backend envoie `module_ecran` (voir core/module_ecrans.py) : le cylindre cherche la catégorie, puis le contenu sort du sol en pièces flottantes
+// de part et d'autre de lui (hud/eclate.ts), comme les widgets. Se referme par la croix, ou toute seule après un délai.
+import { fermerPieces, ouvrirPieces, piecesOuvertes, rafraichirPieces, type PieceDef } from "../hud/eclate";
 import { esc } from "./pm_utils";
 import { donnees } from "../hud/donnees_widgets";
-import { piecesOuvertes, rafraichirPieces } from "../hud/eclate";
 import { showCalendarWidget } from "../widgets";
 import { wsRef } from "../ws_link";
 
@@ -16,43 +15,33 @@ const DELAI_FERMETURE_MS = 30_000;
 let fermeture: number | null = null;
 let ouvert = false;
 
-function element(): HTMLElement {
-  let el = document.getElementById("module-ecran");
-  if (el) return el;
-  el = document.createElement("div");
-  el.id = "module-ecran";
-  el.className = "hud-widget module-ecran";
-  el.style.display = "none";
-  document.body.appendChild(el);
-  return el;
-}
-
 function fermer(): void {
-  const el = element();
   if (fermeture !== null) { clearTimeout(fermeture); fermeture = null; }
   if (!ouvert) return;
   ouvert = false;
-  fermerEcran(RAISON, el, true);
-  el.style.display = "none";
+  fermerPieces(RAISON);
 }
 
-function remplir(el: HTMLElement, d: DonneesEcran): void {
-  const lignes = (d.lignes ?? []).map((l) => `
+function liste(c: HTMLElement, lignes: LigneEcran[]): void {
+  c.innerHTML = lignes.map((l) => `
     <div class="me-ligne${l.etat ? ` me-${l.etat}` : ""}">
       <span class="me-pastille"></span>
       <span class="me-texte"><b>${esc(l.t)}</b>${l.d ? `<i>${esc(l.d)}</i>` : ""}</span>
       ${l.v ? `<span class="me-valeur">${esc(l.v)}</span>` : ""}
       ${l.lien ? `<button class="me-lien" data-lien="${esc(l.lien)}">Ouvrir ↗</button>` : ""}
     </div>`).join("");
-  el.innerHTML = `
-    <div class="me-entete"><span>${esc(d.titre ?? "")}${d.sous_titre ? ` · ${esc(d.sous_titre)}` : ""}</span><button class="widget-close-btn" title="Fermer">✕</button></div>
-    <div class="me-corps">${lignes}</div>
-    ${d.pied ? `<div class="me-pied">${esc(d.pied)}</div>` : ""}`;
-  el.querySelector(".widget-close-btn")?.addEventListener("click", fermer);
-  el.querySelectorAll<HTMLButtonElement>(".me-lien").forEach((bt) => bt.addEventListener("click", () => {
+  c.querySelectorAll<HTMLButtonElement>(".me-lien").forEach((bt) => bt.addEventListener("click", () => {
     // Le backend n'ouvre que les adresses qu'il vient d'afficher (agent_web.ouvrir_lien)
     if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify({ type: "open_url", url: bt.dataset.lien }));
   }));
+}
+
+/** Le détail à droite : la grande valeur de la première ligne (le meilleur résultat), le nombre de lignes et le pied. */
+function detail(c: HTMLElement, d: DonneesEcran): void {
+  const l = d.lignes ?? [], premier = l[0];
+  const grand = premier?.v && /\d/.test(premier.v) ? premier.v : "";   // « demain » n'est pas une valeur à mettre en grand : seulement un montant, une durée, une heure
+  c.innerHTML = `${d.sous_titre ? `<div class="fn-petit" style="margin-bottom:6px">${esc(d.sous_titre)}</div>` : ""}${grand ? `<div class="fn-cap">${esc(premier!.etat === "on" ? "EN TÊTE" : "PREMIÈRE LIGNE")}</div><div class="me-grand">${esc(grand.split(" (")[0])}</div>${grand.includes(" (") ? `<div class="fn-petit">(${esc(grand.split(" (").slice(1).join(" (").replace(/\)$/, ""))})</div>` : ""}<div class="fn-txt" style="margin-top:4px">${esc(premier.t)}</div>` : ""}
+    <div class="fn-sep fn-txt">${l.length} ${l.length > 1 ? "lignes" : "ligne"}${d.pied ? `<br><span class="fn-petit">${esc(d.pied)}</span>` : ""}</div>`;
 }
 
 // Une autre recherche (nouvelle demande, autre panneau) remplace l'écran de résultats
@@ -65,12 +54,14 @@ export function afficherEcranModule(d: DonneesEcran): void {
     if (piecesOuvertes("widget-calendrier")) rafraichirPieces("widget-calendrier"); else showCalendarWidget();
     return;
   }
-  const el = element();
-  remplir(el, d);
+  const lignes = (d.lignes ?? []).slice(0, 7), premier = lignes[0];
+  const titre = `${d.titre ?? ""}`.toUpperCase();
+  const defs: PieceDef[] = [
+    { id: "liste", cote: "g", rang: 0, w: 300, h: Math.min(360, Math.max(120, 64 + lignes.length * 54)), classe: "ec-fin", titre, croix: fermer, rendre: (c) => liste(c, lignes) },
+    ...(premier?.v || d.pied ? [{ id: "detail", cote: "d" as const, rang: 0, w: 250, h: 170, classe: "ec-fin", titre: "DÉTAIL", rendre: (c: HTMLElement) => detail(c, { ...d, lignes }) }] : []),
+  ];
   if (fermeture !== null) clearTimeout(fermeture);
   fermeture = window.setTimeout(fermer, d.duree_ms ?? DELAI_FERMETURE_MS);
-  if (ouvert) return;   // déjà à l'écran : le contenu est simplement mis à jour
   ouvert = true;
-  el.style.display = "flex";
-  ouvrirEcran(RAISON, el, "", true, d.categorie ? [d.categorie, d.sous ?? null] : undefined);
+  ouvrirPieces(RAISON, defs, d.categorie ? [d.categorie, d.sous ?? null] : undefined, false, () => ({ titre, valeur: (premier?.v && /\d/.test(premier.v) ? premier.v : String(lignes.length)).split(" (")[0], sous: (d.sous_titre ?? premier?.t ?? "").toUpperCase().slice(0, 30) }));
 }

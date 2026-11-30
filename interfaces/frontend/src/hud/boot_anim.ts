@@ -113,9 +113,11 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
       const on = seg(t, t0, t0 + 0.5);
       g.beginPath(); g.arc(nx, ny, 2.2, 0, TAU); g.fillStyle = `rgba(${ok ? GR : C},${(0.3 + 0.7 * on) * ap})`; g.fill();
       if (t > t0 && t < t0 + 0.9) { const q = seg(t, t0, t0 + 0.9); g.beginPath(); g.ellipse(nx, ny, 3 + q * 16, (3 + q * 16) * K * 2, 0, 0, TAU); g.strokeStyle = `rgba(${GR},${0.7 * (1 - q) * ap})`; g.lineWidth = 0.6; g.stroke(); }
-      g.beginPath(); g.roundRect(cx - 46, cy - 15, 92, 30, 9);
-      g.fillStyle = `rgba(${C},${0.05 * ap})`; g.fill();
-      g.strokeStyle = `rgba(${ok ? GR : C},${(ok ? 0.55 : 0.32) * ap})`; g.lineWidth = 0.7; g.stroke();
+      // plus de carte : un repère blanc en angle et un trait gradué sous le nom du module (style des widgets)
+      g.strokeStyle = `rgba(255,255,255,${0.9 * ap})`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx - 46, cy - 6); g.lineTo(cx - 46, cy - 15); g.lineTo(cx - 36, cy - 15); g.stroke();
+      g.strokeStyle = `rgba(${ok ? GR : C},${(ok ? 0.6 : 0.35) * ap})`; g.lineWidth = 0.6; g.beginPath(); g.moveTo(cx - 46, cy + 15); g.lineTo(cx + 46, cy + 15);
+      for (let k = 0; k <= 8; k++) { g.moveTo(cx - 46 + k * 11.5, cy + 15); g.lineTo(cx - 46 + k * 11.5, cy + (k % 4 ? 17.5 : 20)); }
+      g.stroke();
       txt(m, cx, cy - 3.5, 8.5, ok ? WH : C, (ok ? 0.95 : 0.6) * ap, "center", 1.2);
       txt(ok ? "EN LIGNE" : t > t0 ? "INITIALISATION" : "EN ATTENTE", cx, cy + 8, 5.5, ok ? GR : C, (ok ? 0.9 : 0.55) * ap, "center", 1.2);
     });
@@ -131,6 +133,21 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
     for (const [x, y, sx, sy] of [[22, 22, 1, 1], [w - 22, 22, -1, 1], [22, h - 22, 1, -1], [w - 22, h - 22, -1, -1]]) {
       g.beginPath(); g.moveTo(x, y + sy * L); g.lineTo(x, y); g.lineTo(x + sx * L, y); g.stroke();
     }
+    // grands arcs gradués de chaque côté, qui se tracent en début de séquence, puis tournent doucement ; règles de bord qui se remplissent
+    const ra = Math.min(300, h * 0.43), cyA = h * 0.5, trace = eo(seg(t, 0.2, 2.4)), arcA = (1 - seg(t, 7.4, 8.6));
+    for (const [k, x0] of [0, w].entries()) {
+      const sens = k ? -1 : 1, depart = k ? Math.PI : 0;
+      g.strokeStyle = `rgba(${C},${0.28 * arcA})`; g.lineWidth = 0.8; g.beginPath(); g.arc(x0, cyA, ra, depart, depart + TAU * trace); g.stroke();
+      g.strokeStyle = `rgba(${C},${0.45 * arcA})`; g.lineWidth = 0.7; g.beginPath();
+      const n = Math.floor(150 * trace);
+      for (let i = 0; i < n; i++) { const an = depart + (i / 150) * TAU + sens * ta * 0.03, l = i % 6 === 0 ? 7 : 3; g.moveTo(x0 + Math.cos(an) * ra, cyA + Math.sin(an) * ra); g.lineTo(x0 + Math.cos(an) * (ra - l), cyA + Math.sin(an) * (ra - l)); }
+      g.stroke();
+      g.save(); g.shadowColor = `rgb(${C})`; g.shadowBlur = 6; g.strokeStyle = `rgba(255,255,255,${0.9 * arcA * trace})`; g.lineWidth = 1.8; g.lineCap = "round"; g.beginPath();
+      const rep = depart - sens * ta * 0.55; g.arc(x0, cyA, ra, rep, rep + 0.7); g.stroke(); g.restore();
+    }
+    g.strokeStyle = `rgba(${C},${0.45 * arcA})`; g.lineWidth = 0.7; g.beginPath();
+    for (const [k, x] of [[0, 14], [1, w - 14]]) for (let i = 0; i < Math.floor(trace * (h - 120) / 9); i++) { const y = 60 + i * 9, l = i % 8 === 0 ? 11 : i % 4 === 0 ? 7 : 3; g.moveTo(x, y); g.lineTo(k ? x - l : x + l, y); }
+    g.stroke();
     const tA = eo(seg(t, 0.3, 1.2)) * (1 - seg(t, 7, 8));
     txt("J.A.R.V.I.S", w / 2 + 7, 96, 28, WH, tA, "center", 14);
     const bA = eo(seg(t, 1, 1.6)) * progA;

@@ -2,6 +2,7 @@
 // posées de part et d'autre de lui. Elles sortent du sol (même mécanique que les panneaux latéraux : plein_ecran.ts) et s'y enfoncent.
 // Chaque pièce se redessine à la demande (`rafraichirPieces`) sans rejouer son apparition, et peut s'animer à chaque image (`tick`).
 import { orb } from "./orb_state";
+import { t } from "../i18n/i18n";
 import type { ContenuCylindre } from "../orb_cylindre";
 import { jouerSol, annuler } from "./plein_ecran";
 
@@ -118,7 +119,77 @@ function decoder(el: HTMLElement, t: number): void {
   lab.textContent = s;
 }
 
-function replacerTout(): void { for (const o of ouverts.values()) placerJeu(o.els, o.defs); }
+// ── Décor commun : grands arcs gradués, règles de bord et repères (css/21_flottant.css) ──
+const NS = "http://www.w3.org/2000/svg";
+const NOMS_DECOR: Record<string, string> = {   // nom lisible (avec accents) de chaque jeu de pièces, pour le texte « SYS // … » du décor
+  "widget-meteo": "météo", "widget-calendrier": "calendrier", "widget-musique": "musique", "ecran-module": "résultats", systeme: "système", winget: "mises à jour", desinstallation: "désinstallation",
+  antivirus: "antivirus", aide: "aide", minuteur: "minuteurs", domotique: "maison", parametres: "paramètres", confirmation: "confirmation",
+};
+const avecDecor = new Set<string>();   // jeux ouverts qui montrent le décor (pas les notifications, qui sortent sans recherche de la roue)
+let decor: SVGSVGElement | null = null;
+const leDecor = (): SVGSVGElement => {
+  if (decor && decor.isConnected) return decor;
+  decor = document.createElementNS(NS, "svg") as SVGSVGElement;
+  decor.id = "ec-decor";
+  document.body.appendChild(decor);
+  return decor;
+};
+
+function tracerDecor(): void {
+  const d = leDecor(), g = orb.geometrie(), L = g.largeur, H = g.hauteur;
+  const C = "#2fe6ff", r = Math.min(300, H * 0.43), cy = H * 0.5;
+  // masque : le décor (arcs, graduations, repère lumineux) disparaît derrière chaque pièce, sans aucune boîte dessinée
+  const trous = [...avecDecor].flatMap((n) => ouverts.get(n)?.els ?? []).map((el) => el.getBoundingClientRect())
+    .map((q) => `<rect x="${(q.left - 8).toFixed(0)}" y="${(q.top - 8).toFixed(0)}" width="${(q.width + 16).toFixed(0)}" height="${(q.height + 16).toFixed(0)}" fill="#000"/>`).join("");
+  let s = `<defs><mask id="ec-m" maskUnits="userSpaceOnUse" x="0" y="0" width="${L}" height="${H}"><rect width="${L}" height="${H}" fill="#fff"/>${trous}</mask></defs><g mask="url(#ec-m)">`;
+  for (const [k, cx] of [0, L].entries()) {
+    // anneaux fixes + graduations qui tournent lentement (sens opposés à gauche et à droite), anneau pointillé en sens inverse, repère lumineux qui parcourt l'arc
+    s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${C}" stroke-width=".7" opacity=".25"/><circle cx="${cx}" cy="${cy}" r="${r + 18}" fill="none" stroke="${C}" stroke-width=".5" opacity=".2"/>`;
+    s += `<g class="ec-tourne ec-t${k}"><circle cx="${cx}" cy="${cy}" r="${r - 14}" fill="none" stroke="${C}" stroke-width=".7" stroke-dasharray="1 7" opacity=".5"/></g><g class="ec-tourne ec-g${k}">`;
+    for (let i = 0; i < 180; i++) {
+      const a = (i / 180) * 2 * Math.PI, l = i % 6 === 0 ? 9 : 4;
+      s += `<line x1="${(cx + r * Math.cos(a)).toFixed(1)}" y1="${(cy + r * Math.sin(a)).toFixed(1)}" x2="${(cx + (r - l) * Math.cos(a)).toFixed(1)}" y2="${(cy + (r - l) * Math.sin(a)).toFixed(1)}" stroke="${C}" stroke-width=".7" opacity=".45"/>`;
+    }
+    s += `</g><g class="ec-tourne ec-b${k}" style="transform-box:view-box;transform-origin:${cx}px ${cy}px"><path d="M${cx + r} ${cy} A${r} ${r} 0 0 1 ${(cx + r * Math.cos(0.7)).toFixed(1)} ${(cy + r * Math.sin(0.7)).toFixed(1)}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #2fe6ff)"/></g>`;
+  }
+  s += "</g>";
+  for (const [k, x] of [22, L - 22].entries()) {
+    for (let i = 0; i < Math.floor((H - 120) / 9.5); i++) { const y = 60 + i * 9.5, l = i % 8 === 0 ? 12 : i % 4 === 0 ? 8 : 4; s += `<line x1="${x}" y1="${y}" x2="${k ? x - l : x + l}" y2="${y}" stroke="${C}" stroke-width=".7" opacity=".45"/>`; }
+  }
+  const noms = [...avecDecor].filter((n) => ouverts.has(n)).map((n) => t((NOMS_DECOR[n] ?? n.replace(/^widget-/, "")).toUpperCase()));
+  s += `<text x="46" y="78">SYS // ${noms.join(" · ")}</text><text x="${L - 46}" y="36" text-anchor="end">JARVIS EN LIGNE</text>`;
+  d.innerHTML = s;
+}
+
+/** À l'apparition d'une pièce, ses traits se dessinent (graphiques, cadrans, courbes) et ses textes se fondent, un à un, comme sur l'écran d'un film. */
+function tracer(el: HTMLElement): void {
+  el.classList.add("ec-neuf");
+  window.setTimeout(() => el.classList.remove("ec-neuf"), 2400);
+  const traits = [...el.querySelectorAll<SVGGeometryElement>("svg path, svg polyline, svg line, svg circle, svg ellipse")]
+    .filter((e) => e.hasAttribute("stroke") && e.getAttribute("stroke") !== "none" && !e.hasAttribute("stroke-dasharray")).slice(0, 140);
+  traits.forEach((e, i) => {
+    let L = 0;
+    try { L = e.getTotalLength(); } catch { return; }
+    if (!(L > 6)) return;
+    e.animate([{ strokeDasharray: `${L} ${L}`, strokeDashoffset: L }, { strokeDasharray: `${L} ${L}`, strokeDashoffset: 0 }],
+      { duration: 900 + Math.min(600, L * 3), delay: 120 + (i % 24) * 25, easing: "ease-out", fill: "backwards" });
+  });
+  el.querySelectorAll<SVGElement>("svg text, svg rect, svg polygon").forEach((e, i) => {
+    if (i >= 160) return;
+    const o = getComputedStyle(e).opacity;
+    e.animate([{ opacity: 0 }, { opacity: Number(o) }], { duration: 500, delay: 250 + (i % 30) * 30, fill: "backwards" });
+  });
+}
+
+// Parallaxe : les pièces se tournent très légèrement vers le pointeur (variables --px / --py lues par css/21_flottant.css)
+let parallaxe = 0, ptx = 0, pty = 0;
+window.addEventListener("pointermove", (e) => {
+  ptx = (e.clientX / window.innerWidth - 0.5) * 2; pty = (e.clientY / window.innerHeight - 0.5) * 2;
+  if (parallaxe) return;
+  parallaxe = requestAnimationFrame(() => { parallaxe = 0; if (couche) { couche.style.setProperty("--px", ptx.toFixed(3)); couche.style.setProperty("--py", pty.toFixed(3)); } });
+}, { passive: true });
+
+function replacerTout(): void { for (const o of ouverts.values()) placerJeu(o.els, o.defs); if (avecDecor.size) tracerDecor(); }
 window.addEventListener("resize", replacerTout);
 
 /** Ouvre le jeu de pièces : la roue cherche la fiche, puis les pièces sortent du sol l'une après l'autre. */
@@ -136,12 +207,15 @@ export function ouvrirPieces(raison: string, defs: PieceDef[], module?: Module, 
   const sortir = (): void => {
     if (jetons.get(raison) !== jeton) return;
     if (!direct) { masquants.add(raison); majFiche(); }
-    if (centre) centres.set(raison, centre);
+    if (centre || !direct) centres.set(raison, centre ?? (() => ({ titre: t((NOMS_DECOR[raison] ?? raison.replace(/^widget-/, "")).toUpperCase()), valeur: "", sous: t("AFFICHAGE") })));   // le cylindre reste dressé tant que le widget est ouvert
+    if (!direct) avecDecor.add(raison);
     replacerTout();
+    if (!direct) window.setTimeout(() => { if (jetons.get(raison) === jeton) leDecor().classList.add("on"); }, 250);
     els.forEach((el, i) => window.setTimeout(() => {
       if (jetons.get(raison) !== jeton || !el.isConnected) return;
       el.style.opacity = ""; el.dataset.t0 = String(performance.now() / 1000);
       jouerSol(`${raison}#${defs[i].id}`, el, 1, () => { if (i === els.length - 1) o.sortis = true; });
+      tracer(el);
     }, i * 170));
   };
   if (direct) { sortir(); return; }
@@ -162,6 +236,8 @@ export const piecesOuvertes = (raison: string): boolean => ouverts.has(raison);
 
 function retirer(raison: string): void {
   const o = ouverts.get(raison);
+  avecDecor.delete(raison);
+  if (!avecDecor.size && decor) decor.classList.remove("on");
   if (!o) return;
   o.defs.forEach((d) => annuler(`${raison}#${d.id}`));
   o.els.forEach((el) => el.remove());
@@ -176,6 +252,8 @@ export function fermerPieces(raison: string): void {
   centres.delete(raison); if (!centres.size) orb.setContenu(null);
   if (!o) { orb.setOuvert(raison, false); masquants.delete(raison); majFiche(); return; }
   const n = o.els.length;
+  avecDecor.delete(raison);
+  if (!avecDecor.size && decor) decor.classList.remove("on");
   o.els.forEach((el, i) => {
     const visible = el.style.opacity !== "0";
     window.setTimeout(() => {
