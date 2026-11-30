@@ -191,7 +191,7 @@ def _journal():
 
 def _suivi():
     """Colis et factures lus dans Gmail (data/suivi.json, voir module/suivi_mails.py) : ce qui reste à recevoir ou à payer."""
-    from datetime import date, datetime
+    from datetime import date
     from module import suivi_mails as sm
     d = sm.charger()
     auj = date.today()
