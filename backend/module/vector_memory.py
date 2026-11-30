@@ -1,4 +1,5 @@
 import asyncio
+import re
 import os
 import time
 import chromadb
@@ -85,6 +86,8 @@ def ajouter_souvenir(user_text, model_text):
         "spotify", "deezer", "chanson", "musique", "volume", "playlist", "pause", "play", "stop",
         "ordinateur", "application", "éteindre", "redémarrer", "fermer", "ouvrir", "luminosité", "luminosite",
         "navigateur", "web", "recherche", "google", "site", "browser",
+        "cherche", "trouve", "rendez-vous", "rendez vous", "rdv", "médecin", "medecin", "docteur", "doctolib", "dentiste", "réserve", "reserve", "réservation", "reservation",
+        "billet", "hôtel", "hotel", "restaurant", "commande", "formulaire", "inscri",   # tâches web : jamais mémorisées ni rejouées (les disponibilités changent)
         "liste", "mémoire locale", "memo",
         "heure", "date", "météo", "meteo", "température", "temperature",
         "agenda", "calendrier", "calendar",
@@ -199,6 +202,8 @@ def rechercher_souvenir_semantique(query_text, threshold=0.4):
         "spotify", "deezer", "chanson", "musique", "volume", "playlist", "pause", "play", "stop",
         "ordinateur", "application", "éteindre", "redémarrer", "fermer", "ouvrir", "luminosité", "luminosite",
         "navigateur", "web", "recherche", "google", "site", "browser",
+        "cherche", "trouve", "rendez-vous", "rendez vous", "rdv", "médecin", "medecin", "docteur", "doctolib", "dentiste", "réserve", "reserve", "réservation", "reservation",
+        "billet", "hôtel", "hotel", "restaurant", "commande", "formulaire", "inscri",   # tâches web : jamais mémorisées ni rejouées (les disponibilités changent)
         "liste", "mémoire locale", "memo",
         "heure", "date", "météo", "meteo", "température", "temperature",
         "agenda", "calendrier", "calendar",
@@ -247,6 +252,10 @@ def rechercher_souvenir_semantique(query_text, threshold=0.4):
                     # S'assurer qu'on ne renvoie pas une action JSON
                     if "{" in assistant_reply or "action" in assistant_reply.lower():
                         print(f"[VECTOR DB] Hit sémantique local ignoré car il contient une action ou du JSON.")
+                        return None
+                    # Un ancien échec (« je crains que… », « aucune disponibilité ») n'est pas une réponse : le rejouer ferait croire à un nouvel échec
+                    if re.search(r"je crains|je ne peux pas|aucune? (?:disponibilit|cr[ée]neau|r[ée]sultat)|impossible|n'ai pas pu", assistant_reply, re.IGNORECASE):
+                        print("[VECTOR DB] Hit sémantique local ignoré : ancienne réponse d'échec.")
                         return None
                     if _est_accuse_reception(assistant_reply):
                         print("[VECTOR DB] Hit sémantique local ignoré : simple accusé de réception (l'action n'est pas rejouée).")
