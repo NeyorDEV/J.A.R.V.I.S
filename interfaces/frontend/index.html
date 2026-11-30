@@ -1433,7 +1433,11 @@
           <button id="preview-code-btn" class="code-btn secondary">Aperçu plein écran</button>
         </div>
       </div>
-      <textarea id="code-editor-textarea" class="code-editor-textarea" spellcheck="false" placeholder="Chargement du code du fichier..."></textarea>
+      <div class="code-editor-zone">
+        <div id="code-editor-gutter" aria-hidden="true"></div>
+        <textarea id="code-editor-textarea" class="code-editor-textarea" spellcheck="false" placeholder="Chargement du code du fichier..."></textarea>
+      </div>
+      <div id="code-editor-statut"></div>
     </div>
   </div>
 

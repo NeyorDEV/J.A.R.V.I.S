@@ -104,3 +104,81 @@ body .pm-titre, body .code-editor-title, body .swarm-lounge-title, body .swarm-t
 body .pm-fermer, body .close-code-editor { border-radius: 0; }
 .ec-piece.ec-n .ec-lab, .ec-piece.ec-n.ec-fin .ec-lab { color: var(--nc); text-shadow: 0 0 8px var(--nc); }
 .ec-neuf .ec-corps > .al-duree { animation: none; }
+
+/* Vues 3D plein écran (échecs, radar, cortex) : panneaux sans cadre, repère en angle, en-tête sur trait gradué ; décor d'arcs au-dessus de la vue */
+#ec-decor.sur-vue { z-index: 100000; }
+#holo-chess-panel, #holo-cortex-panel, #network-radar-panel {
+  background: rgba(2, 8, 18, 0.3) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  backdrop-filter: blur(4px) !important; -webkit-backdrop-filter: blur(4px) !important;
+}
+#holo-chess-panel::before, #holo-cortex-panel::before, #network-radar-panel::before {
+  content: ""; position: absolute; left: 0; top: 0; width: 16px; height: 16px; border: 0 solid #fff; border-width: 2px 0 0 2px; filter: drop-shadow(0 0 4px #2fe6ff); pointer-events: none; z-index: 5;
+}
+#holo-chess-panel::after, #holo-cortex-panel::after, #network-radar-panel::after {
+  content: ""; position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; border: 0 solid rgba(47, 230, 255, 0.5); border-width: 0 1px 1px 0; pointer-events: none; z-index: 5;
+}
+.cp-corner, .cp-scanlines { display: none !important; }
+.cp-header, #network-radar-panel > div:first-of-type {
+  border-bottom: 0 !important;
+  background:
+    linear-gradient(rgba(47, 230, 255, 0.45), rgba(47, 230, 255, 0.45)) 14px 100% / calc(100% - 28px) 1px no-repeat,
+    repeating-linear-gradient(90deg, rgba(47, 230, 255, 0.6) 0 1px, transparent 1px 12px) 14px 100% / calc(100% - 28px) 5px no-repeat !important;
+}
+.cp-title { color: #2fe6ff !important; letter-spacing: 3px !important; text-shadow: 0 0 8px rgba(47, 230, 255, 0.45); }
+#chess-setup-container { border: 0 !important; background: linear-gradient(135deg, rgba(47, 230, 255, 0.06), transparent 70%) !important; border-radius: 0 !important; }
+#holo-overlay #holo-close-btn { border: 0 !important; border-radius: 0 !important; box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.55) !important; clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); }
+
+/* Page complète des paramètres (clés API, applications, apparence…) : même langage que les widgets, plus de cartes à coins coupés ni de cadres */
+#settings-modal .settings-sidebar {
+  border-right: 0; background:
+    linear-gradient(rgba(47, 230, 255, 0.4), rgba(47, 230, 255, 0.4)) 100% 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(180deg, rgba(47, 230, 255, 0.55) 0 1px, transparent 1px 12px) 100% 0 / 5px 100% no-repeat;
+}
+#settings-modal .settings-nav-item { border: 0; border-left: 2px solid transparent; background: none; clip-path: none; }
+#settings-modal .settings-nav-item:hover { background: linear-gradient(90deg, rgba(47, 230, 255, 0.08), transparent); }
+#settings-modal .settings-nav-item.active { background: linear-gradient(90deg, rgba(47, 230, 255, 0.18), transparent); border-left-color: #fff; color: #fff; text-shadow: 0 0 8px rgba(47, 230, 255, 0.6); }
+#settings-modal .settings-card {
+  position: relative; border: 0; clip-path: none; border-radius: 0; box-shadow: none;
+  background: linear-gradient(135deg, rgba(47, 230, 255, 0.07), rgba(47, 230, 255, 0.01) 70%);
+}
+#settings-modal .settings-card::before { content: ""; position: absolute; left: 0; top: 0; width: 14px; height: 14px; border: 0 solid #fff; border-width: 2px 0 0 2px; background: none; filter: drop-shadow(0 0 4px #2fe6ff); pointer-events: none; }
+#settings-modal .settings-card::after { content: ""; position: absolute; right: 0; bottom: 0; width: 9px; height: 9px; border: 0 solid rgba(47, 230, 255, 0.5); border-width: 0 1px 1px 0; background: none; pointer-events: none; }
+#settings-modal .settings-card-title {
+  border-bottom: 0; padding-bottom: 8px; color: #2fe6ff; text-shadow: 0 0 8px rgba(47, 230, 255, 0.4);
+  background:
+    linear-gradient(rgba(47, 230, 255, 0.4), rgba(47, 230, 255, 0.4)) 0 100% / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, rgba(47, 230, 255, 0.55) 0 1px, transparent 1px 12px) 0 100% / 100% 5px no-repeat;
+}
+#settings-modal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), #settings-modal select, #settings-modal textarea {
+  border: 0; border-radius: 0; border-bottom: 1px solid #2fe6ff; background: linear-gradient(180deg, transparent, rgba(47, 230, 255, 0.07));
+}
+#settings-modal .settings-btn { border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.6); clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); }
+#settings-modal .settings-btn.primary { box-shadow: inset 0 0 0 1px #2fe6ff, 0 0 12px rgba(47, 230, 255, 0.25); }
+
+/* Éditeur de code en texte flottant (maquette validée) : la fenêtre devient une scène plein écran, le code est posé directement dessus ; règle graduée avec numéros de ligne à gauche, barre d'état dessous */
+body .code-editor-modal {
+  top: 0; left: 0; transform: none; width: 100vw; max-width: none; height: 100vh; border-radius: 0;
+  background: radial-gradient(ellipse at 50% 60%, #07203a 0%, #02060d 65%) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+body .code-editor-modal::before { left: 90px; top: 70px; }
+.code-editor-body { padding: 8px 90px 40px; gap: 14px; }
+.code-editor-zone { flex: 1; min-height: 0; display: flex; }
+#code-editor-gutter {
+  width: 64px; flex: none; overflow: hidden; white-space: pre; text-align: right; padding: 14px 14px 14px 0; color: #6fa8c0;
+  font: 13px/1.55 'Share Tech Mono', Consolas, monospace; user-select: none;
+  background:
+    linear-gradient(rgba(47, 230, 255, 0.5), rgba(47, 230, 255, 0.5)) 100% 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(180deg, rgba(47, 230, 255, 0.6) 0 1px, transparent 1px 10px) 100% 0 / 5px 100% no-repeat;
+}
+body .code-editor-textarea {
+  background: transparent !important; border: 0 !important; border-radius: 0 !important; color: #bfe9ff; padding: 14px 14px 14px 18px;
+  font: 13px/1.55 'Share Tech Mono', Consolas, monospace; text-shadow: 0 0 6px rgba(47, 230, 255, 0.15); caret-color: #fff;
+}
+body .code-editor-textarea::selection { background: rgba(47, 230, 255, 0.35); color: #fff; }
+#code-editor-statut { font: 10px 'Share Tech Mono', Consolas, monospace; letter-spacing: 1.5px; color: rgba(120, 215, 255, 0.65); padding-left: 66px; }
+body .code-btn { border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.6); background: rgba(47, 230, 255, 0.06); color: #fff; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+body .code-btn.secondary { box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.35); color: #9ff4ff; }
+body .code-editor-header { padding: 62px 90px 12px; }
+body .code-editor-modal::before { left: 76px; top: 60px; }
+body .code-btn.primary { background: rgba(47, 230, 255, 0.14); }
+body .close-code-editor { margin-top: -30px; }

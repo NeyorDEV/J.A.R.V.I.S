@@ -335,42 +335,35 @@ export const piecesAntivirus = (): PieceDef[] => [
 const des = { sel: "" };
 const cle = (p: Programme): string => `${p.subkey}|${p.name}`;
 const PALETTE = [COUL.cyan, "#2a74ff", COUL.vert, COUL.jaune, COUL.orange, COUL.violet, "#1fa3ff", "#7fdcff"];
-interface Tuile { x: number; y: number; w: number; h: number; p: Programme }
-
-/** Treemap « squarified » : la surface d'une tuile est proportionnelle à la taille du programme. */
-function treemap(items: { p: Programme; v: number }[], W: number, H: number): Tuile[] {
-  const total = items.reduce((s, i) => s + i.v, 0), res: Tuile[] = [];
-  if (!total) return res;
-  const l = items.map((i) => ({ p: i.p, a: (i.v / total) * W * H }));
-  let x = 0, y = 0, w = W, h = H, rangee: typeof l = [];
-  const pire = (r: typeof l, cote: number): number => { const s = r.reduce((q, i) => q + i.a, 0), mx = Math.max(...r.map((i) => i.a)), mn = Math.min(...r.map((i) => i.a)); return Math.max((cote * cote * mx) / (s * s), (s * s) / (cote * cote * mn)); };
-  const poser = (r: typeof l): void => {
-    const s = r.reduce((q, i) => q + i.a, 0);
-    if (w >= h) { const lw = s / h; let yy = y; r.forEach((i) => { const hh = i.a / lw; res.push({ x, y: yy, w: lw, h: hh, p: i.p }); yy += hh; }); x += lw; w -= lw; }
-    else { const lh = s / w; let xx = x; r.forEach((i) => { const ww = i.a / lh; res.push({ x: xx, y, w: ww, h: lh, p: i.p }); xx += ww; }); y += lh; h -= lh; }
-  };
-  for (const it of l) {
-    const cote = Math.min(w, h);
-    if (rangee.length && pire([...rangee, it], cote) > pire(rangee, cote)) { poser(rangee); rangee = []; }
-    rangee.push(it);
-  }
-  if (rangee.length) poser(rangee);
-  return res;
-}
-
 const tailles = (): Programme[] => lireEtatDesinstall().programmes.filter((p) => (p.size_kb || 0) > 0).sort((a, b) => (b.size_kb || 0) - (a.size_kb || 0));
 const choisi = (): Programme | undefined => lireEtatDesinstall().programmes.find((p) => cle(p) === des.sel);
 const ko = (p: Programme): number => p.size_kb || 0;
 
 function rendreCarte(c: HTMLElement): void {
-  const { programmes } = lireEtatDesinstall(), top = tailles().slice(0, 24);
+  // Anneau de secteurs proportionnels : les 5 plus gros programmes, puis « Autres » ; le total (ou la taille du programme choisi) au centre
+  const { programmes } = lireEtatDesinstall(), tous = tailles();
   if (!programmes.length) { c.innerHTML = vide("Chargement de la liste des logiciels…"); return; }
-  if (!top.length) { c.innerHTML = vide("Windows ne renseigne pas la taille des programmes installés."); return; }
-  const tuiles = treemap(top.map((p) => ({ p, v: ko(p) })), 216, 150);
-  c.innerHTML = `${cap("Plus le bloc est grand, plus le programme pèse lourd · cliquez pour le choisir")}<div style="position:relative;width:216px;height:150px">${tuiles.map((t, i) => {
-    const grand = t.w > 44 && t.h > 24;
-    return `<div class="fn-tm ${cle(t.p) === des.sel ? "sel" : ""}" data-act="tuile" data-k="${esc(cle(t.p))}" title="${esc(t.p.name)} · ${formatTaille(ko(t.p))}" style="left:${t.x.toFixed(1)}px;top:${t.y.toFixed(1)}px;width:${Math.max(0, t.w - 2).toFixed(1)}px;height:${Math.max(0, t.h - 2).toFixed(1)}px;background:${PALETTE[i % PALETTE.length]}33">${grand ? `${esc(t.p.name.slice(0, Math.floor(t.w / 4.2)))}<br><span style="color:#bfe6ff">${formatTaille(ko(t.p))}</span>` : ""}</div>`;
-  }).join("")}</div><div class="fn-petit" style="margin-top:5px">${top.length} plus gros programmes sur ${programmes.length} installés.</div>`;
+  if (!tous.length) { c.innerHTML = vide("Windows ne renseigne pas la taille des programmes installés."); return; }
+  const total = tous.reduce((s, p) => s + ko(p), 0), reste = tous.slice(5).reduce((s, p) => s + ko(p), 0), sel = choisi();
+  const parts: { p: Programme | null; v: number }[] = [...tous.slice(0, 5).map((p) => ({ p, v: ko(p) })), ...(reste > 0 ? [{ p: null, v: reste }] : [])];
+  const COULEURS = [COUL.cyan, "#4d7bff", COUL.vert, COUL.jaune, COUL.orange, COUL.violet], cx = 104, cy = 92, rr = 50, w = 15;
+  let a = -Math.PI / 2, s = "";
+  parts.forEach((q, i) => {
+    const da = Math.max(0.05, (q.v / total) * Math.PI * 2 - 0.03), col = COULEURS[i % COULEURS.length], choisie = !!q.p && cle(q.p) === des.sel;
+    const x0 = cx + rr * Math.cos(a), y0 = cy + rr * Math.sin(a), x1 = cx + rr * Math.cos(a + da), y1 = cy + rr * Math.sin(a + da), d = `M${x0.toFixed(1)} ${y0.toFixed(1)} A${rr} ${rr} 0 ${da > Math.PI ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+    const am = a + da / 2, lx = cx + (rr + w / 2 + 12) * Math.cos(am), ly = cy + (rr + w / 2 + 12) * Math.sin(am), droite = Math.cos(am) >= 0;
+    const nom = q.p ? q.p.name.slice(0, 12) : "Autres", etiquette = q.v / total >= 0.06 || choisie;   // les petits secteurs gardent leur nom en infobulle seulement
+    s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${choisie ? w + 5 : w}" opacity="${sel && !choisie ? 0.45 : 0.92}" style="filter:drop-shadow(0 0 ${choisie ? 8 : 4}px ${col})"/>
+      <line x1="${(cx + (rr + w / 2) * Math.cos(am)).toFixed(1)}" y1="${(cy + (rr + w / 2) * Math.sin(am)).toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="${col}" stroke-width=".6"/>
+      ${etiquette ? `<text x="${(lx + (droite ? 3 : -3)).toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="${droite ? "start" : "end"}" font-size="8.5" fill="${choisie ? "#fff" : "#cfefff"}">${esc(nom)}</text>` : ""}
+      ${q.p ? `<path d="${d}" fill="none" stroke="transparent" stroke-width="${w + 10}" data-act="tuile" data-k="${esc(cle(q.p))}" style="cursor:pointer;pointer-events:stroke"><title>${esc(q.p.name)} · ${formatTaille(ko(q.p))}</title></path>` : ""}`;
+    a += da + 0.03;
+  });
+  s += `<circle cx="${cx}" cy="${cy}" r="${rr - 24}" fill="none" stroke="#2fe6ff" stroke-width=".6" stroke-dasharray="2 5" opacity=".7"/>
+    <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="15" fill="#fff" font-family="Orbitron,monospace">${esc(formatTaille(sel ? ko(sel) : total))}</text>
+    <text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="6.5" fill="#7fb8dc">${sel ? "PROGRAMME CHOISI" : "TOTAL"}</text>`;
+  c.innerHTML = `${cap("Cliquez un secteur pour choisir un programme")}<svg width="238" height="184" viewBox="0 0 238 184" style="display:block;overflow:visible">${s}</svg>
+    <div class="fn-petit" style="margin-top:2px">${Math.min(tous.length, 5)} plus gros programmes sur ${programmes.length} installés · « Autres » : voir le classement.</div>`;
   ecoute(c, (b) => { if (b.dataset.act === "tuile") { des.sel = b.dataset.k ?? ""; rafraichirPieces("desinstallation"); } });
 }
 

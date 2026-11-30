@@ -1,6 +1,7 @@
 import { fermerHote, ouvrirDansHote, vueOuverte } from "../vues_3d";
 import { hideCarouselArrow, showCarouselArrow } from "../ui/carousel";
 import { fermerPleinEcran, ouvrirPleinEcran } from "./plein_ecran";
+import { decorVue3D } from "./eclate";
 
 // ── Vues 3D plein écran (explorateur, maison, cortex, échecs, radar) ─────────
 // Remplace l'ancien mode hologramme : chaque vue s'ouvre directement (commande
@@ -23,6 +24,7 @@ export function ouvrirVue3D(type: TypeVue3D): any {
     overlay.style.display = "block";
     hideCarouselArrow();
     // la vue sort du cylindre ; l'orbe n'est masqué qu'une fois la vue étendue par-dessus
+    decorVue3D(true);
     ouvrirPleinEcran("vue3d", overlay, MODULES[type], () => {
       const orbCanvas = document.getElementById("orb-canvas");
       if (orbCanvas) orbCanvas.style.display = "none";
@@ -38,6 +40,7 @@ export function fermerVues3D(): void {
   if (!overlay || overlay.style.display !== "block") { fermerHote(); showCarouselArrow(); return; }
   if (fermeture) return;
   fermeture = true;
+  decorVue3D(false);
   showCarouselArrow();
   fermerPleinEcran("vue3d", overlay, () => {
     fermerHote();
