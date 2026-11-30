@@ -68,6 +68,60 @@ try:
 except Exception:
     pass
 
+# Fermeture de la console (croix de la fenêtre, déconnexion, arrêt de Windows) : sortie immédiate. Sans ce gestionnaire, Windows termine le processus
+# par la finalisation normale de Python, qui peut traîner (bibliothèques audio / GPU, navigateur de l'agent web) et laisse le HUD ouvert sans console.
+if sys.platform == "win32":
+    try:
+        import ctypes as _ctypes
+
+        @_ctypes.WINFUNCTYPE(_ctypes.c_int, _ctypes.c_uint)
+        def _sortie_console(type_evenement):
+            if type_evenement in (2, 5, 6):   # CTRL_CLOSE_EVENT, CTRL_LOGOFF_EVENT, CTRL_SHUTDOWN_EVENT
+                try:   # trace de diagnostic : prouve que le gestionnaire a été appelé, et à quelle heure
+                    import datetime as _dt
+                    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "jarvis_arret.log"), "a", encoding="utf-8") as _f:
+                        _f.write(f"{_dt.datetime.now():%Y-%m-%d %H:%M:%S.%f} console fermée (evenement {type_evenement})\n")
+                except Exception:
+                    pass
+                try:   # le serveur de la vue (Vite) est un processus fils : on le fait arrêter sans attendre, avant de couper
+                    import subprocess as _sp
+                    _pid = getattr(sys.modules.get("core.shared"), "PID_FRONTEND", None)
+                    if _pid:
+                        _sp.Popen(["taskkill", "/F", "/T", "/PID", str(_pid)], stdout=_sp.DEVNULL, stderr=_sp.DEVNULL, creationflags=0x08000000)
+                except Exception:
+                    pass
+                # TerminateProcess : fin immédiate, sans la finalisation de Python / des DLL (WebView2, audio, GPU) que os._exit() subit encore (6 à 7 s de HUD ouvert)
+                _k32 = _ctypes.WinDLL("kernel32")
+                _k32.GetCurrentProcess.restype = _ctypes.c_void_p   # sans types explicites, le pseudo-handle -1 est tronqué sur 32 bits et l'appel échoue
+                _k32.TerminateProcess.argtypes = [_ctypes.c_void_p, _ctypes.c_uint]
+                _k32.TerminateProcess(_k32.GetCurrentProcess(), 0)
+                os._exit(0)   # secours si TerminateProcess a échoué
+            return 0   # Ctrl+C / Ctrl+Pause : comportement habituel
+        _ctypes.windll.kernel32.SetConsoleCtrlHandler(_sortie_console, True)
+
+        def _garder_en_tete():
+            # Windows appelle les gestionnaires du dernier enregistré au premier. Une bibliothèque chargée après nous (audio, GPU, navigateur de l'agent web…)
+            # peut en ajouter un qui passe devant le nôtre et qui prend plusieurs secondes : on se remet en tête de file toutes les 2 s.
+            import time as _t
+            while True:
+                _t.sleep(2.0)
+                try:
+                    _ctypes.windll.kernel32.SetConsoleCtrlHandler(_sortie_console, False)
+                    _ctypes.windll.kernel32.SetConsoleCtrlHandler(_sortie_console, True)
+                except Exception:
+                    return
+        import threading as _th_console
+        _th_console.Thread(target=_garder_en_tete, daemon=True, name="console-en-tete").start()
+
+        # Surveillant : petit processus qui partage la console et tue JARVIS (et ses fils) dès qu'elle est fermée. Le gestionnaire ci-dessus est du Python : il doit prendre le verrou
+        # de l'interpréteur, que d'autres threads peuvent garder plusieurs secondes (journal du 30/11 : ~5 s de HUD encore ouvert). Lui ne dépend de rien. Absent sans console (pythonw).
+        if _ctypes.windll.kernel32.GetConsoleWindow():
+            import subprocess as _sp_surveillant
+            _sp_surveillant.Popen([sys.executable, "-I", "-S", os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "surveillant_console.py"),
+                                   str(os.getpid()), os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "jarvis_arret.log")])
+    except Exception:
+        pass
+
 os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "hide"
 import threading
 import asyncio
@@ -123,6 +177,8 @@ import builtins
 
 import core.config  # noqa: F401  (charge le .env, injecte builtins.cle_utilisable / CHOSEN_MODEL)
 import core.speech as speech
+from core import i18n
+i18n.figer_langue_initiale()   # première exécution : la langue (anglais pour une nouvelle installation) est écrite dans jarvis_config.json
 # Ancrage robuste du moteur de parole
 parler = getattr(builtins, "parler", None)
 if parler is None:
@@ -339,8 +395,15 @@ def demarrer_ia():
         # Le gestionnaire de parole est déjà lancé au démarrage du script
 
 
-        # Écoute locale uniquement (HUD, PyWebView, extension Chrome) : rien n'est exposé au réseau
-        async with websockets.serve(gerer_connexion_ws, "localhost", 8765):
+        # Écoute locale uniquement (HUD, PyWebView, extension Chrome), sauf si « l'accès téléphone » est activé (core/appareils.py) :
+        # le port est alors ouvert au réseau local et à Tailscale, et chaque connexion distante doit présenter le jeton d'un appareil appairé.
+        from core import appareils
+        hote_ws = "0.0.0.0" if appareils.acces_actif() else "localhost"
+        if hote_ws != "localhost":
+            print("[WEB] Accès téléphone activé : WebSocket ouvert au réseau local (jeton d'appareil exigé).")
+        async with websockets.serve(gerer_connexion_ws, hote_ws, 8765):
+            from core import remote_control
+            remote_control.lancer()   # Remote Control (relais Cloudflare) : seulement si activé et configuré, aucune connexion entrante
             await asyncio.Future()
 
     threading.Thread(target=lambda: asyncio.run(start_ws()), daemon=True).start()
@@ -399,6 +462,7 @@ def main():
 
     # Vite a été lancé au tout début (preparer_frontend) : on récupère simplement son résultat
     frontend_process, FRONTEND_URL = attendre_frontend()
+    shared.PID_FRONTEND = frontend_process.pid if frontend_process else None   # lu par le gestionnaire de fermeture de la console
 
     # Lancer les services en arriere-plan
     threading.Thread(target=demarrer_ia, daemon=True).start()
