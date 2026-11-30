@@ -73,7 +73,7 @@ function piecesConfirmation(c: Confirmation): PieceDef[] {
       brancherHexagone(k.querySelector(".al-hex") as SVGElement);
       k.querySelector(".al-annuler")?.addEventListener("click", () => repondre(false));
     } },
-    { id: "delai", cote: "d", rang: 0, w: 236, h: 150, classe: "ec-fin", titre: "DÉLAI AVANT ANNULATION", rendre: (k) => {
+    { id: "delai", cote: "d", rang: 0, w: 236, h: 164, classe: "ec-fin", titre: "DÉLAI AVANT ANNULATION", rendre: (k) => {
       k.innerHTML = `<div style="display:flex;align-items:baseline;gap:6px"><span class="al-gros al-dl">${Math.round(c.duree)}</span><span class="fn-txt">secondes</span></div>
         <div class="al-seg">${"<i></i>".repeat(SEGMENTS)}</div>
         <svg width="100%" height="26" viewBox="0 0 190 26" style="margin-top:10px"><g class="al-onde"></g></svg>
@@ -86,7 +86,7 @@ function piecesConfirmation(c: Confirmation): PieceDef[] {
       [...k.querySelectorAll<HTMLElement>(".al-seg i")].forEach((s, i) => s.classList.toggle("off", conf!.etat !== "attente" || i >= lum));
       const dl = k.querySelector(".al-dl"), tx = k.querySelector(".al-dl-txt");
       if (dl) dl.textContent = conf.etat === "attente" ? String(Math.ceil(reste)) : conf.etat === "oui" ? "OK" : "—";
-      if (tx) tx.textContent = conf.etat === "attente" ? "Sans réponse, l'action est annulée automatiquement." : conf.etat === "oui" ? "Confirmé : l'action est lancée et inscrite au journal d'audit." : conf.etat === "delai" ? "Délai écoulé : rien n'a été supprimé." : "Annulé : rien n'a été supprimé.";
+      if (tx) tx.textContent = conf.etat === "attente" ? "Sans réponse, l'action est annulée automatiquement." : conf.etat === "oui" ? "Confirmé : action lancée, inscrite au journal." : conf.etat === "delai" ? "Délai écoulé : rien n'a été supprimé." : "Annulé : rien n'a été supprimé.";
       [...k.querySelectorAll(".al-onde rect")].forEach((r, i) => { const h = conf!.etat === "attente" ? 4 + 6 * Math.abs(Math.sin(t * 3 + i * 0.6)) : 2; r.setAttribute("height", h.toFixed(1)); r.setAttribute("y", (13 - h / 2).toFixed(1)); });
     } },
   ];
