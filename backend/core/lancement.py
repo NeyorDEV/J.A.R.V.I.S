@@ -179,9 +179,11 @@ def lancer_frontend(timeout_vite=6.0):
             log_path = os.path.join(frontend_dir, "vite_output.log")
             with open(log_path, "w", encoding="utf-8") as f_log:
                 # stdin fermé : sans cela, Vite partage le clavier de la console et en lit les touches en même temps que JARVIS (Page haut / Page bas, Ctrl+C…)
+                from core import appareils
+                env_vite = dict(os.environ, JARVIS_ACCES_RESEAU="1") if appareils.acces_actif() else None   # accès téléphone : Vite écoute aussi sur le réseau (vite.config.ts)
                 frontend_process = subprocess.Popen(
                     ["npm", "run", "dev"], cwd=frontend_dir, shell=True,
-                    stdin=subprocess.DEVNULL, stdout=f_log, stderr=f_log
+                    stdin=subprocess.DEVNULL, stdout=f_log, stderr=f_log, env=env_vite
                 )
             # Timeout augmenté légèrement à 6.0s au cas où le système ralentit
             vite_ok = _service_ecoute_sur(5173, timeout=timeout_vite)
@@ -417,10 +419,10 @@ def _attendre_hud(frontend_process):
             if getattr(shared, "ARRET_DEMANDE", False):   # redémarrage demandé depuis le HUD (redemarrer())
                 break
             # On ne ferme que si l'interface a été connectée au moins une fois
-            if shared.interface_deja_connectee and not (shared.CONNECTED_CLIENTS - shared.CLIENTS_EXTENSION):
+            if shared.interface_deja_connectee and not (shared.CONNECTED_CLIENTS - shared.CLIENTS_EXTENSION - set(shared.APPAREILS_WS)):
                 print("\n[JARVIS] HUD déconnecté, 60 s pour se reconnecter...")
                 time.sleep(60)
-                if not (shared.CONNECTED_CLIENTS - shared.CLIENTS_EXTENSION):
+                if not (shared.CONNECTED_CLIENTS - shared.CLIENTS_EXTENSION - set(shared.APPAREILS_WS)):
                     print("[JARVIS] Pas de reconnexion : arrêt automatique...")
                     break
                 else:

@@ -20,6 +20,8 @@ _PLUGINS = [
     "plugins.voix_roles_resolver",
     "plugins.reunion_resolver",
     "plugins.suivi_resolver",
+    "plugins.appareils_resolver",
+    "plugins.agent_web_resolver",
     "plugins.langue_resolver",
     "plugins.musique_resolver",
     "plugins.tv_resolver",

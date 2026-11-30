@@ -1,0 +1,14 @@
+{
+  "name": "jarvis-relais",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Relais du Remote Control de JARVIS (Cloudflare Workers)",
+  "scripts": {
+    "pages": "npm --prefix ../../interfaces/frontend run build:relais",
+    "dev": "wrangler dev --local --port 8787",
+    "deploy": "npm run pages && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

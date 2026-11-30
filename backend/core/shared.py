@@ -90,6 +90,7 @@ OLLAMA_NUM_CTX = 10240
 # ── WebSocket / interface ────────────────────────────────────────────────────
 WS_LOOP = None
 CONNECTED_CLIENTS = set()
+APPAREILS_WS = {}   # connexion -> appareil appairé (téléphone, tablette) ; absent = HUD du PC
 CLIENTS_EXTENSION = set()           # connexions de l'extension Chrome (pas des HUD)
 EXTENSIONS_AUTH = set()             # celles qui ont présenté le bon jeton (core/extension_bridge.py)
 interface_deja_connectee = False
