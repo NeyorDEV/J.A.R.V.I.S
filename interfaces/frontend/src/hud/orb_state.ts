@@ -49,6 +49,7 @@ const STATE_LABELS: Record<OrbState, string> = {
 
 export function applyState(state: OrbState): void {
   orb.setState(state);
+  if (state === "thinking") window.dispatchEvent(new CustomEvent("jarvis-recherche"));   // nouvelle demande : les écrans de résultats se retirent (panels/ecran_module.ts)
   statusEl.textContent = STATE_LABELS[state];
 
   // Logic for the Visualizer Bar (guarded — element removed in V5)
