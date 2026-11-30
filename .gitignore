@@ -80,3 +80,5 @@ data/macros.json
 data/suivi.json
 data/reunions/
 data/sauvegardes/
+data/appareils.json
+data/remote.json

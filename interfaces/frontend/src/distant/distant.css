@@ -1,0 +1,89 @@
+/* Pages légères de JARVIS (appli téléphone, tableau de bord) : même univers que le HUD, verre dépoli sombre et cyan, Orbitron. */
+:root {
+  --fond: #060c13;
+  --verre: rgba(53, 216, 255, 0.06);
+  --trait: rgba(53, 216, 255, 0.28);
+  --cyan: #35d8ff;
+  --texte: #cfefff;
+  --doux: #6fb7cc;
+  --alerte: #ff7a7a;
+  --gouttiere: 16px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--fond); color: var(--texte); }
+body {
+  font-family: "Orbitron", "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  padding: env(safe-area-inset-top) max(var(--gouttiere), env(safe-area-inset-right)) 0 max(var(--gouttiere), env(safe-area-inset-left));
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+button, input { font: inherit; color: inherit; }
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  background: var(--verre);
+  border: 1px solid var(--trait);
+  border-radius: 12px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+button:active { background: rgba(53, 216, 255, 0.18); }
+button.primaire { border-color: var(--cyan); color: var(--cyan); }
+input {
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--verre);
+  border: 1px solid var(--trait);
+  border-radius: 12px;
+  outline: none;
+  width: 100%;
+}
+input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.verre { background: var(--verre); border: 1px solid var(--trait); border-radius: 12px; padding: 12px 14px; }
+.entete { display: flex; justify-content: space-between; align-items: center; padding: 14px 0 6px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--doux); }
+.etat { color: var(--cyan); }
+.etat.hors { color: var(--alerte); }
+
+/* ── téléphone ─────────────────────────────────────────────────────────────────────────────── */
+body.phone main { display: flex; flex-direction: column; gap: 12px; padding-bottom: 96px; max-width: 520px; margin: 0 auto; }
+.orbe { display: flex; justify-content: center; padding: 8px 0 2px; }
+.orbe > div { width: 84px; height: 84px; border-radius: 50%; border: 2px solid var(--cyan); display: flex; align-items: center; justify-content: center; }
+.orbe > div::after { content: ""; width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(53, 216, 255, 0.5); }
+@media (prefers-reduced-motion: no-preference) {
+  .orbe[data-etat="speaking"] > div, .orbe[data-etat="thinking"] > div, .orbe[data-etat="listening"] > div { animation: pulse 1.6s ease-in-out infinite; }
+}
+@keyframes pulse { 50% { transform: scale(1.08); opacity: 0.75; } }
+#reponse p { margin: 0 0 6px; }
+#reponse p:last-child { margin: 0; }
+#reponse p.moi { color: var(--doux); }
+.tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tuiles button { min-height: 56px; padding: 0 6px; font-size: 11px; text-align: center; }
+.alertes { display: flex; flex-direction: column; gap: 8px; }
+.alertes .verre b { display: block; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cyan); font-weight: 400; }
+.saisie {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  display: flex; gap: 8px; align-items: center;
+  padding: 10px max(var(--gouttiere), env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(var(--gouttiere), env(safe-area-inset-left));
+  background: var(--fond); border-top: 1px solid var(--trait);
+}
+.saisie input { flex: 1; min-width: 0; }
+.saisie button { padding: 0 12px; flex: none; }
+.appairage { display: flex; flex-direction: column; gap: 10px; }
+.appairage p { margin: 0; color: var(--doux); }
+.aide { color: var(--doux); font-size: 12px; margin-top: 6px; }
+.voile { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: var(--gouttiere); }
+.voile[hidden] { display: none; }
+.boite { width: 100%; max-width: 420px; background: #0a1520; }
+.boite .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+
+/* ── tableau de bord ───────────────────────────────────────────────────────────────────────── */
+body.tableau main { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; padding: 8px 0 24px; max-width: 1400px; margin: 0 auto; }
+.panneau h2 { margin: 0 0 8px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--doux); font-weight: 400; }
+.panneau .grand { font-size: 32px; color: var(--cyan); line-height: 1.1; }
+.panneau p { margin: 2px 0; }
+.panneau .doux { color: var(--doux); font-size: 12px; }
+.journal p { margin: 0 0 4px; font-size: 13px; }
+.journal time { color: var(--doux); margin-right: 8px; font-size: 11px; }
+.large { grid-column: 1 / -1; }
