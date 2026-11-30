@@ -8,7 +8,7 @@ import { donnees, positionMusique } from "./donnees_widgets";
 import { lirePrevisions } from "../weather_vues";
 import { esc } from "../panels/pm_utils";
 import { hideCalendarWidget, hideMusicWidget, hideWeatherHudWidget } from "../widgets";
-import { AX, AX2, bornes, jauge, ticks } from "./fin_graph";
+import { AX2, bornes, jauge } from "./fin_graph";
 
 const mmss = (s: number): string => { const n = Math.max(0, Math.floor(s || 0)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`; };
 const arrondi = (n: number | null | undefined): number => Math.round(n ?? 0);

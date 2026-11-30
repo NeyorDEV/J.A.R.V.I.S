@@ -122,7 +122,7 @@ function decoder(el: HTMLElement, t: number): void {
 // ── Décor commun : grands arcs gradués, règles de bord et repères (css/21_flottant.css) ──
 const NS = "http://www.w3.org/2000/svg";
 const NOMS_DECOR: Record<string, string> = {   // nom lisible (avec accents) de chaque jeu de pièces, pour le texte « SYS // … » du décor
-  "widget-meteo": "météo", "widget-calendrier": "calendrier", "widget-musique": "musique", "ecran-module": "résultats", systeme: "système", winget: "mises à jour", desinstallation: "désinstallation",
+  "vue3d": "vue 3d", "widget-meteo": "météo", "widget-calendrier": "calendrier", "widget-musique": "musique", "ecran-module": "résultats", systeme: "système", winget: "mises à jour", desinstallation: "désinstallation",
   antivirus: "antivirus", aide: "aide", minuteur: "minuteurs", domotique: "maison", parametres: "paramètres", confirmation: "confirmation",
 };
 const avecDecor = new Set<string>();   // jeux ouverts qui montrent le décor (pas les notifications, qui sortent sans recherche de la roue)
@@ -139,7 +139,8 @@ function tracerDecor(): void {
   const d = leDecor(), g = orb.geometrie(), L = g.largeur, H = g.hauteur;
   const C = "#2fe6ff", r = Math.min(300, H * 0.43), cy = H * 0.5;
   // masque : le décor (arcs, graduations, repère lumineux) disparaît derrière chaque pièce, sans aucune boîte dessinée
-  const trous = [...avecDecor].flatMap((n) => ouverts.get(n)?.els ?? []).map((el) => el.getBoundingClientRect())
+  const panneaux3d = avecDecor.has("vue3d") ? ["#holo-chess-panel", "#holo-cortex-panel", "#network-radar-panel", "#holo-close-btn"].map((s) => document.querySelector(s) as HTMLElement | null).filter((e): e is HTMLElement => !!e && e.offsetWidth > 0) : [];
+  const trous = [...[...avecDecor].flatMap((n) => ouverts.get(n)?.els ?? []), ...panneaux3d].map((el) => el.getBoundingClientRect())
     .map((q) => `<rect x="${(q.left - 8).toFixed(0)}" y="${(q.top - 8).toFixed(0)}" width="${(q.width + 16).toFixed(0)}" height="${(q.height + 16).toFixed(0)}" fill="#000"/>`).join("");
   let s = `<defs><mask id="ec-m" maskUnits="userSpaceOnUse" x="0" y="0" width="${L}" height="${H}"><rect width="${L}" height="${H}" fill="#fff"/>${trous}</mask></defs><g mask="url(#ec-m)">`;
   for (const [k, cx] of [0, L].entries()) {
@@ -156,8 +157,8 @@ function tracerDecor(): void {
   for (const [k, x] of [22, L - 22].entries()) {
     for (let i = 0; i < Math.floor((H - 120) / 9.5); i++) { const y = 60 + i * 9.5, l = i % 8 === 0 ? 12 : i % 4 === 0 ? 8 : 4; s += `<line x1="${x}" y1="${y}" x2="${k ? x - l : x + l}" y2="${y}" stroke="${C}" stroke-width=".7" opacity=".45"/>`; }
   }
-  const noms = [...avecDecor].filter((n) => ouverts.has(n)).map((n) => t((NOMS_DECOR[n] ?? n.replace(/^widget-/, "")).toUpperCase()));
-  s += `<text x="46" y="78">SYS // ${noms.join(" · ")}</text><text x="${L - 46}" y="36" text-anchor="end">JARVIS EN LIGNE</text>`;
+  const noms = [...avecDecor].filter((n) => ouverts.has(n) || n === "vue3d").map((n) => t((NOMS_DECOR[n] ?? n.replace(/^widget-/, "")).toUpperCase()));
+  s += `<text x="46" y="78">SYS // ${noms.join(" · ")}</text>${avecDecor.has("vue3d") ? "" : `<text x="${L - 46}" y="36" text-anchor="end">JARVIS EN LIGNE</text>`}`;
   d.innerHTML = s;
 }
 
@@ -188,6 +189,12 @@ window.addEventListener("pointermove", (e) => {
   if (parallaxe) return;
   parallaxe = requestAnimationFrame(() => { parallaxe = 0; if (couche) { couche.style.setProperty("--px", ptx.toFixed(3)); couche.style.setProperty("--py", pty.toFixed(3)); } });
 }, { passive: true });
+
+/** Décor commun pendant une vue 3D plein écran (maison, cortex, échecs, radar, explorateur) : arcs et règles de bord, au-dessus de la vue. */
+export function decorVue3D(actif: boolean): void {
+  if (actif) { avecDecor.add("vue3d"); tracerDecor(); const d = leDecor(); d.classList.add("sur-vue"); window.setTimeout(() => d.classList.add("on"), 50); }
+  else { avecDecor.delete("vue3d"); if (decor) { decor.classList.remove("on"); window.setTimeout(() => { if (!avecDecor.has("vue3d")) decor?.classList.remove("sur-vue"); }, 800); } }
+}
 
 function replacerTout(): void { for (const o of ouverts.values()) placerJeu(o.els, o.defs); if (avecDecor.size) tracerDecor(); }
 window.addEventListener("resize", replacerTout);
