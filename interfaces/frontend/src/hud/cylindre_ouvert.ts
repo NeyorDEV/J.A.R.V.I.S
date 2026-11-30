@@ -8,7 +8,7 @@ import { fermerPieces, ouvrirPieces, type PieceDef } from "./eclate";
 import type { ContenuCylindre } from "../orb_cylindre";
 import { centreAgenda, centreMeteo, centreMusique, piecesAgenda, piecesMeteo, piecesMusique } from "./pieces_widgets";
 import { initOutilsEclates, piecesAide, piecesMaison, piecesMinuteurs, piecesReglages } from "./pieces_outils";
-import { piecesAntivirus, piecesDesinstall, piecesLogiciels, piecesSysteme } from "./pieces_tableaux";
+import { centreAntivirus, centreDesinstall, centreLogiciels, centreSysteme, piecesAntivirus, piecesDesinstall, piecesLogiciels, piecesSysteme } from "./pieces_tableaux";
 
 const DUREE_ENFONCEMENT = 500;               // animation widget-sink (widgets.css, 0,45 s) + marge
 const jetons = new Map<string, number>();    // dernière demande d'ouverture par raison : une fermeture annule celle en cours
@@ -94,6 +94,7 @@ export function fermerEcran(raison: string, el?: HTMLElement, centre = false): v
 // mot : thème imposé à la recherche ("" = celui de la phrase) ; centre : posé au milieu de l'écran.
 // Les widgets (centre) se posent dans l'écran du cylindre ; les panneaux, eux, sortent du cylindre et s'étendent à leur taille (plein_ecran.ts).
 const PIECES_TABLEAUX: Record<string, () => PieceDef[]> = { systeme: piecesSysteme, winget: piecesLogiciels, antivirus: piecesAntivirus, desinstallation: piecesDesinstall };
+const CENTRES_TABLEAUX: Record<string, () => ContenuCylindre> = { systeme: centreSysteme, winget: centreLogiciels, antivirus: centreAntivirus, desinstallation: centreDesinstall };
 const SURVEILLES: { raison: string; selecteur: string; visible: (el: HTMLElement) => boolean; mot: string; centre: boolean; module?: [string, string | null]; pieces?: () => PieceDef[]; contenu?: () => ContenuCylindre }[] = [
   { raison: "widget-meteo", selecteur: "#weather-hud", visible: (el) => el.classList.contains("hud-revealed"), mot: "", centre: true, module: ["MÉTÉO", null], pieces: piecesMeteo, contenu: centreMeteo },
   { raison: "widget-calendrier", selecteur: "#calendar-hud", visible: (el) => el.classList.contains("hud-revealed"), mot: "", centre: true, module: ["AGENDA", "Calendrier"], pieces: piecesAgenda, contenu: centreAgenda },
@@ -103,7 +104,7 @@ const SURVEILLES: { raison: string; selecteur: string; visible: (el: HTMLElement
     ["winget", "#winget-panel", "LOGICIELS", "Mises à jour"], ["desinstallation", "#uninstaller-panel", "LOGICIELS", "Désinstaller"],
     ["antivirus", "#av-panel", "SÉCURITÉ", "Antivirus"], ["coffre", "#vault-panel", "SÉCURITÉ", "Coffre-fort"],
   ] as [string, string, string, string | null][]).map(([raison, selecteur, cat, sous]) => ({
-    raison, selecteur, mot: "", centre: false, module: [cat, sous] as [string, string | null], pieces: PIECES_TABLEAUX[raison],
+    raison, selecteur, mot: "", centre: false, module: [cat, sous] as [string, string | null], pieces: PIECES_TABLEAUX[raison], contenu: CENTRES_TABLEAUX[raison],
     visible: (el: HTMLElement) => el.classList.contains("visible") && !el.classList.contains("hidden"),
   })),
   { raison: "domotique", selecteur: "#ha-panel", visible: (el) => !el.classList.contains("hidden"), mot: "", centre: false, module: ["MAISON", "Lumières"], pieces: piecesMaison },

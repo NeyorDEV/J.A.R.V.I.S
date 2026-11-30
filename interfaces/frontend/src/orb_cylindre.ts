@@ -437,27 +437,23 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
   }
 
   /** Cadre d'un panneau : fond sombre, double trait très fin, coin coupé, languette à gauche, coins repères. */
-  function fr(x: number, y: number, w: number, h: number, a: number, tab = true): void {
-    const fond = g.createLinearGradient(0, y, 0, y + h); fond.addColorStop(0, A("6,24,84", 0.82 * a)); fond.addColorStop(1, A("3,10,42", 0.88 * a));
-    chemin(x, y, w, h, 12, tab); g.fillStyle = fond; g.fill();
-    g.save(); chemin(x, y, w, h, 12, tab); g.clip(); g.strokeStyle = A("120,200,255", 0.035 * a); g.lineWidth = 0.5;
-    for (let yy = y + 2; yy < y + h; yy += 3) { g.beginPath(); g.moveTo(x, yy); g.lineTo(x + w, yy); g.stroke(); }
-    g.restore();
-    g.shadowColor = "#1a6bff"; g.shadowBlur = 10; g.strokeStyle = A("60,160,255", 0.85 * a); g.lineWidth = 0.9; chemin(x, y, w, h, 12, tab); g.stroke(); g.shadowBlur = 0;
-    g.strokeStyle = A("80,170,255", 0.28 * a); g.lineWidth = 0.5; chemin(x + 4, y + 4, w - 8, h - 8, 10, false); g.stroke();
-    g.strokeStyle = A("150,230,255", 0.95 * a); g.lineWidth = 1.3;
-    g.beginPath(); g.moveTo(x, y + 10); g.lineTo(x, y); g.lineTo(x + 10, y); g.moveTo(x + w, y + h - 10); g.lineTo(x + w, y + h); g.lineTo(x + w - 10, y + h); g.stroke();
+  function fr(x: number, y: number, _w: number, h: number, a: number, _tab = true): void {
+    // Style casque d'Iron Man (comme les widgets, css/21_flottant.css) : pas de boîte, un repère blanc en angle et un repère discret en bas
+    g.save(); g.shadowColor = "#00e5ff"; g.shadowBlur = 6; g.strokeStyle = A("255,255,255", 0.95 * a); g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(x, y + 10); g.lineTo(x, y); g.lineTo(x + 10, y); g.stroke(); g.restore();
+    g.strokeStyle = A("47,230,255", 0.35 * a); g.lineWidth = 0.6; g.beginPath(); g.moveTo(x, y + h - 8); g.lineTo(x, y + h); g.lineTo(x + 8, y + h); g.stroke();
   }
 
   function titre(x: number, y: number, w: number, txt: string, a: number): void {
-    ls(1.4); g.font = "600 6px Orbitron,Consolas,monospace"; g.fillStyle = A("130,215,255", 0.9 * a); g.textBaseline = "top"; g.textAlign = "left"; g.fillText(txt, x + 14, y + 9); ls(0);
-    g.strokeStyle = A("80,170,255", 0.4 * a); g.lineWidth = 0.5; g.beginPath(); g.moveTo(x + 14, y + 19); g.lineTo(x + w - 14, y + 19); g.stroke();
-    g.fillStyle = A("0,229,255", 0.85 * a); g.fillRect(x + w - 24, y + 8, 3, 3); g.fillRect(x + w - 19, y + 8, 3, 3); g.fillRect(x + w - 14, y + 8, 3, 3);
+    ls(2.2); g.font = "500 6.5px Orbitron,Consolas,monospace"; g.fillStyle = A("47,230,255", 0.95 * a); g.textBaseline = "top"; g.textAlign = "left"; g.fillText(txt, x + 14, y + 7); ls(0);
+    g.strokeStyle = A("47,230,255", 0.45 * a); g.lineWidth = 0.5; g.beginPath(); g.moveTo(x + 14, y + 19); g.lineTo(x + w - 10, y + 19); g.stroke();
+    g.strokeStyle = A("47,230,255", 0.6 * a); g.beginPath();
+    for (let k = 0, xx = x + 14; xx < x + w - 10; k++, xx += 8) { g.moveTo(xx, y + 19); g.lineTo(xx, y + (k % 5 === 0 ? 24 : 21.5)); }
+    g.stroke();
   }
 
   function cadre(x: number, y: number, w: number, h: number, a: number, txt?: string): void {
-    g.strokeStyle = A("70,160,255", 0.45 * a); g.lineWidth = 0.5; g.strokeRect(x, y, w, h);
-    g.strokeStyle = A("150,230,255", 0.8 * a); g.lineWidth = 0.9; g.beginPath(); g.moveTo(x, y + 4); g.lineTo(x, y); g.lineTo(x + 4, y); g.stroke();
+    g.strokeStyle = A("200,245,255", 0.85 * a); g.lineWidth = 0.9; g.beginPath(); g.moveTo(x, y + 4); g.lineTo(x, y); g.lineTo(x + 4, y); g.moveTo(x + w, y + h - 4); g.lineTo(x + w, y + h); g.lineTo(x + w - 4, y + h); g.stroke();
     if (txt) { ls(0.8); g.font = "4.5px Consolas,monospace"; g.fillStyle = A("110,200,255", 0.7 * a); g.textBaseline = "top"; g.textAlign = "left"; g.fillText(txt, x + 2, y - 6); ls(0); }
   }
 
@@ -524,6 +520,26 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     }
   }
 
+  function decorPanneaux(a: number, t: number): void {
+    if (a < 0.02) return;
+    const cy = TOP0 + HF * 0.5, r = 235;
+    g.save();
+    for (const x0 of [0, W]) {
+      g.strokeStyle = A("47,230,255", 0.22 * a); g.lineWidth = 0.7; g.beginPath(); g.arc(x0, cy, r, 0, TAU); g.stroke();
+      const sens = x0 === 0 ? 1 : -1;
+      g.setLineDash([1, 5]); g.lineDashOffset = sens * t * 6; g.strokeStyle = A("47,230,255", 0.4 * a); g.beginPath(); g.arc(x0, cy, r - 9, 0, TAU); g.stroke(); g.setLineDash([]); g.lineDashOffset = 0;
+      g.strokeStyle = A("47,230,255", 0.4 * a); g.beginPath();
+      const rot = sens * t * 0.03;   // graduations : un tour en ~3,5 minutes, sens opposés à gauche et à droite
+      for (let i = 0; i < 150; i++) { const an = (i / 150) * TAU + rot, l = i % 6 === 0 ? 7 : 3; g.moveTo(x0 + Math.cos(an) * r, cy + Math.sin(an) * r); g.lineTo(x0 + Math.cos(an) * (r - l), cy + Math.sin(an) * (r - l)); }
+      g.stroke();
+      const rep = -sens * t * 0.55;   // repère lumineux qui parcourt l'arc
+      g.save(); g.shadowColor = "#2fe6ff"; g.shadowBlur = 6; g.strokeStyle = A("255,255,255", 0.95 * a); g.lineWidth = 1.8; g.lineCap = "round"; g.beginPath(); g.arc(x0, cy, r, rep, rep + 0.7); g.stroke(); g.restore();
+    }
+    g.strokeStyle = A("47,230,255", 0.4 * a); g.beginPath();
+    for (const [k, x] of [[0, 14], [1, W - 14]]) for (let i = 0; i < 40; i++) { const y = 40 + i * 9, l = i % 8 === 0 ? 9 : i % 4 === 0 ? 6 : 3; g.moveTo(x, y); g.lineTo(k ? x - l : x + l, y); }
+    g.stroke(); g.restore();
+  }
+
   function audioPanel(a: number, t: number): void {
     if (a < 0.02) return;
     g.save(); const lx = PLX, ly = TOP0 + 34;
@@ -552,19 +568,30 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     g.restore();
   }
 
+  let infoCle = "", infoDepuis = 0;
+  /** Nom qui se décode : les glyphes se figent de gauche à droite pendant ~0,9 s après chaque nouveau module. */
+  function decode(txt: string, t: number): string {
+    const p = cl((t - infoDepuis) / 0.9, 0, 1);
+    if (p >= 1) return txt;
+    const G = "01#/<>%$";
+    return [...txt].map((c, i) => (p * (txt.length + 3) > i + 2 || c === " " ? c : G[(Math.floor(t * 18) + i * 3) % G.length])).join("");
+  }
+
   function infoPanel(a: number, t: number): void {
     if (a < 0.02) return;
+    const cle = `${cibleCat}/${cibleSous}`;
+    if (cle !== infoCle) { infoCle = cle; infoDepuis = t; }
     const lx = PLX, ly = TOP0 + 34, it: Item = [CATEGORIES[cibleCat].nom, CATEGORIES[cibleCat].sous[cibleSous].nom.toUpperCase()];
     g.save(); fr(lx, ly, 215, 215, a); titre(lx, ly, 215, "MODULE · TROUVÉ", a); g.globalAlpha = a;
     const px = lx + 16, py = ly + 30;
     g.fillStyle = A("30,100,255", 0.14); g.fillRect(px, py, 78, 54); cadre(px, py, 78, 54, a);
     icone(cibleCat, px + 39, py + 27, 34, "#e4f8ff", 1.2);
     for (let i = 0; i < 4; i++) { g.fillStyle = A("0,229,255", 0.8 * a); g.fillRect(px + 88, py + 4 + i * 8, 22 + hash(i + cibleCat) * 50, 1.4); }
-    ls(2); g.fillStyle = "#fff"; g.font = `600 ${it[0].length > 9 ? 13 : 17}px Orbitron,Consolas,monospace`; g.textBaseline = "top"; g.textAlign = "left"; g.fillText(it[0], px, ly + 96); ls(0);
+    ls(2); g.save(); g.shadowColor = "#00e5ff"; g.shadowBlur = 10; g.fillStyle = "#fff"; g.font = `600 ${it[0].length > 7 ? 15 : 20}px Orbitron,Consolas,monospace`; g.textBaseline = "top"; g.textAlign = "left"; g.fillText(decode(it[0], t), px, ly + 93); g.restore(); ls(0);
     g.strokeStyle = A("80,170,255", 0.45 * a); g.lineWidth = 0.5; g.beginPath(); g.moveTo(px, ly + 120); g.lineTo(lx + 150, ly + 120); g.stroke();
     const lignes: [string, string][] = [["MODULE", it[0]], ["SOURCE", it[1]], ["TRAITEMENT", "JARVIS"], ["ÉTAT", "ACTIF"]];
     lignes.forEach((l, k) => {
-      const y = ly + 128 + k * 14; ls(0.8); g.font = "5px Consolas,monospace"; g.fillStyle = A("110,190,240", 0.8 * a); g.fillText(l[0], px, y); g.font = "600 6px Consolas,monospace"; g.fillStyle = A("200,240,255", a); g.fillText(l[1].slice(0, 22), px + 54, y); ls(0);
+      const y = ly + 128 + k * 14; ls(0.8); g.font = "6px Consolas,monospace"; g.fillStyle = A("110,190,240", 0.85 * a); g.fillText(l[0], px, y); g.font = "600 7.5px Consolas,monospace"; g.fillStyle = A("200,240,255", a); g.fillText(l[1].slice(0, 22), px + 54, y); ls(0);
       g.strokeStyle = A("80,170,255", 0.18 * a); g.lineWidth = 0.5; g.beginPath(); g.moveTo(px, y + 9); g.lineTo(lx + 150, y + 9); g.stroke();
     });
     g.fillStyle = A("0,229,255", 0.9 * a); g.fillRect(lx + 168, ly + 30, 1.6, 150);
@@ -707,6 +734,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     }
     const pp = P.panels * (1 - sm(ficheMasquee));   // les pièces éclatées ouvertes occupent la place de ces panneaux latéraux : ils s'effacent
     const vAudio = pp * (1 - P.info), vInfo = P.info * pp;
+    decorPanneaux(pp, t);
     sol(PLX + 107, TOP0 + 34 + 107, vAudio, () => audioPanel(vAudio, t));
     sol(PLX + 107, TOP0 + 34 + 107, vInfo, () => infoPanel(vInfo, t));
     sol(CX + RX + 95 + 135, TOP0 + 4 + 120, pp, () => rightPanels(pp, t));
@@ -818,6 +846,18 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
 
     // Contenu au milieu du cylindre (pièces éclatées ouvertes) : un cadran de graduations qui tourne, le titre, la grande valeur, le sous-titre
     contenuA += ((contenuCyl && h > HF * 0.9 && mode !== "ouvert" ? 1 : 0) - contenuA) * 0.12;
+    // Animation d'« affichage » (un widget est ouvert : ni veille ni écoute) : un anneau de balayage descend le long du cylindre, un second le suit, et des points montent le long de la paroi
+    if (contenuA > 0.02 && contenuCyl) {
+      const ca2 = sm(contenuA);
+      for (const [dec, al] of [[0, 0.55], [0.5, 0.3]] as [number, number][]) {
+        const u = (t * 0.16 + dec) % 1, yy = top + (BY - top) * u, f = Math.sin(Math.PI * u);
+        g.save(); g.shadowColor = "#00e5ff"; g.shadowBlur = 10; g.strokeStyle = A("143,224,255", al * f * ca2); g.lineWidth = 1.3; ell(CX, yy, RX * 0.985, ry0 * 0.985); g.stroke(); g.restore();
+      }
+      for (let k = 0; k < 26; k++) {
+        const ph = (t * (0.06 + 0.05 * hash(k * 3.1)) + hash(k * 7.7)) % 1, an = hash(k * 1.9) * TAU, yy = BY - (BY - top) * ph;
+        g.fillStyle = A("143,224,255", 0.6 * Math.sin(Math.PI * ph) * ca2); g.fillRect(CX + Math.cos(an) * RX * 0.95 - 0.8, yy + Math.sin(an) * ry0 * 0.95, 1.6, 1.6);
+      }
+    }
     if (contenuA > 0.02 && contenuCyl) {
       const cy = top + (BY - top) * 0.47, v = contenuCyl, ca = sm(contenuA);
       g.save(); g.translate(CX, cy); g.globalAlpha = ca;
@@ -830,7 +870,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
       g.textAlign = "center"; g.textBaseline = "middle";
       g.font = "600 10px Orbitron, Consolas, monospace"; g.fillStyle = A("143,224,255", 0.9); ls(4); g.fillText(v.titre, 0, -92); ls(0);
       const taille = Math.max(20, Math.min(44, 126 / Math.max(2, v.valeur.length * 0.6)));
-      g.font = `600 ${taille}px Consolas, monospace`; g.fillStyle = "#00e5ff"; g.shadowColor = "#00e5ff"; g.shadowBlur = 16; g.fillText(v.valeur, 0, 0); g.shadowBlur = 0;
+      if (v.valeur) { g.font = `600 ${taille}px Consolas, monospace`; g.fillStyle = "#00e5ff"; g.shadowColor = "#00e5ff"; g.shadowBlur = 16; g.fillText(v.valeur, 0, 0); g.shadowBlur = 0; }
       g.font = "400 10px Consolas, monospace"; g.fillStyle = A("143,224,255", 0.85); ls(1.5); g.fillText(v.sous.length > 26 ? `${v.sous.slice(0, 25)}…` : v.sous, 0, 92); ls(0);
       g.restore();
     }

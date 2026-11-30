@@ -22,8 +22,8 @@ export function donut(cx: number, cy: number, r: number, parts: { f: number; c: 
 export function ticks(cx: number, cy: number, r: number, n: number): string {
   let s = "";
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2, l = i % 5 ? 2.5 : 5;
-    s += `<line x1="${(cx + Math.sin(a) * r).toFixed(1)}" y1="${(cy - Math.cos(a) * r).toFixed(1)}" x2="${(cx + Math.sin(a) * (r + l)).toFixed(1)}" y2="${(cy - Math.cos(a) * (r + l)).toFixed(1)}" stroke="rgba(127,220,255,.5)" stroke-width=".6"/>`;
+    const a = (i / n) * Math.PI * 2, l = i % 5 ? 3 : 7;
+    s += `<line x1="${(cx + Math.sin(a) * r).toFixed(1)}" y1="${(cy - Math.cos(a) * r).toFixed(1)}" x2="${(cx + Math.sin(a) * (r + l)).toFixed(1)}" y2="${(cy - Math.cos(a) * (r + l)).toFixed(1)}" stroke="${i % 5 ? "rgba(127,220,255,.5)" : "#bff3ff"}" stroke-width="${i % 5 ? 0.6 : 1.1}"/>`;
   }
   return s;
 }
@@ -31,8 +31,8 @@ export function ticks(cx: number, cy: number, r: number, n: number): string {
 /** Anneau de jauge avec graduations et valeur au centre (`texte`), `f` de 0 à 1. */
 export function jauge(taille: number, f: number, couleur: string, texte: string, legende = ""): string {
   const c = taille / 2, r = c - 11, C = 2 * Math.PI * r;
-  return `<svg width="${taille}" height="${taille}" viewBox="0 0 ${taille} ${taille}">${ticks(c, c, r + 4, 48)}<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="rgba(127,220,255,.14)" stroke-width="4"/>
-    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${couleur}" stroke-width="4" stroke-dasharray="${(C * bornes(f, 0, 1)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${c} ${c})" style="filter:drop-shadow(0 0 3px ${couleur})"/>
+  return `<svg width="${taille}" height="${taille}" viewBox="0 0 ${taille} ${taille}" style="overflow:visible">${ticks(c, c, r + 4, 60)}<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="rgba(127,220,255,.14)" stroke-width="5"/><circle cx="${c}" cy="${c}" r="${r - 9}" fill="none" stroke="#2fe6ff" stroke-width=".6" stroke-dasharray="2 5" opacity=".7"/>
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${couleur}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C * bornes(f, 0, 1)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${c} ${c})" style="filter:drop-shadow(0 0 3px ${couleur})"/>
     <text x="${c}" y="${c + 5}" text-anchor="middle" font-size="${Math.round(taille / 5)}" font-weight="300" fill="#fff">${texte}</text>${legende ? `<text x="${c}" y="${c + 16}" text-anchor="middle" font-size="6" fill="#7fb8dc">${legende}</text>` : ""}</svg>`;
 }
 
