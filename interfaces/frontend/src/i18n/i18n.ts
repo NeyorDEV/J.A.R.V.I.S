@@ -18,7 +18,7 @@ const ATTRIBUTS = ["title", "placeholder", "aria-label", "alt"];
 const NOMBRE = /\d+(?:[.,]\d+)?/g;
 const IGNORES = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE", "PRE"]);
 
-let langue: Langue = "fr";
+let langue: Langue = "en";   // nouvelle installation : anglais ; le backend aligne ensuite le HUD sur la langue de jarvis_config.json (message « langue »)
 let observateur: MutationObserver | null = null;
 const textes = new WeakMap<Node, { fr: string; en: string }>();
 const attributs = new WeakMap<Element, Record<string, { fr: string; en: string }>>();

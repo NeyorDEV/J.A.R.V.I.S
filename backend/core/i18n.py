@@ -1,6 +1,6 @@
 """Langue de JARVIS (français ou anglais) : réglage, reconnaissance vocale, voix, traduction des phrases dites.
 
-Réglage : clé « langue » de jarvis_config.json ("fr" par défaut, "en"), lue au démarrage ; `definir()` la change à chaud et la sauvegarde.
+Réglage : clé « langue » de jarvis_config.json ("fr" ou "en"), lue au démarrage. Sans cette clé : anglais pour une nouvelle installation (assistant de premier lancement pas encore terminé), français pour une installation déjà en service (`figer_langue_initiale`) ; `definir()` la change à chaud et la sauvegarde.
 Les commandes en anglais passent par le dispatch d'intention (core/intent_dispatcher.py), qui les ramène à une phrase canonique française comprise par les resolvers.
 Les réponses des resolvers et les phrases de `speech.parler` (écrites en français) sont traduites par `traduire` / `traduire_sync` (Gemini rapide, cache sur disque) :
 une phrase déjà anglaise (ou dite en mode français) n'est jamais retraduite.
@@ -24,13 +24,22 @@ _VOIX_EDGE = {("fr", "homme"): "fr-FR-HenriNeural", ("fr", "femme"): "fr-FR-Deni
               ("en", "homme"): "en-GB-RyanNeural", ("en", "femme"): "en-GB-SoniaNeural"}
 
 
-def _lire_langue() -> str:
+def _config_lue() -> dict:
     try:
         with open(_CONFIG, encoding="utf-8") as f:
-            code = json.load(f).get("langue")
-        return code if code in LANGUES else "fr"
+            cfg = json.load(f)
+        return cfg if isinstance(cfg, dict) else {}
     except Exception:
-        return "fr"
+        return {}
+
+
+def _lire_langue() -> str:
+    cfg = _config_lue()
+    if cfg.get("langue") in LANGUES:
+        return cfg["langue"]
+    # Pas de langue enregistrée : une installation déjà en service (assistant de premier lancement terminé) garde le français d'origine ;
+    # une nouvelle installation démarre en anglais (l'assistant propose les deux).
+    return "fr" if cfg.get("assistant_termine") else "en"
 
 
 _langue = _lire_langue()
@@ -38,6 +47,13 @@ _langue = _lire_langue()
 
 def langue() -> str:
     return _langue
+
+
+def figer_langue_initiale() -> None:
+    """À appeler une fois au démarrage : écrit la langue dans jarvis_config.json si elle n'y est pas. Sans cela, une nouvelle installation (anglais) repasserait en français
+    dès que l'assistant de premier lancement a enregistré ses réponses (`assistant_termine`) sans la clé « langue »."""
+    if _config_lue().get("langue") not in LANGUES:
+        definir(_langue)
 
 
 def en_anglais() -> bool:
