@@ -44,11 +44,23 @@ _FUNCTION_DECLARATIONS = [
         },
     },
     {
+        "name": "tache_web",
+        "description": "Accomplir une TÂCHE sur des sites web à la place de l'utilisateur : trouver ou prendre un rendez-vous (médecin, dentiste, Doctolib…), voir des créneaux "
+                       "ou des disponibilités, réserver (restaurant, hôtel, train, vol, billets), comparer des prix, commander, remplir un formulaire, faire une démarche en ligne. "
+                       "À CHOISIR à la place de lancer_application dès que la phrase demande un résultat à obtenir sur un site, même si un site ou un navigateur est nommé.",
+        "parameters": {
+            "type": "object",
+            "properties": {"tache": {"type": "string", "description": "La demande complète, reformulée avec tous ses détails (lieu, jour, spécialité, budget…)"}},
+            "required": ["tache"],
+        },
+    },
+    {
         "name": "lancer_application",
         # (l'exemple « spotify » faisait ouvrir Spotify pour « j'aimerais écouter de la musique »,
         #  au lieu de la musique par défaut — Deezer : c'est le rôle de controle_musique)
-        "description": "Ouvrir/lancer une application ou un logiciel sur le PC nommé explicitement. "
-                       "Pas pour une envie d'écouter de la musique : utiliser controle_musique ou jouer_musique_recherche.",
+        "description": "Ouvrir/lancer une application ou un logiciel sur le PC nommé explicitement, SANS autre tâche. "
+                       "Pas pour une envie d'écouter de la musique : utiliser controle_musique ou jouer_musique_recherche. "
+                       "Pas pour une recherche ou une démarche sur un site (rendez-vous, réservation…) : utiliser tache_web.",
         "parameters": {
             "type": "object",
             "properties": {"nom": {"type": "string", "description": "Nom de l'application, ex: chrome, discord"}},
@@ -166,6 +178,10 @@ def _phrase_canonique(name: str, args: dict) -> str | None:
         if widget == "musique":
             return "montre la musique" if visible else "cache la musique"
         return None
+
+    if name == "tache_web":
+        tache = (args.get("tache") or "").strip()
+        return f"agent web : {tache}" if tache else None
 
     if name == "lancer_application":
         nom = (args.get("nom") or "").strip()

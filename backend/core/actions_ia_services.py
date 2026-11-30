@@ -30,7 +30,7 @@ from module.vision_module import (
     jarvis_vision_analyse_live, vision_camera, vision_cliquer,
     vision_saisir, vision_sur_navigateur, vision_recherche_site,
 )
-from module.visual_web_agent import run_visual_agent, stop_visual_agent
+from module.visual_web_agent import stop_visual_agent
 from core.interlocuteur import nom_espace, nom_ou_utilisateur, nom_virgule
 
 
@@ -262,11 +262,9 @@ async def executer_actions_services(action, data, block, texte_utilisateur, repo
         task_desc = data.get("task", "")
         if not task_desc:
             parler(f"Désolé{nom_espace()}, je n'ai pas compris la tâche à effectuer.")
-        elif not await demander_confirmation(None, f"Lancer l'agent navigateur, dans votre profil Opera GX (sessions ouvertes), pour : {task_desc[:120]} ?"):
-            parler(f"Agent annulé{nom_virgule()}.")
         else:
-            result = await run_visual_agent(task_desc)
-            parler(result)
+            from module import agent_web
+            parler(await agent_web.tache_complete(task_desc))
 
     elif action == "fermer_navigateur_agent":
         result = await stop_visual_agent()
