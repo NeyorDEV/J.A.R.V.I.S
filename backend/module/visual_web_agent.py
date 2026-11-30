@@ -19,6 +19,23 @@ from PIL import Image
 from dotenv import load_dotenv
 from core.interlocuteur import nom_espace, nom_ou_utilisateur, nom_virgule
 
+
+async def _demarrer_playwright_detache():
+    """Lance le pilote Playwright (node.exe) détaché de la console de JARVIS.
+    Sinon node, qui écoute SIGHUP, bloque la remise de la fermeture de la console ~5 s (le HUD reste ouvert tant que l'agent web a tourné)."""
+    if os.name != "nt":
+        return await async_playwright().start()
+    vrai = asyncio.create_subprocess_exec
+
+    def detache(*args, **kw):
+        kw["creationflags"] = kw.get("creationflags", 0) | 0x00000008   # DETACHED_PROCESS
+        return vrai(*args, **kw)
+    asyncio.create_subprocess_exec = detache
+    try:
+        return await async_playwright().start()
+    finally:
+        asyncio.create_subprocess_exec = vrai
+
 try:
     from playwright.async_api import async_playwright, Page, BrowserContext
 except ImportError:
@@ -83,6 +100,38 @@ def _dire(msg: str):
 # VisualWebAgent
 # ---------------------------------------------------------------------------
 
+def _opera_ouvert() -> bool:
+    """Opera GX tourne déjà : un second lancement sur le même profil passe la main à l'instance ouverte puis quitte, et Playwright échoue (« Target closed »)."""
+    try:
+        import psutil
+        return any((p.info.get("name") or "").lower() == "opera.exe" for p in psutil.process_iter(["name"]))
+    except Exception:
+        return False
+
+
+def _port_debug() -> int | None:
+    """Port de débogage d'un navigateur déjà ouvert par l'utilisateur (lancé avec --remote-debugging-port), s'il répond : l'agent s'y attache et garde toutes ses connexions."""
+    import socket
+    try:
+        port = int(os.environ.get("AGENT_CDP_PORT", "9222"))
+        with socket.create_connection(("127.0.0.1", port), timeout=0.3):
+            return port
+    except (OSError, ValueError):
+        return None
+
+
+async def _fermer_opera_doucement(delai_s: float = 12.0) -> bool:
+    """Demande à Opera GX de se fermer (comme la croix : il enregistre sa session, sans /F). Rend True si plus aucun opera.exe ne tourne."""
+    import subprocess
+    await asyncio.to_thread(subprocess.run, ["taskkill", "/IM", "opera.exe"], capture_output=True, creationflags=0x08000000)
+    fin = asyncio.get_running_loop().time() + delai_s
+    while asyncio.get_running_loop().time() < fin:
+        if not _opera_ouvert():
+            return True
+        await asyncio.sleep(0.4)
+    return False
+
+
 class VisualWebAgent:
     """
     Agent web autonome et visuel.
@@ -96,6 +145,8 @@ class VisualWebAgent:
         self.page: Page | None = None
         self._pw       = None
         self._running  = False
+        self.slow_mo   = 60   # ms de pause Playwright entre deux actions (le nouvel agent web met 0)
+        self.proposer_connexions = False   # True (nouvel agent web) : si Opera GX est ouvert, proposer de le fermer pour utiliser ses connexions
 
         # Accès au client Gemini via builtins (injecté par main2.py)
         self.client       = None
@@ -134,7 +185,7 @@ class VisualWebAgent:
         print("[VISUAL_AGENT] 🔄 Le navigateur précédent est fermé ou déconnecté. Réinitialisation complète...")
         await self._stop_browser()
 
-        self._pw = await async_playwright().start()
+        self._pw = await _demarrer_playwright_detache()
 
         opera_exists = os.path.exists(OPERA_GX_PATH)
         profile_exists = os.path.exists(OPERA_GX_PROFILE_PATH)
@@ -152,7 +203,7 @@ class VisualWebAgent:
                 f"--disable-extensions-except={extension_path}",
                 f"--load-extension={extension_path}",
             ],
-            slow_mo=60,
+            slow_mo=self.slow_mo,
         )
         if opera_exists:
             launch_kwargs["executable_path"] = OPERA_GX_PATH
@@ -160,10 +211,32 @@ class VisualWebAgent:
         else:
             print("[VISUAL_AGENT] ⚠️  Opera GX introuvable, fallback Chromium")
 
+        port = _port_debug()
+        if port:   # le navigateur de l'utilisateur est ouvert avec un port de débogage : on s'y attache, onglet à part, avec toutes ses sessions
+            try:
+                self.browser = await self._pw.chromium.connect_over_cdp(f"http://127.0.0.1:{port}")
+                self.context = self.browser.contexts[0] if self.browser.contexts else await self.browser.new_context()
+                self.page = await self.context.new_page()
+                print(f"[VISUAL_AGENT] ✅ Attaché à votre navigateur ouvert (port {port}) : vos connexions sont disponibles, onglet dédié.")
+                return
+            except Exception as e:
+                print(f"[VISUAL_AGENT] Attache au port {port} impossible : {e}")
+        if profile_exists and opera_exists and self.proposer_connexions and _opera_ouvert():
+            # l'autorisation de fermer Opera GX a été donnée avec celle de lancer la tâche (agent_web.tache_complete)
+            if not await _fermer_opera_doucement():
+                print("[VISUAL_AGENT] Opera GX ne s'est pas fermé : session de secours.")
+        if profile_exists and _opera_ouvert():
+            print("[VISUAL_AGENT] Opera GX est déjà ouvert : session de secours sans vos sessions (fermez Opera GX avant la tâche pour utiliser votre profil connecté).")
+            profile_exists = False
         if profile_exists:
             print(f"[VISUAL_AGENT] 🍪 Tentative d'utilisation du profil Opera GX d'origine : {OPERA_GX_PROFILE_PATH}")
             try:
-                self.context = await self._pw.chromium.launch_persistent_context(
+                import faulthandler   # diagnostic : si l'ouverture du profil dépasse 50 s, la pile de chaque fil est écrite dans data/agent_blocage.log
+                _fh = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "agent_blocage.log"), "w")
+                faulthandler.dump_traceback_later(50, file=_fh)
+                if self.proposer_connexions:
+                    await asyncio.sleep(2.0)   # Opera vient de se fermer : on laisse finir l'enregistrement de sa session et la libération du profil
+                self.context = await asyncio.wait_for(self._pw.chromium.launch_persistent_context(
                     user_data_dir=OPERA_GX_PROFILE_PATH,
                     no_viewport=True, # Permet au navigateur de maximiser à 100% de l'écran nativement
                     user_agent=(
@@ -173,21 +246,28 @@ class VisualWebAgent:
                     locale="fr-FR",
                     extra_http_headers={"Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8"},
                     **launch_kwargs
-                )
-                # Évite d'écraser les onglets de session restaurés de neyor
-                blank_page = None
-                for p in self.context.pages:
-                    if p.url == "about:blank":
-                        blank_page = p
-                        break
-                if blank_page:
-                    self.page = blank_page
-                else:
-                    self.page = await self.context.new_page()
+                ), 45)
+                faulthandler.cancel_dump_traceback_later(); _fh.close()
+                restaures = list(self.context.pages)
+                print(f"[VISUAL_AGENT] Profil ouvert ({len(restaures)} onglets restaurés) : " + " | ".join((q.url or "?")[:40] for q in restaures))
+                # Toujours un onglet neuf : un about:blank restauré peut être un onglet de l'utilisateur ou une page qu'Opera ferme aussitôt (TargetClosedError)
+                self.page = await asyncio.wait_for(self.context.new_page(), 20)
+                for q in restaures:   # onglets vierges laissés par le lancement : sinon chaque tâche en ajoute un de plus
+                    if q.url in ("about:blank", "chrome://newtab/", "") and q is not self.page:
+                        try:
+                            await q.close()
+                        except Exception:
+                            pass
 
                 print("[VISUAL_AGENT] ✅ Navigateur d'origine Opera GX prêt (avec cookies/paramètres de Neyor sur un onglet dédié).")
                 return
-            except Exception as e:
+            except BaseException as e:
+                try:
+                    faulthandler.cancel_dump_traceback_later(); _fh.close()
+                except Exception:
+                    pass
+                if not isinstance(e, Exception):
+                    raise
                 print(f"[VISUAL_AGENT] ⚠️ Profil principal verrouillé (Opera GX est probablement déjà ouvert) : {e}")
                 print("[VISUAL_AGENT] 🔄 Fallback temporaire dans une session propre pour éviter le blocage...")
 

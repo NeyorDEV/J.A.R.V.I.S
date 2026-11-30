@@ -175,7 +175,7 @@ def composer_prompt_systeme(souvenirs="", texte=None):
         '{"action": "antivirus_scan"}\n'
         f"Instructions : Quand l'utilisateur demande d'analyser son PC, de chercher des virus, ou de lancer un scan de sécurité.\n\n"
     )))
-    blocs.append(('meteo_recherche', r'meteo|temps|pluie|neige|soleil|temperature|vent|orage|prevision|recherche|cherche|internet|web|actualite|news|resultat|prix|ecran|aide|bloque|navigateur|site|autonome|reserve|booking|compare', (
+    blocs.append(('meteo_recherche', r'meteo|temps|pluie|neige|soleil|temperature|vent|orage|prevision|recherche|cherche|internet|web|actualite|news|resultat|prix|ecran|aide|bloque|navigateur|site|autonome|reserve|booking|compare|rendez|rdv|medecin|docteur|doctolib|dentiste|billet|train|vol\b|hotel|commande|trouve|formulaire|inscri|disponibilit', (
         "\n\nMETEO & RECHERCHE :\n"
         '{"action": "meteo", "ville": "NOM_VILLE_ou_null"}\n'
         '{"action": "alerte_meteo", "ville": "NOM_VILLE_ou_null"}\n'
@@ -183,12 +183,22 @@ def composer_prompt_systeme(souvenirs="", texte=None):
         '{"action": "recherche_approfondie", "query": "sujet complexe"}\n'
         '{"action": "analyse_live", "question": "aide-moi / analyse mon écran"}\n'
         "Utilise 'analyse_live' quand l'utilisateur semble bloqué ou demande de l'aide sur ce qu'il est en train de faire.\n"
-        '{"action": "web_agent_task", "task": "description complète de la tâche web à accomplir"}\n'
-        "Utilise 'web_agent_task' quand l'utilisateur veut que JARVIS navigue et interagisse de façon AUTONOME sur un site web : réserver, chercher un hôtel, trouver un produit, remplir un formulaire, etc. L'agent ouvre Opera GX en visible et accomplit la tâche étape par étape avec la vision IA.\n"
         '{"action": "fermer_navigateur_agent"}\n'
         "Utilise 'fermer_navigateur_agent' quand l'utilisateur dit 'ferme le navigateur', 'stop le navigateur', 'ferme Opera', 'stop l\'autopilote'.\n\n"
 
 
+    )))
+    # Toujours envoyé (jamais filtré par mots-clés) : c'est l'action qui permet à JARVIS d'AGIR sur internet, quelle que soit la demande
+    blocs.append(('agent_web', None, (
+        "\n\nAGENT WEB AUTONOME :\n"
+        '{"action": "web_agent_task", "task": "description complète de la tâche, avec tous les détails donnés (lieu, jour, spécialité, budget…)"}\n'
+        "Utilise 'web_agent_task' dès que la demande exige d'AGIR sur des sites web et pas seulement de répondre : trouver ou prendre un rendez-vous "
+        "(médecin, dentiste, Doctolib, garage, coiffeur), voir des créneaux ou des disponibilités, réserver (restaurant, hôtel, train, vol, billets, spectacle), "
+        "comparer des prix ou des offres sur plusieurs sites, commander ou ajouter au panier, remplir un formulaire ou une inscription, faire une démarche en ligne, "
+        "vérifier une information qui n'existe que dans un compte ou une page interactive. L'agent ouvre le navigateur, lit les pages, clique et saisit lui-même, "
+        "puis rend un compte rendu ; il demande l'autorisation avant de réserver, payer ou envoyer. "
+        "Pour ces demandes, émets TOUJOURS l'action : ne réponds JAMAIS que tu ne peux pas ou que rien n'est disponible sans avoir lancé l'agent. "
+        "Une simple question de connaissance ou une recherche d'information reste 'recherche_web' / 'recherche_approfondie'.\n"
     )))
     blocs.append(('musique', r'spotify|deezer|musique|chanson|titre|playlist|album|artiste|volume|\\bson\\b|joue|jouer|mets|met\\b|pause|stop|suivant|precedent|radio|flow|ecoute|morceau|reprends|reprendre', (
         "\n\nMUSIQUE SPOTIFY (application Windows) :\n"
