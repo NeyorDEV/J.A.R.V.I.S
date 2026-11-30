@@ -26,10 +26,13 @@ _MIN_ENTRE_ECRANS = 3.0   # deux annonces rapprochées (devinette puis précisio
 _dernier = {"cle": None, "t": 0.0}
 
 
+_ECRANS_PRECIS = {("DOCUMENTS", "Réunion"), ("JARVIS", "Dépenses IA")}   # catégories dont seules ces sous-catégories ont un écran
+
+
 def a_un_ecran(categorie, sous):
     if categorie == "SÉCURITÉ":
         return sous == "Journal"
-    return categorie in _ECRANS
+    return categorie in _ECRANS or (categorie, sous) in _ECRANS_PRECIS
 
 
 def declencher(categorie, sous):
@@ -63,7 +66,11 @@ async def construire(categorie, sous):
     if categorie == "AGENDA":
         return await asyncio.to_thread(_agenda)
     if categorie == "MAIL":
-        return await asyncio.to_thread(_mails)
+        return await asyncio.to_thread(_suivi if sous == "Colis et factures" else _mails)
+    if (categorie, sous) == ("DOCUMENTS", "Réunion"):
+        return await asyncio.to_thread(_reunion)
+    if (categorie, sous) == ("JARVIS", "Dépenses IA"):
+        return await asyncio.to_thread(_depenses)
     if categorie == "MAISON":
         return await asyncio.to_thread(_maison)
     if categorie == "SÉCURITÉ":
@@ -180,6 +187,55 @@ def _journal():
         detail = e.get("skill") or e.get("message") or e.get("nom") or ""
         lignes.append({"t": _EVENEMENTS.get(nom, nom.replace("_", " ").capitalize()), "d": str(detail)[:48] or None, "v": str(e.get("ts", ""))[11:16], "etat": "alerte" if e.get("confirme") is False else None})
     return {"titre": "SÉCURITÉ", "sous_titre": "JOURNAL DES ACTIONS SENSIBLES", "lignes": lignes or [{"t": "Journal vide", "d": None, "v": None, "etat": None}], "pied": None}
+
+
+def _suivi():
+    """Colis et factures lus dans Gmail (data/suivi.json, voir module/suivi_mails.py) : ce qui reste à recevoir ou à payer."""
+    from datetime import date, datetime
+    from module import suivi_mails as sm
+    d = sm.charger()
+    auj = date.today()
+    lignes = []
+    for i in sm.actifs(d, "colis")[:4]:
+        lignes.append({"t": f"Colis {i.get('transporteur') or i.get('emetteur') or ''}".strip(), "d": "à retirer en point relais" if i.get("statut") == "relais" else "en route",
+                       "v": sm.decrire(i, auj).split("prévu ")[-1][:18] if "prévu" in sm.decrire(i, auj) else None, "etat": "alerte" if i.get("statut") == "relais" else "on"})
+    for i in sm.actifs(d, "facture")[:4]:
+        quand = ""
+        if i.get("date"):
+            jours = (date.fromisoformat(i["date"]) - auj).days
+            quand = {0: "aujourd'hui", 1: "demain"}.get(jours) or (f"dans {jours} j" if jours > 1 else f"retard {-jours} j")
+        lignes.append({"t": f"Facture {i.get('emetteur') or ''}".strip(), "d": quand or None, "v": (str(i.get("montant")) + " €") if i.get("montant") else None, "etat": "alerte" if quand.startswith("retard") else "on"})
+    if not d["items"] and not d["maj"]:
+        return None   # le suivi n'a jamais tourné (Google non connecté) : rien d'honnête à montrer
+    maj = d["maj"][:16].replace("T", " ") if d["maj"] else ""
+    return {"titre": "COLIS ET FACTURES", "sous_titre": "À RECEVOIR ET À PAYER", "lignes": lignes or [{"t": "Rien à suivre", "d": "aucun colis ni facture en attente", "v": None, "etat": None}],
+            "pied": f"Dernière lecture des mails : {maj}" if maj else None}
+
+
+def _reunion():
+    """Dernière réunion enregistrée (module/reunion.py) : titre, durée, résumé, décisions, actions."""
+    from module import reunion
+    r = reunion.derniere()
+    if not r:
+        return None
+    cr = r.get("compte_rendu") or {}
+    lignes = [{"t": (cr.get("resume") or "Compte rendu non rédigé")[:140], "d": None, "v": None, "etat": "on"}]
+    lignes += [{"t": str(x)[:80], "d": "décision", "v": None, "etat": None} for x in (cr.get("decisions") or [])[:3]]
+    lignes += [{"t": a["quoi"][:80], "d": (a.get("qui") or "action") + (f" · {a['echeance']}" if a.get("echeance") else ""), "v": None, "etat": "alerte"} for a in (cr.get("actions") or [])[:3]]
+    return {"titre": (r.get("titre") or "RÉUNION").upper()[:30], "sous_titre": "DERNIÈRE RÉUNION", "lignes": lignes,
+            "pied": f"{str(r.get('debut', ''))[:16].replace('T', ' ')} · {reunion.duree_texte(r.get('duree_s', 0))}"}
+
+
+def _depenses():
+    """Dépenses Gemini du jour (core/usage_llm.py) : un modèle par ligne, le total contre le plafond."""
+    from core import usage_llm
+    e = usage_llm.compteur().etat()
+    lignes = []
+    for nom, m in sorted(e.get("par_modele_jour", {}).items(), key=lambda kv: -kv[1].get("usd", 0))[:5]:
+        lignes.append({"t": nom, "d": f"{m.get('appels', 0)} appels", "v": ("n/c" if m.get("sans_prix") else f"{m.get('usd', 0) * usage_llm.USD_EN_EUR:.3f} €"), "etat": "on"})
+    pct = f" · {round(100 * e['jour_eur'] / e['plafond_eur'])} % du plafond" if e.get("plafond_eur") else ""
+    return {"titre": "DÉPENSES IA", "sous_titre": "AUJOURD'HUI", "lignes": lignes or [{"t": "Aucun appel aujourd'hui", "d": None, "v": None, "etat": None}],
+            "pied": f"Jour : {e['jour_eur']:.2f} € · mois : {e['mois_eur']:.2f} €{pct}"}
 
 
 _APPS_TELE = {"youtube": "YouTube", "netflix": "Netflix", "disney": "Disney+", "primevideo": "Prime Video", "amazon": "Prime Video", "spotify": "Spotify",

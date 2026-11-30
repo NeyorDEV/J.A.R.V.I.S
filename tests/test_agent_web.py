@@ -509,3 +509,25 @@ def test_lien_reel_refuse_les_schemas_dangereux_et_les_entrees_invalides():
     assert aw._lien_reel("Menu", "javascript:alert(1)", vus) == ""
     assert aw._lien_reel("Casque Sony", "https://a.test/p", vus) == "https://a.test/p"
     assert aw._lien_reel("", "https://inconnu", vus) == ""
+
+
+def test_ecrans_depenses_et_suivi_sont_construits_avec_les_vraies_donnees(tmp_path, monkeypatch):
+    import json
+    from datetime import date, timedelta
+    from core import module_ecrans, usage_llm
+    from module import suivi_mails
+    c = usage_llm.CompteurLLM(None)
+    c.noter("gemini-3.8-flash", 1000, 200)
+    monkeypatch.setattr(usage_llm, "compteur", lambda: c)
+    ecran = module_ecrans._depenses()
+    assert ecran["titre"] == "DÉPENSES IA" and ecran["lignes"][0]["t"] == "gemini-3.8-flash" and "du plafond" in ecran["pied"]
+    f = tmp_path / "suivi.json"
+    demain = (date.today() + timedelta(days=1)).isoformat()
+    f.write_text(json.dumps({"maj": "2026-11-30T18:40:00", "items": [
+        {"id": "1", "type": "colis", "statut": "en_route", "transporteur": "Colissimo", "emetteur": "Boutique", "suivi": "", "date": demain, "recu": "2026-11-29T10:00"},
+        {"id": "2", "type": "facture", "statut": "a_payer", "emetteur": "EDF", "montant": "84,20", "date": demain, "recu": "2026-11-29T10:00"}]}), encoding="utf-8")
+    monkeypatch.setattr(suivi_mails, "FICHIER", str(f))
+    s = module_ecrans._suivi()
+    assert [l["t"] for l in s["lignes"]] == ["Colis Colissimo", "Facture EDF"] and s["lignes"][1]["v"] == "84,20 €"
+    f.write_text(json.dumps({"maj": "", "items": []}), encoding="utf-8")
+    assert module_ecrans._suivi() is None   # le suivi n'a jamais tourné : rien d'inventé
