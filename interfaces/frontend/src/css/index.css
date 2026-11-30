@@ -19,6 +19,7 @@
 @import "./18_tableaux_fin.css";
 @import "./19_vue_de_dieu.css";
 @import "./20_question.css";
+@import "./21_flottant.css";
 /* ── SCROLLBARS CYBERPUNK UNIVERSELLES POUR TOUT JARVIS ── */
 *, *::before, *::after {
   scrollbar-width: thin !important;
