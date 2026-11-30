@@ -189,7 +189,11 @@ async def _commandes_competences_systeme(t):
         "mets à jour mes logiciels", "lance les mises à jour", "ouvre les mises à jour", 
         "vérifie les mises à jour", "mise à jour logiciels", "ouvre winget", "lance winget"
     ]
-    for p in _winget_phrases:
+    # « affiche / montre / cherche les mises à jour » (et sa faute courante « mises à jours ») ouvre aussi le gestionnaire ; sauf pour la Vue de Dieu (son propre resolver)
+    _verbe_maj = re.search(r"\b(?:affiche|montre|ouvre|lance|verifie|vérifie|cherche|regarde|donne|voir)\b.{0,25}\bmises?\s+[aà]\s+jours?\b", t)
+    if _verbe_maj and re.search(r"dieu|god", t):
+        _verbe_maj = None
+    for p in _winget_phrases + ([_verbe_maj.group(0)] if _verbe_maj else []):
         if p in t:
             module_catalogue.annoncer("LOGICIELS", "Mises à jour")
             if shared.CONNECTED_CLIENTS:

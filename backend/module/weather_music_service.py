@@ -220,7 +220,11 @@ async def actualiser_position_reelle():
     """Met CLIENT_LOCATION à la position actuelle donnée par Windows (celle du globe pour
     « ma position »). Le widget météo affichait la ville de la configuration (domicile),
     pas l'endroit où l'on se trouve. Sans localisation Windows, la position existante
-    (configuration ou navigateur) est conservée."""
+    (configuration ou navigateur) est conservée.
+    Réglage `position_windows: false` (jarvis_config.json) : la position de la configuration (latitude, longitude, city) prime toujours ;
+    utile quand la localisation de Windows, par adresse IP, donne une autre commune que celle où l'on habite."""
+    if _lire_config().get("position_windows") is False:
+        return False
     try:
         from module.globe_local import _position_actuelle
         from core.web_bridge import nom_lieu_inverse
