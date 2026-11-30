@@ -20,6 +20,7 @@ const reinitialiserPosition = (el: HTMLElement): void => { Object.assign(el.styl
 
 /** Une nouvelle demande remplace l'affichage précédent : les autres widgets / panneaux ouverts se retirent. */
 function fermerAutres(raison: string, el: HTMLElement): void {
+  window.dispatchEvent(new CustomEvent("jarvis-recherche", { detail: raison }));   // l'écran de module (panels/ecran_module.ts) n'est pas dans SURVEILLES
   for (const s of SURVEILLES) {
     const autre = s.raison === raison ? null : document.querySelector(s.selecteur) as HTMLElement | null;
     if (!autre || autre === el || !s.visible(autre)) continue;
