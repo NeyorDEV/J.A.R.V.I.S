@@ -1,0 +1,106 @@
+/* Widgets flottants façon casque d'Iron Man (hud/eclate.ts) : plus aucune boîte. Chaque pièce n'est qu'un titre sur un trait gradué, un repère blanc en angle
+   et son contenu (cadrans, courbes, textes) posé directement dans la scène. Validé sur maquette (scratch/maquette_hud_flottant.html).
+   Chargé en dernier pour l'emporter sur 15_eclate.css et 17_fin.css. Les animations d'ouverture / fermeture dans le sol (plein_ecran.ts) sont inchangées. */
+.ec-piece .ec-in, .ec-piece.ec-fin .ec-in {
+  /* aucun fond : les arcs du décor sont masqués derrière chaque pièce par un masque (hud/eclate.ts), pas par une boîte */
+  background: none; box-shadow: none; clip-path: none; backdrop-filter: none; border: 0; padding: 4px 4px 4px 2px;
+  /* un contenu trop long est coupé au bas de sa pièce (marge de 8 px pour le repère d'angle et les lueurs), jamais déversé sur la pièce du dessous */
+  overflow: clip; overflow-clip-margin: 8px;
+}
+.ec-piece .ec-in::after, .ec-piece.ec-fin .ec-in::after { display: none; }
+.ec-piece .ec-in::before, .ec-piece.ec-fin .ec-in::before { display: block; left: -2px; top: -2px; width: 10px; height: 10px; border: 0 solid #fff; border-width: 2px 0 0 2px; filter: drop-shadow(0 0 4px #00e5ff); }
+.ec-piece .ec-lt, .ec-piece .ec-sc { display: none; }
+.ec-piece .ec-tete, .ec-piece.ec-fin .ec-tete {
+  position: relative; padding: 0 0 9px 16px; margin-bottom: 8px; border-bottom: 0;
+  background:
+    linear-gradient(rgba(47, 230, 255, 0.45), rgba(47, 230, 255, 0.45)) 16px 100% / calc(100% - 16px) 1px no-repeat,
+    repeating-linear-gradient(90deg, rgba(47, 230, 255, 0.6) 0 1px, transparent 1px 12px) 16px 100% / calc(100% - 16px) 5px no-repeat;
+}
+.ec-piece .ec-tete::after, .ec-piece.ec-fin .ec-tete::after { display: none; }
+.ec-piece .ec-lab, .ec-piece.ec-fin .ec-lab { font: 500 9px Orbitron, Consolas, monospace; letter-spacing: 2.4px; color: #2fe6ff; text-shadow: 0 0 8px rgba(47, 230, 255, 0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ec-piece .ec-x, .ec-piece.ec-fin .ec-x { font-size: 10px; color: rgba(120, 215, 255, 0.7); }
+.ec-piece svg[style*="background"] { background: none !important; border: 0 !important; }
+/* le jour courant du calendrier pulse sans déborder sur la ligne au-dessus */
+.ec-jour.auj::before { animation-name: ec-pls-doux; }
+@keyframes ec-pls-doux { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.35, 1.45); opacity: 0; } }
+.ec-jour.auj { box-shadow: none; position: relative; }
+.ec-jour.auj::after { content: ""; position: absolute; inset: -1px; background:
+  linear-gradient(#fff, #fff) 0 0 / 6px 1px no-repeat, linear-gradient(#fff, #fff) 0 0 / 1px 6px no-repeat,
+  linear-gradient(#fff, #fff) 100% 0 / 6px 1px no-repeat, linear-gradient(#fff, #fff) 100% 0 / 1px 6px no-repeat,
+  linear-gradient(#fff, #fff) 0 100% / 6px 1px no-repeat, linear-gradient(#fff, #fff) 0 100% / 1px 6px no-repeat,
+  linear-gradient(#fff, #fff) 100% 100% / 6px 1px no-repeat, linear-gradient(#fff, #fff) 100% 100% / 1px 6px no-repeat; filter: drop-shadow(0 0 3px #2fe6ff); }
+.ec-jour.sel { box-shadow: none; background: rgba(47, 230, 255, 0.14); }
+.ec-piece .me-grand { font: 400 20px Orbitron, Consolas, monospace; color: #fff; text-shadow: 0 0 14px rgba(47, 230, 255, 0.6); }
+.ec-piece .fn-txt b, .ec-piece .fn-big { text-shadow: 0 0 8px rgba(47, 230, 255, 0.45); }
+.ec-piece.ec-fin .fn-sep { border-top-color: rgba(47, 230, 255, 0.25); }
+
+/* Inclinaison 3D légère vers le cylindre + parallaxe du pointeur (hud/eclate.ts : --px / --py). Les animations du sol utilisent translate / scale : elles se composent avec ce transform. */
+.ec-piece { transform: perspective(1100px) rotateY(calc(var(--incl, 0) * 1deg + var(--px, 0) * 3deg)) rotateX(calc(var(--py, 0) * -2deg)); transition: transform 0.35s ease-out; }
+.ec-piece[data-cote="g"] { --incl: 8; transform-origin: 100% 50%; }
+.ec-piece[data-cote="d"] { --incl: -8; transform-origin: 0 50%; }
+/* À l'apparition, les blocs de contenu s'enchaînent (le tracé des graphiques est fait en JS : tracer() dans eclate.ts) */
+.ec-neuf .ec-corps > * { animation: ec-entree 0.55s ease-out backwards; }
+.ec-neuf .ec-corps > *:nth-child(2) { animation-delay: 0.08s; } .ec-neuf .ec-corps > *:nth-child(3) { animation-delay: 0.16s; }
+.ec-neuf .ec-corps > *:nth-child(4) { animation-delay: 0.24s; } .ec-neuf .ec-corps > *:nth-child(n+5) { animation-delay: 0.32s; }
+@keyframes ec-entree { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Listes et boutons : cases en cercle lumineux, lignes séparées d'un filet, boutons à coins coupés (mises à jour, antivirus, désinstallation) */
+.ec-piece .fn-cb { border-radius: 50%; width: 9px; height: 9px; border-color: #2fe6ff; }
+.ec-piece .fn-cb.on { background: #2fe6ff; box-shadow: 0 0 8px #2fe6ff; }
+.ec-piece .fn-li { border-left: 0; border-bottom: 1px solid rgba(47, 230, 255, 0.12); padding: 4px 3px; }
+.ec-piece .fn-li.sel { background: linear-gradient(90deg, rgba(47, 230, 255, 0.16), transparent); border-bottom-color: rgba(47, 230, 255, 0.4); }
+.ec-piece .fn-btn { background: rgba(47, 230, 255, 0.06); border: 0; box-shadow: inset 0 0 0 1px #2fe6ff; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+.ec-piece .fn-btn.r { box-shadow: inset 0 0 0 1px #ff5a7a; }
+.ec-piece .fn-tm { background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 5px); border-color: rgba(47, 230, 255, 0.45); box-shadow: inset 0 0 10px rgba(47, 230, 255, 0.12); }
+.ec-piece .fn-tm.sel { box-shadow: inset 0 0 12px rgba(47, 230, 255, 0.3), 0 0 10px rgba(47, 230, 255, 0.6); border-color: #fff; }
+
+/* Décor commun (hud/eclate.ts) : grands arcs gradués de part et d'autre, règles de bord, repères du haut, traits vers le cylindre */
+#ec-decor { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 64; opacity: 0; transition: opacity 0.7s ease-out; overflow: visible; }
+#ec-decor.on { opacity: 1; }
+#ec-decor text { font: 9px 'Share Tech Mono', Consolas, monospace; letter-spacing: 1.5px; fill: rgba(159, 244, 255, 0.85); }
+.ec-tourne { transform-box: fill-box; transform-origin: center; animation: ec-tour 140s linear infinite; }
+.ec-t0 { animation-duration: 90s; animation-direction: reverse; } .ec-t1 { animation-duration: 90s; }
+.ec-g0 { animation-duration: 140s; } .ec-g1 { animation-duration: 140s; animation-direction: reverse; }
+.ec-b0, .ec-b1 { animation-duration: 11s; } .ec-b1 { animation-direction: reverse; }
+@keyframes ec-tour { to { transform: rotate(360deg); } }
+
+/* Confirmation et notifications dans le même style (16_alertes.css les habillait encore de boîtes rouges, jaunes ou pointillées) */
+.ec-piece[data-raison="confirmation"].ec-fin .ec-in { background: none; box-shadow: none; }
+.ec-piece[data-raison="confirmation"].ec-fin .ec-in::before { border-color: #fff; }
+.ec-piece[data-raison="confirmation"].ec-fin .ec-tete {
+  background:
+    linear-gradient(rgba(var(--al-rgb), 0.55), rgba(var(--al-rgb), 0.55)) 16px 100% / calc(100% - 16px) 1px no-repeat,
+    repeating-linear-gradient(90deg, rgba(var(--al-rgb), 0.8) 0 1px, transparent 1px 12px) 16px 100% / calc(100% - 16px) 5px no-repeat;
+  border-bottom: 0;
+}
+.ec-piece[data-raison="confirmation"].ec-fin .ec-tete::after { display: none; }
+.ec-n .ec-in { border-top-color: transparent; background: none; }
+.ec-n .ec-in::before { border-color: var(--nc); }
+.al-crit .ec-in { background: none; box-shadow: none; animation: none; }
+.al-alarme .ec-in { background: none; }
+.al-tip .ec-in { border: 0; background: none; }
+.al-crit .ec-lab { animation: al-pouls-t 1.2s ease-in-out infinite; }
+@keyframes al-pouls-t { 50% { text-shadow: 0 0 14px #ff5a7a; } }
+
+/* Grandes fenêtres (recette, courses, coffre-fort, éditeur de code, création de site, salon d'agents, atelier de projet) : même langage que les widgets,
+   plus de cadre arrondi ni de fond plein, un repère blanc en angle et un en-tête sur trait gradué. Le contenu (champs, listes, code) garde son fond. */
+body .pm, body .code-editor-modal, body .swarm-lounge-hud, body .dev-swarm-hud, body .wb-hud {
+  background: radial-gradient(ellipse 90% 90% at 50% 50%, rgba(2, 8, 18, 0.42) 50%, rgba(2, 8, 18, 0.18) 100%);
+  border: 0; border-radius: 0; box-shadow: none; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+}
+body .pm::before, body .code-editor-modal::before, body .swarm-lounge-hud::before, body .dev-swarm-hud::before, body .wb-hud::before {
+  content: ""; position: absolute; left: 0; top: 0; width: 16px; height: 16px; background: none; box-shadow: none; border: 0 solid #fff; border-width: 2px 0 0 2px; filter: drop-shadow(0 0 4px #2fe6ff); pointer-events: none; z-index: 5;
+}
+body .pm::after, body .code-editor-modal::after, body .swarm-lounge-hud::after, body .dev-swarm-hud::after, body .wb-hud::after {
+  content: ""; position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; background: none; box-shadow: none; border: 0 solid rgba(47, 230, 255, 0.5); border-width: 0 1px 1px 0; pointer-events: none; z-index: 5;
+}
+body .pm-tete, body .code-editor-header, body .swarm-lounge-header, body .swarm-progress-header, body .wb-header {
+  border-bottom: 0;
+  background:
+    linear-gradient(rgba(47, 230, 255, 0.45), rgba(47, 230, 255, 0.45)) 16px 100% / calc(100% - 32px) 1px no-repeat,
+    repeating-linear-gradient(90deg, rgba(47, 230, 255, 0.6) 0 1px, transparent 1px 12px) 16px 100% / calc(100% - 32px) 5px no-repeat;
+}
+body .pm-titre, body .code-editor-title, body .swarm-lounge-title, body .swarm-title, body .wb-title { color: #2fe6ff; text-shadow: 0 0 8px rgba(47, 230, 255, 0.45); }
+body .pm-fermer, body .close-code-editor { border-radius: 0; }
+.ec-piece.ec-n .ec-lab, .ec-piece.ec-n.ec-fin .ec-lab { color: var(--nc); text-shadow: 0 0 8px var(--nc); }
+.ec-neuf .ec-corps > .al-duree { animation: none; }

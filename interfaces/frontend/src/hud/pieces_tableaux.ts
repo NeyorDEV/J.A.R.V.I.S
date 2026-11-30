@@ -3,6 +3,7 @@
 // affiché / masqué et exposent leur état (lireEtat…) et leurs actions. Rien n'est inventé : une donnée absente est écrite comme telle.
 import { locale } from "../i18n/i18n";
 import { rafraichirPieces, type PieceDef } from "./eclate";
+import type { ContenuCylindre } from "../orb_cylindre";
 import { AX, AX2, COUL, bornes, courbe, donut, ticks } from "./fin_graph";
 import { esc, formatDate, formatTaille } from "../panels/pm_utils";
 import { lireEtatSysteme } from "../panels/system_panel";
@@ -48,6 +49,15 @@ function barre(w: number, v: number | null, coul: string): string {
 const sys = { hist: [] as number[], tDonnee: 0, tRecu: 0, cpu: 0, barres: [0, 0, 0] };
 const etatSys = () => lireEtatSysteme().etat;
 const ressources = (): Record<string, any> | null => etatSys()?.ressources ?? null;
+/** Graduations d'un cadran sur 270° (départ en bas à gauche), une grande tous les 5 : même cadran que la météo. */
+function cadran270(cx: number, cy: number, r: number): string {
+  let s = "";
+  for (let i = 0; i <= 60; i++) {
+    const a = ((135 + (i / 60) * 270) * Math.PI) / 180, l = i % 5 === 0 ? 10 : 5;
+    s += `<line x1="${(cx + (r + 9) * Math.cos(a)).toFixed(1)}" y1="${(cy + (r + 9) * Math.sin(a)).toFixed(1)}" x2="${(cx + (r + 9 + l) * Math.cos(a)).toFixed(1)}" y2="${(cy + (r + 9 + l) * Math.sin(a)).toFixed(1)}" stroke="${i % 5 === 0 ? "#bff3ff" : "rgba(127,220,255,.5)"}" stroke-width="${i % 5 === 0 ? 1.2 : 0.7}"/>`;
+  }
+  return s;
+}
 const ATTENTE = vide("En attente de l'état du système…");
 
 /** Un échantillon de charge du processeur par état reçu (toutes les 2 s tant que le panneau est ouvert). */
@@ -62,9 +72,10 @@ const BARRES: [string, string][] = [["Mémoire (RAM)", "ram"], ["Carte graphique
 function rendreProcesseur(c: HTMLElement): void {
   noterCharge();
   if (!etatSys()) { c.innerHTML = ATTENTE; delete c.dataset.pret; return; }
-  unefois(c, () => `<div style="display:flex;gap:10px;align-items:center"><svg width="86" height="86" viewBox="0 0 86 86">${ticks(43, 43, 36, 48)}<circle cx="43" cy="43" r="32" fill="none" stroke="rgba(127,220,255,.14)" stroke-width="4"/>
-      <circle class="cr" cx="43" cy="43" r="32" fill="none" stroke="#2fd8ff" stroke-width="4" stroke-dasharray="0 201" transform="rotate(-90 43 43)" style="filter:drop-shadow(0 0 3px #2fd8ff)"/>
-      <text class="cv" x="43" y="48" text-anchor="middle" font-size="17" font-weight="300" fill="#fff">—</text><text x="43" y="60" text-anchor="middle" font-size="6" fill="#7fb8dc">processeur</text></svg>
+  unefois(c, () => `<div style="display:flex;gap:10px;align-items:center"><svg width="104" height="104" viewBox="0 0 104 104" style="overflow:visible">${cadran270(52, 52, 38)}<circle cx="52" cy="52" r="38" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="6" stroke-dasharray="${0.75 * 2 * Math.PI * 38} 999" transform="rotate(135 52 52)"/>
+      <circle class="cr" cx="52" cy="52" r="38" fill="none" stroke="#2fe6ff" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 999" transform="rotate(135 52 52)" style="filter:drop-shadow(0 0 5px #2fe6ff)"/>
+      <circle cx="52" cy="52" r="24" fill="none" stroke="#2fe6ff" stroke-width=".6" stroke-dasharray="2 6" opacity=".7"/>
+      <text class="cv" x="52" y="57" text-anchor="middle" font-size="17" fill="#fff" font-family="Orbitron,monospace">—</text><text x="52" y="72" text-anchor="middle" font-size="6.5" fill="#7fb8dc">PROCESSEUR</text></svg>
     <div style="flex:1">${BARRES.map(([n, k], i) => `<div style="margin-bottom:${i < 2 ? 7 : 0}px"><div style="display:flex;justify-content:space-between" class="fn-cap"><span>${n}</span><b class="bv" data-k="${k}">—</b></div>
       <svg width="116" height="8" viewBox="0 0 116 8"><rect x="0" y="3" width="116" height="2" fill="rgba(127,220,255,.14)"/><rect class="bf" data-k="${k}" x="0" y="3" width="0" height="2" fill="#2fd8ff"/><g stroke="rgba(127,220,255,.5)" stroke-width=".6">${[0, 0.5, 1].map((f) => `<path d="M${f * 115.5} 0V6"/>`).join("")}</g></svg></div>`).join("")}</div></div>
     ${cap("Charge du processeur sur les 60 dernières secondes")}
@@ -77,7 +88,7 @@ function tickProcesseur(c: HTMLElement, t: number): void {
   const cpu = typeof r.cpu === "number" ? bornes(r.cpu, 0, 100) : 0;
   sys.cpu += (cpu - sys.cpu) * 0.1;
   const cr = c.querySelector(".cr"), cv = c.querySelector(".cv"), co = couleurNiveau(sys.cpu);
-  cr?.setAttribute("stroke-dasharray", `${(201 * sys.cpu) / 100} 201`); cr?.setAttribute("stroke", co);
+  cr?.setAttribute("stroke-dasharray", `${(0.75 * 2 * Math.PI * 38 * sys.cpu) / 100} 999`); cr?.setAttribute("stroke", co);
   if (cv) cv.textContent = typeof r.cpu === "number" ? `${Math.round(sys.cpu)} %` : "—";
   BARRES.forEach(([, k], i) => {
     const v = typeof r[k] === "number" ? bornes(r[k], 0, 100) : null;
@@ -144,6 +155,12 @@ function rendreMoteurs(c: HTMLElement): void {
   ecoute(c, () => cliquer("system-test-all"));
 }
 
+/** Contenu du cylindre pendant que les pièces sont ouvertes (hud/eclate.ts) : le chiffre le plus parlant de chaque tableau. */
+export const centreSysteme = (): ContenuCylindre => { const c = ressources()?.cpu; return { titre: "SYSTÈME", valeur: typeof c === "number" ? `${Math.round(c)} %` : "…", sous: "PROCESSEUR" }; };
+export const centreLogiciels = (): ContenuCylindre => { const { liste, recherche } = lireEtatWinget(); return { titre: "MISES À JOUR", valeur: recherche ? "…" : String(liste.length), sous: liste.length > 1 ? "LOGICIELS À METTRE À JOUR" : "LOGICIEL À METTRE À JOUR" }; };
+export const centreAntivirus = (): ContenuCylindre => ({ titre: "ANTIVIRUS", valeur: avEnCours() ? `${Math.round(avEtat.pct)} %` : avMenaces().length ? String(avMenaces().length) : "OK", sous: avEnCours() ? "ANALYSE EN COURS" : avMenaces().length ? "MENACES" : "AUCUNE MENACE" });
+export const centreDesinstall = (): ContenuCylindre => { const n = (lireEtatDesinstall().programmes ?? []).length; return { titre: "DÉSINSTALLATION", valeur: n ? String(n) : "…", sous: "PROGRAMMES INSTALLÉS" }; };
+
 export const piecesSysteme = (): PieceDef[] => [
   piece("processeur", "g", 0, 238, 238, "PROCESSEUR ET MÉMOIRE", rendreProcesseur, tickProcesseur, () => cliquer("system-fermer")),
   piece("gourmands", "g", 1, 238, 190, "PROGRAMMES GOURMANDS", rendreGourmands, tickGourmands),
@@ -194,10 +211,10 @@ function rendreAvancement(c: HTMLElement): void {
 function rendreFile(c: HTMLElement): void {
   const { liste, etats } = lireEtatWinget(), file = liste.filter((i) => etats.has(i.id));
   if (!file.length) { c.innerHTML = vide("Aucune installation en cours.<br>Cochez des logiciels puis « Mettre à jour »."); return; }
-  c.innerHTML = cap("Chaque logiciel passe par trois étapes") + file.slice(0, 5).map((i) => {
+  c.innerHTML = cap("Chaque logiciel passe par trois étapes") + file.slice(0, 3).map((i) => {
     const e = etats.get(i.id)!, niv = e.etat === "ok" ? 3 : e.etat === "cours" ? 2 : e.etat === "echec" ? 3 : 1, pct = e.etat === "ok" || e.etat === "echec" ? 1 : e.etat === "cours" ? 0.5 + (e.pct ?? 0) / 200 : 0;
     return `<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between" class="fn-txt"><b>${esc(i.name.slice(0, 26))}</b><span class="fn-petit">${e.etat === "ok" ? "terminé" : e.etat === "echec" ? "échec" : e.etat === "cours" ? (e.pct === undefined ? "en cours" : `${e.pct} %`) : "en attente"}</span></div>${frise(["Attente", "Installation", e.etat === "echec" ? "Échec" : "Terminé"], niv, pct, e.etat === "echec")}</div>`;
-  }).join("") + (file.length > 5 ? `<div class="fn-petit">+ ${file.length - 5} autre(s)</div>` : "");
+  }).join("") + (file.length > 3 ? `<div class="fn-petit">+ ${file.length - 3} autre(s)</div>` : "");
 }
 
 function rendreBilanMaj(c: HTMLElement): void {
@@ -206,7 +223,7 @@ function rendreBilanMaj(c: HTMLElement): void {
   const ok = [...etats.values()].filter((e) => e.etat === "ok").length, ko = [...etats.values()].filter((e) => e.etat === "echec").length, reste = Math.max(0, liste.length - ok - ko), tot = Math.max(1, liste.length);
   c.innerHTML = `${cap("Où en sont les mises à jour")}<div style="display:flex;gap:10px;align-items:center"><svg width="92" height="92" viewBox="0 0 92 92">${donut(46, 46, 34, [{ f: reste / tot, c: COUL.cyan }, { f: ok / tot, c: COUL.vert }, { f: ko / tot, c: COUL.rouge }], 7)}
       <text x="46" y="48" text-anchor="middle" font-size="18" font-weight="300" fill="#fff">${reste}</text><text x="46" y="59" text-anchor="middle" font-size="6.5" fill="#7fb8dc">à faire</text></svg>
-    <div style="flex:1">${lgd(COUL.cyan, "Restantes", String(reste))}${lgd(COUL.vert, "Réussies", String(ok))}${lgd(COUL.rouge, "Échecs", String(ko))}</div></div>
+    <div style="flex:1">${lgd(COUL.cyan, "Restantes", String(reste))}${lgd(COUL.vert, "Réussies", String(ok))}${lgd(COUL.rouge, "En échec", String(ko))}</div></div>
     <div class="fn-sep fn-petit">Historique des installations et liste des logiciels déjà à jour : non fournis par winget.</div>`;
 }
 
@@ -215,7 +232,7 @@ export const piecesLogiciels = (): PieceDef[] => {
   return [
     piece("liste", "g", 0, 238, 238, "MISES À JOUR DISPONIBLES", rendreListeMaj, undefined, () => cliquer("winget-panel-close-btn")),
     piece("avancement", "g", 1, 238, 196, "AVANCEMENT", rendreAvancement),
-    piece("file", "d", 0, 248, 224, "FILE D'INSTALLATION", rendreFile),
+    piece("file", "d", 0, 248, 214, "FILE D'INSTALLATION", rendreFile),
     piece("bilan", "d", 1, 248, 190, "BILAN DES MISES À JOUR", rendreBilanMaj),
   ];
 };
