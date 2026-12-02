@@ -20,7 +20,8 @@ def _noms(b):
 
 def test_prenom_fusionne_avec_nom_complet(tmp_path):
     b = _base(tmp_path)
-    c, cm, lyon = b.upsert_entite("Clara", "personne"), b.upsert_entite("Clara Martin", "personne"), b.upsert_entite("Lyon", "lieu")
+    c, lyon = b.upsert_entite("Clara", "personne"), b.upsert_entite("Lyon", "lieu")
+    b.upsert_entite("Clara Martin", "personne")
     b.ajouter_fait("Clara aime le cortex", [c], "conversation")
     b.ajouter_relation(c, "habite à", lyon, "conversation")
     assert mv_vie.fusionner_doublons(b) == 1
@@ -98,7 +99,8 @@ def test_entite_souvent_utilisee_garde_ses_faits_anciens(tmp_path):
 
 def test_importance_monte_avec_l_usage(tmp_path):
     b = _base(tmp_path)
-    a, c = b.upsert_entite("Clara", "personne"), b.upsert_entite("Zorg", "sujet")
+    a = b.upsert_entite("Clara", "personne")
+    b.upsert_entite("Zorg", "sujet")
     b.ajouter_fait("Clara aime le cortex", [a], "conversation")
     b._ecrire("UPDATE entites SET usages=10 WHERE id=?", (a,))
     mv_vie.estomper(b, time.time())
