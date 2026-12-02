@@ -35,29 +35,57 @@ def graphe(base: Base) -> dict:
     return {"nodes": nodes, "links": links}
 
 
-def chercher(base: Base, texte: str):
-    """Id de la première entité citée dans le texte (nom ou alias), ou None."""
+_PREMIERE_PERSONNE = re.compile(r"(?<!\w)(?:moi|mon|ma|mes)(?!\w)")
+
+
+def _locuteur() -> str:
+    from core.interlocuteur import nom_interlocuteur
+    return nom_interlocuteur()
+
+
+def entites_citees(base: Base, texte: str, avec_locuteur: bool = False) -> list:
+    """Ids des entités citées ; avec `avec_locuteur`, « moi », « mon », « ma », « mes » désignent la personne qui parle (jamais « je » : trop courant)."""
     ids = base.trouver_entites(texte)
+    if avec_locuteur and _PREMIERE_PERSONNE.search(normaliser(texte)):
+        nom = _locuteur()
+        moi = base.trouver_entites(nom)[:1] if nom else []
+        ids = moi + [i for i in ids if i not in moi]
+    return ids
+
+
+def chercher(base: Base, texte: str, avec_locuteur: bool = False):
+    """Id de la première entité citée dans le texte (nom ou alias), ou None."""
+    ids = entites_citees(base, texte, avec_locuteur)
     return ids[0] if ids else None
 
 
-def resume_parle(base: Base, texte: str):
-    """Phrase dite pour « que sais-tu sur X » ; None si X est inconnu."""
+def _quasi_doublon(a: str, b: str) -> bool:
+    """« Neyor est l'utilisateur de JARVIS » / « … de l'assistant » : la même chose dite deux fois par l'extraction."""
+    x, y = set(normaliser(a).split()), set(normaliser(b).split())
+    return bool(x and y) and len(x & y) / len(x | y) >= 0.6
+
+
+def resume_parle(base: Base, texte: str, moi: bool = False):
+    """Phrase dite pour « que sais-tu sur X » ; None si X est inconnu. `moi` : X est la personne qui parle (« sur vous »)."""
     eid = chercher(base, texte)
     if eid is None:
         return None
-    v = base.voisinage(eid, 6)
+    v = base.voisinage(eid, 8)
     e = v["entite"]
-    morceaux = [f"{e['nom']}, {e['type']}."]
-    morceaux += [f.rstrip(".") + "." for f in v["faits"]]
-    deja = {normaliser(f) for f in v["faits"]}
+    gardes = []
+    for f in v["faits"]:
+        if not any(_quasi_doublon(f, g) for g in gardes):
+            gardes.append(f)
+    v["faits"] = gardes[:5]
+    morceaux = [f.rstrip(".") + "." for f in v["faits"]]
+    dits = normaliser(" ".join(v["faits"]))
     for type_, autre, sortante in v["relations"][:5]:
-        phrase = f"{e['nom']} {type_} {autre}" if sortante else f"{autre} {type_} {e['nom']}"
-        if normaliser(phrase) not in deja:
-            morceaux.append(phrase + ".")
-    if len(morceaux) == 1:
-        morceaux.append("Je n'en sais rien d'autre pour l'instant.")
-    return " ".join(morceaux)
+        if normaliser(autre) in dits:   # « Neyor utilise PyCharm » est déjà dans un fait : pas de redite
+            continue
+        morceaux.append((f"{e['nom']} {type_} {autre}" if sortante else f"{autre} {type_} {e['nom']}") + ".")
+    if not morceaux:
+        return f"Je ne sais encore rien de précis sur {e['nom']}."
+    return (f"Voici ce que je sais sur vous. " if moi else f"Sur {e['nom']}, voici ce que je sais. ") + " ".join(morceaux)
 
 
 def compter(base: Base, eid: int) -> dict:

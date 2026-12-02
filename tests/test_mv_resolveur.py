@@ -156,3 +156,23 @@ def test_corriger_efface_le_lien_et_rafraichit(mv):
 def test_montrer_ouvre_le_cortex(mv):
     assert "mémoire" in _dire("montre-moi la mémoire").lower()
     assert {"action": "open_cortex"} in mv[3]
+
+
+def test_pourquoi_apres_que_sais_tu(mv):
+    b, n, p, envoyes, _ = mv
+    mv_graphe._dernier_rappel.clear()
+    _dire("que sais-tu sur PyCharm")
+    assert "Neyor utilise PyCharm" in _dire("pourquoi tu as dit ça")
+
+
+def test_que_sais_tu_sur_moi_designe_le_locuteur(mv, monkeypatch):
+    monkeypatch.setattr(mv_graphe, "_locuteur", lambda: "Neyor")
+    assert "Neyor utilise PyCharm" in _dire("que sais-tu sur moi")
+    mv_graphe._dernier_rappel.clear()
+    mv_rappel.composer(mv[0], "quelles sont mes habitudes ?")
+    assert mv[1] in mv_graphe._dernier_rappel["entites"]
+
+
+def test_oublie_tout_sur_moi_ne_vise_pas_le_locuteur(mv, monkeypatch):
+    monkeypatch.setattr(mv_graphe, "_locuteur", lambda: "Neyor")
+    assert _dire("oublie tout sur moi") is None
