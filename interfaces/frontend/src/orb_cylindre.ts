@@ -56,6 +56,8 @@ export interface Orb {
   setContenu(c: ContenuCylindre | null): void;
   /** Mode économe : "auto" (30 images/s quand la fenêtre n'est pas active), "1" (toujours, résolution réduite), "0" (jamais). */
   setEco(mode: string): void;
+  /** Un souvenir vient d'être retrouvé : `n` éclats (3 au plus) se détachent du fond, filent vers le cylindre et s'y fondent. */
+  souvenir(n?: number): void;
   destroy(): void;
 }
 
@@ -154,6 +156,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
   let menuActif = false;   // menu en roue ouvert (voir Orb.setMenu)
   let derniereBrute = "";  // dernière phrase telle que prononcée (accents conservés), citée dans la fiche du module
   let contenuCyl: ContenuCylindre | null = null, contenuA = 0;   // contenu central du cylindre (pièces éclatées) et son apparition douce
+  const fragments: { t0: number; d: number; x0: number; y0: number; rot: number }[] = [];   // éclats de souvenir en vol (voir Orb.souvenir)
   let ficheMasquee = 0, ficheCible = 0;   // masquage doux de la fiche du module et du radar (pièces éclatées ouvertes)
   let tDossier = 0, tFinRecherche = 0;   // apparition de la fiche du module et fin de la recherche (contenu affiché), en secondes
   let etatBackend: OrbState = "idle";
@@ -642,6 +645,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
 
   function dessiner(t: number): void {
     const tE = t - tSeq;
+    const luxe = ecoMode === "0" || (ecoMode === "auto" && document.hasFocus());   // matière du cylindre (reflet, halo, particules) : coupée en mode économe
     dtF = tPrec ? cl((t - tPrec) * 60, 0.5, 8) : 1; tPrec = t;
     const ki = (x: number): number => 1 - Math.pow(1 - x, dtF);
     const rt: Record<keyof Cible, number> = { h: 0.04, cards: 0.07, panels: 0.06, open: 0.03, spec: 0.06, fast: 0.1, voice: 0.1 };
@@ -723,6 +727,13 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
       g.lineDashOffset = -t * (14 + i * 7) * (i % 2 ? -1 : 1) * (1 + P.fast * 2); ell(CX, BY, RX * m, ry0 * m); g.stroke();
     });
     g.setLineDash([]);
+    // Reflet au sol : la base et le bas du mur, renversés sous le socle, fondus vers le bas
+    if (luxe && P.h > 0.05) {
+      const ra = cl(P.h * 1.5, 0, 1), rh = 120;
+      g.save(); g.translate(CX, BY + ry0); g.scale(1, rh / (RX * 1.3));
+      const rv = g.createRadialGradient(0, 0, 4, 0, 0, RX * 1.3); rv.addColorStop(0, A("70,160,255", 0.32 * ra)); rv.addColorStop(1, "rgba(70,160,255,0)");
+      g.fillStyle = rv; g.beginPath(); g.arc(0, 0, RX * 1.3, 0, Math.PI); g.fill(); g.restore();
+    }
     if (P.voice > 0.3 && P.open < 0.3) for (let q = 0; q < 2; q++) {
       const u = (t * 0.35 + q / 2) % 1, rr = RX * (1.3 + u * 1.1); g.strokeStyle = A("0,229,255", (1 - u) * 0.22 * P.voice); g.lineWidth = 1.2; ell(CX, BY, rr, (ry0 * rr) / RX); g.stroke();
     }
@@ -743,16 +754,25 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
       g.fillStyle = gh; g.fillRect(CX - rxS, top, rxS * 2, bas - top);
       const gv = g.createLinearGradient(0, top, 0, bas); gv.addColorStop(0, A("20,60,230", 0)); gv.addColorStop(0.7, A("25,80,255", 0.04 * fa)); gv.addColorStop(1, A("40,120,255", 0.2 * fa));
       g.fillStyle = gv; g.fillRect(CX - rxS, top, rxS * 2, bas - top);
+      if (luxe) {
+        // Profondeur : le centre du mur s'assombrit (on voit la face arrière), une lueur monte du socle (le halo des bords : ombre des traits)
+        const gc = g.createLinearGradient(CX - rxS, 0, CX + rxS, 0);
+        gc.addColorStop(0, "rgba(0,0,0,0)"); gc.addColorStop(0.5, `rgba(0,4,20,${0.28 * fa})`); gc.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = gc; g.fillRect(CX - rxS, top, rxS * 2, bas - top);
+        const gl = g.createRadialGradient(CX, bas, 4, CX, bas, Math.max(60, (bas - top) * 0.45));
+        gl.addColorStop(0, A("40,130,255", 0.3 * fa)); gl.addColorStop(1, "rgba(40,130,255,0)");
+        g.save(); g.beginPath(); g.rect(CX - rxS, top, rxS * 2, bas - top); g.clip(); g.fillStyle = gl; g.fillRect(CX - rxS, top, rxS * 2, bas - top); g.restore();
+      }
       for (let i = 0; i < NL; i++) {
         const ph = -1.5708 + ((i + 0.5) / NL) * Math.PI, x = CX + rxS * Math.sin(ph), c = Math.cos(ph), ed = Math.pow(Math.abs(Math.sin(ph)), 3.5);
         g.strokeStyle = A("45,120,235", (0.03 + 0.2 * ed) * fa); g.lineWidth = 1; g.setLineDash([1, 3]); g.lineDashOffset = -t * 8; g.beginPath(); g.moveTo(x, top - ryS * c); g.lineTo(x, bas - ryS * c); g.stroke();
         g.strokeStyle = A("90,175,255", (0.05 + 0.55 * ed) * fa); g.lineDashOffset = t * 12; g.setLineDash([1, 2]); g.beginPath(); g.moveTo(x, top + ryS * c); g.lineTo(x, bas + ryS * c); g.stroke(); g.setLineDash([]);
       }
       if (P.spec > 0.02) colonnesDePixels(top, fa, t, rxS * 0.96, ryS * 0.96);
-      g.shadowColor = "#2a7bff"; g.shadowBlur = 8; g.lineWidth = 1.8; g.strokeStyle = A("110,200,255", 0.7 * fa);
+      g.shadowColor = "#2a7bff"; g.shadowBlur = luxe ? 22 : 8; g.lineWidth = 1.8; g.strokeStyle = A("110,200,255", 0.7 * fa);
       g.beginPath(); g.moveTo(CX - rxS, top); g.lineTo(CX - rxS, bas); g.moveTo(CX + rxS, top); g.lineTo(CX + rxS, bas); g.stroke(); g.shadowBlur = 0;
       const sc = [(t * 0.45) % 1, (t * 0.45 + 0.5) % 1]; if (P.fast > 0.3) sc.push((t * 1.8) % 1, (t * 1.8 + 0.4) % 1);
-      if (e < 0.5) sc.forEach((u) => { const yy = top + u * (bas - top); g.strokeStyle = A("0,229,255", 0.3 * fa * (1 - e * 2) * Math.sin(u * Math.PI)); g.lineWidth = 1.4; ell(CX, yy, rxS, ryS); g.stroke(); });
+      if (e < 0.5) sc.forEach((u) => { const yy = top + u * (bas - top); const fl2 = luxe ? 0.85 + 0.15 * Math.sin(t * 38 + u * 9) : 1; g.strokeStyle = A("0,229,255", 0.3 * fa * (1 - e * 2) * Math.sin(u * Math.PI) * fl2); g.lineWidth = 1.4; ell(CX, yy, rxS, ryS); g.stroke(); });
       // Anneau de colonnes de cartes en bandes arrondies, qui épousent le cylindre (voir planifier)
       if (niveau > 0 && P.cards > 0.05 && cardsA > 0.01) {
         const base = cl(P.cards / 0.4, 0, 1) * cardsA * cl(h / 200, 0, 1), psi = (1 - cl(P.cards, 0, 1)) * 1.4;
@@ -837,6 +857,53 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     const fl = cl(h / 60, 0, 1), ouvH = sm(e / 0.55);
     if (h > 6 || e > 0.01) { g.save(); g.translate(dxE, 0); rings(top, rxS, ryS, fl, t, 1, ouvH); g.restore(); }
     g.globalAlpha = 1; rings(BY, RX, ry0, 1, t, -1, 0);
+
+    // Particules qui montent dans le cylindre (tous les états, sauf quand l'animation d'affichage a les siennes) et éclats de verre sur les anneaux
+    if (luxe && h > HF * 0.5 && !(contenuA > 0.02 && contenuCyl)) {
+      const pa = cl((P.h - 0.5) * 2, 0, 1);
+      for (let k = 0; k < 34; k++) {
+        const ph = (t * (0.05 + 0.05 * hash(k * 3.1)) + hash(k * 7.7)) % 1, an = hash(k * 1.9) * TAU, yy = BY - (BY - top) * ph, px = CX + Math.cos(an) * RX * 0.9, py = yy + Math.sin(an) * ry0 * 0.9;
+        const al = 0.65 * Math.sin(Math.PI * ph) * (1 - 0.5 * ph) * pa, ln = 6 + 14 * (1 - ph);
+        g.strokeStyle = A("90,210,255", al * 0.35); g.lineWidth = 1; g.beginPath(); g.moveTo(px, py); g.lineTo(px, py + ln); g.stroke();
+        g.fillStyle = A("200,245,255", al); g.fillRect(px - 0.9, py - 0.9, 1.8, 1.8);
+      }
+    }
+    if (luxe && h > 20) {
+      const gla = cl(h / 90, 0, 1);
+      g.save(); g.lineCap = "round"; g.strokeStyle = A("255,255,255", 0.85 * gla); g.shadowColor = "#bfefff"; g.shadowBlur = 8; g.lineWidth = 2;
+      for (const [cx2, cy2, rx2, ry2] of [[CX + dxE, top, rxS, ryS], [CX, BY, RX, ry0]] as number[][]) {
+        const sh = 0.5 + 0.5 * Math.sin(t * 0.9 + cy2);
+        g.beginPath(); g.ellipse(cx2, cy2, rx2, ry2, 0, Math.PI * 1.1, Math.PI * (1.1 + 0.16)); g.stroke();
+        g.globalAlpha = 0.5 + 0.5 * sh; g.beginPath(); g.ellipse(cx2, cy2, rx2, ry2, 0, Math.PI * 1.78, Math.PI * 1.86); g.stroke(); g.globalAlpha = 1;
+      }
+      g.restore();
+    }
+
+    // Souvenir retrouvé : un éclat se détache du fond, file vers le cylindre en laissant une traînée, s'y fond (onde et flash à l'arrivée)
+    for (let i = fragments.length - 1; i >= 0; i--) {
+      const f = fragments[i];
+      if (f.t0 < 0) f.t0 = t + f.d;
+      const u = (t - f.t0) / 1.8;
+      if (u >= 1.4) { fragments.splice(i, 1); continue; }
+      if (u < 0) continue;
+      const tx = CX + dxE, ty = BY - Math.max(h, 12) * 0.5, cx1 = (f.x0 + tx) / 2, cy1 = Math.min(f.y0, ty) - 70;
+      const pos = (p: number): [number, number] => { const q = 1 - p; return [q * q * f.x0 + 2 * q * p * cx1 + p * p * tx, q * q * f.y0 + 2 * q * p * cy1 + p * p * ty]; };
+      const p = sm(Math.min(1, u));
+      if (u < 1) {
+        const [x, y] = pos(p), s = 8 * (1 - 0.55 * p) * Math.min(1, u * 6);
+        for (let k = 1; k <= 16; k++) {
+          const [px, py] = pos(Math.max(0, p - k * 0.035));
+          g.fillStyle = A("120,220,255", 0.6 * (1 - k / 16) * Math.min(1, u * 6)); g.beginPath(); g.arc(px, py, s * 0.5 * (1 - k / 17), 0, TAU); g.fill();
+        }
+        g.save(); g.translate(x, y); g.rotate(f.rot + u * 5); g.shadowColor = "#00e5ff"; g.shadowBlur = 14; g.fillStyle = "#e8fbff";
+        g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.62, 0); g.lineTo(0, s); g.lineTo(-s * 0.62, 0); g.closePath(); g.fill(); g.restore();
+      } else {
+        const v = (u - 1) / 0.4, ff = 1 - v;
+        const fg = g.createRadialGradient(tx, ty, 2, tx, ty, 46); fg.addColorStop(0, A("200,245,255", 0.55 * ff)); fg.addColorStop(1, "rgba(60,160,255,0)");
+        g.fillStyle = fg; g.beginPath(); g.arc(tx, ty, 46, 0, TAU); g.fill();
+        g.strokeStyle = A("160,230,255", 0.7 * ff); g.lineWidth = 1.3; ell(tx, ty, RX * (0.25 + 0.75 * v), Math.max(1, ry0 * (0.25 + 0.75 * v))); g.stroke();
+      }
+    }
 
     // Contenu au milieu du cylindre (pièces éclatées ouvertes) : un cadran de graduations qui tourne, le titre, la grande valeur, le sous-titre
     contenuA += ((contenuCyl && h > HF * 0.9 && mode !== "ouvert" ? 1 : 0) - contenuA) * 0.12;
@@ -1013,6 +1080,12 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     modeActuel(): string { return mode; },
     setMenu(actif: boolean): void { menuActif = actif; appliquer(etatBackend); },
     setMenuHauteur(hh: number): void { CIBLES.menu.h = cl(hh, 0, 1); },
+    souvenir(n = 1): void {
+      for (let i = 0; i < Math.min(3, Math.max(1, n)); i++) {
+        const cote = Math.random() < 0.5 ? -1 : 1;
+        fragments.push({ t0: -1, d: i * 0.35, x0: CX + cote * (250 + Math.random() * 150), y0: BY - HF * (0.15 + Math.random() * 0.7), rot: Math.random() * TAU });
+      }
+    },
     cylindreOuvert(): number { return cl(P.h, 0, 1); },
     emplacement: emplacementCentre,
     sol() { return { x: largeur / 2, y: origY + (BY + 14) * echelle }; },   // BY + 14 : le sol de sol() (canvas)
