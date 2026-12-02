@@ -1,5 +1,5 @@
 // Confirmation avant action destructrice (désinstallation, suppression...) : affichée en pièces éclatées autour du cylindre
-// (hud/pieces_alertes.ts). La réponse se donne en maintenant l'hexagone 1 s, ou à la voix (« oui » / « non », interceptée par le backend).
+// (hud/pieces_alertes.ts). La réponse se donne d'un clic sur OUI / NON, ou à la voix (« oui » / « non », interceptée par le backend).
 import { afficherConfirmation, confirmationResolue, type HistoriqueConfirmation, type LigneConfirmation } from "../hud/pieces_alertes";
 
 export function showConfirmDialog(id: string, message: string, lignes?: LigneConfirmation[], duree?: number, historique?: HistoriqueConfirmation | null) {
