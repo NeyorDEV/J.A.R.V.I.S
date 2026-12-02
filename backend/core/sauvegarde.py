@@ -11,7 +11,7 @@ import shutil
 _RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _DATA = os.path.join(_RACINE, "data")
 DOSSIER = os.path.join(_DATA, "sauvegardes")
-FICHIERS = ("jarvis_memoire.json", "alarmes.json", "routines.json", "macros.json")
+FICHIERS = ("jarvis_memoire.json", "alarmes.json", "routines.json", "macros.json", "memoire_vivante.db")
 GARDER = 14
 AVANT = "avant_restauration"
 

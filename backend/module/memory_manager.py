@@ -71,6 +71,12 @@ def noter_en_memoire(cle, valeur):
         memoire      = relire_memoire()
         memoire[cle] = {"valeur": valeur, "timestamp": time.strftime("%d/%m/%Y %H:%M")}
         ecrire_memoire(memoire)
+    try:   # mémoire vivante : le fait dit part en file d'extraction
+        from module import mv_extraction
+        if mv_extraction.travailleur is not None:
+            mv_extraction.travailleur.enfiler_fait(cle, valeur)
+    except Exception as e:
+        print(f"[MÉMOIRE VIVANTE] Fait non enfilé ({type(e).__name__})")
 
 def oublier_memoire(cle):
     with _VERROU_MEMOIRE:

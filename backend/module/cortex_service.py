@@ -4,6 +4,7 @@ import asyncio
 import builtins
 import json
 import os
+import re
 import time
 from datetime import datetime
 
@@ -11,9 +12,82 @@ import core.shared as shared
 from core.web_bridge import _safe_ws_send
 
 
+def _base_vivante():
+    import module.vector_memory as vm
+    return vm._base_vivante
+
+
+def _id_entite(souvenir_id):
+    """« e12 » -> 12 (nœud du graphe de la mémoire vivante) ; None pour un ancien souvenir (msg_…, kv_…)."""
+    m = re.fullmatch(r"e(\d+)", str(souvenir_id or ""))
+    return int(m.group(1)) if m else None
+
+
+async def _diffuser_tous(msg: dict):
+    texte = json.dumps(msg)
+    await asyncio.gather(*[ws.send(texte) for ws in shared.CONNECTED_CLIENTS], return_exceptions=True)
+
+
+async def _oublier_en_tache(base, eid, websocket):
+    """À part : la confirmation attend un message du même WebSocket, la boucle de réception ne doit pas être bloquée."""
+    from plugins.memoire_vivante_resolver import oublier_confirme
+    try:
+        builtins.parler(await oublier_confirme(base, eid, websocket), print_console=True)
+    except Exception as err:  # noqa: BLE001
+        print(f"[CORTEX] Oubli impossible : {type(err).__name__}")
+
+
+async def _handle_graphe_ws(data, websocket, action, base) -> bool:
+    """Actions du cortex sur le graphe de la mémoire vivante. True = traité."""
+    from module import mv_graphe
+    eid = _id_entite(data.get("entity_id"))
+    if action == "cortex_list":
+        g = await asyncio.to_thread(mv_graphe.graphe, base)
+        if not g["nodes"]:
+            return False   # base vide : ancien cortex (souvenirs Chroma)
+        await websocket.send(json.dumps({"action": "cortex_list", "mode": "graphe", "nodes": g["nodes"], "links": g["links"]}))
+        return True
+    if action == "cortex_delete" and eid is not None:
+        asyncio.create_task(_oublier_en_tache(base, eid, websocket))
+        return True
+    if action == "cortex_speak" and eid is not None:
+        nom = base._un("SELECT nom FROM entites WHERE id=?", (eid,))
+        phrase = mv_graphe.resume_parle(base, nom[0]) if nom else None
+        if phrase:
+            builtins.parler(phrase, print_console=True)
+        return True
+    if action in ("cortex_fact_confirm", "cortex_fact_forget"):
+        try:
+            fid = int(data.get("fact_id"))
+        except (TypeError, ValueError):
+            return True
+        if action == "cortex_fact_confirm":
+            await asyncio.to_thread(base.confirmer_fait, fid)
+        else:
+            await asyncio.to_thread(mv_graphe.oublier_fait, base, fid)
+            from core.audit_log import consigner
+            consigner("memoire_oubli_fait")
+        await _diffuser_tous({"action": "cortex_refresh"})
+        return True
+    if action == "cortex_link":
+        a, b = _id_entite(data.get("from_id")), _id_entite(data.get("to_id"))
+        if a is not None and b is not None and a != b:
+            await asyncio.to_thread(base.ajouter_relation, a, "lié à", b, "cortex", 1.0)
+            await _diffuser_tous({"action": "cortex_refresh"})
+        return True
+    return False
+
+
 async def handle_cortex_ws(data, websocket):
     """Gère les messages WebSocket spatial_action du Cortex Neuronal."""
     action = data.get("action")
+    base = _base_vivante()
+    if base is not None:
+        try:
+            if await _handle_graphe_ws(data, websocket, action, base):
+                return
+        except Exception as err:  # noqa: BLE001
+            print(f"[CORTEX] Graphe indisponible ({type(err).__name__}), repli sur les souvenirs")
     if action == "cortex_list":
         import module.vector_memory as vector_memory
         souvenirs_vecteurs = []
