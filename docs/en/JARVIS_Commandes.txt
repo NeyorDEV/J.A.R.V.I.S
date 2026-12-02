@@ -365,6 +365,31 @@ The commands below are given in English (translated from the French reference, d
   - Search my cortex for [topic] / Find [topic] in cortex -> Runs a vector semantic search in your memories and highlights the matching nodes
   - Read this memory / Tell this memory / Read the memory -> Vocally recites the detailed content and date of the memory currently selected in the 3D cortex
 
+[ Living Memory ]
+  - What do you know about [topic or person] / What do you know about me -> Says what the memory graph holds (5 facts at most, no duplicates)
+  - Forget everything you know about [topic] -> Permanently erases the entity, its facts and its vector memories, after a YES / NO confirmation
+  - Why did you tell me that / Where did you get that -> Names the memories used for the last answer
+  - Correct: [topic] is [value] -> Replaces the stored fact
+  - Show my memory / Display living memory -> Opens the 3D cortex on the graph
+  - Stop learning from mail (agenda, meetings, journal, pc agent, studio...) / Resume learning -> Turns a learning source off or on
+  - What are you learning -> Lists the active sources
+
+[ Agents (web and PC) ]
+  - Tidy my downloads / Sort the files in [folder] / Rename these files -> PC agent: acts on the PC with tools, UI Automation then vision; every write or move asks for YES / NO permission
+  - Run the autopilot [task] / PC agent: [task] -> Starts the PC agent on the task
+  - Web agent: [task] -> Drives the browser for an online task (permission before booking, paying or sending)
+  - Stop the agent -> Interrupts the running agent (web, PC or studio)
+  - How is the agent doing -> Says the current step
+
+[ Creation Studio ]
+  - Studio: [request] / Create me a tool (a script, an app, a bot) that [does X] -> A developer agent creates the project, tests it in Docker, fixes it and versions it
+  - Modify project [name]: [request] -> Resumes an existing project
+  - List my projects / Show project [name] -> Projects, versions, unsaved changes
+  - Go back to the previous version (yesterday's, or its identifier) -> Restores the project; permission if changes are not saved as a version
+  - Stop the project -> Stops the agent, the preview and the studio containers
+  - Put this in my skills -> Copies the project to data/skills/, not approved (review before approving)
+  - Delete project [name] -> Permanent deletion after confirmation (no recycle bin)
+
 [ Advanced Chess Game ]
   - Start the game at level [beginner (600 Elo) / novice (800 Elo) / medium (1000 Elo) / intermediate (1400 Elo) / expert (1800 Elo) / master (2000 Elo)] -> Precisely configures the chess AI Bot
   - Start the game as [white / black] [with / without] timer -> Initializes the 3D chess game with color and timer (10-minute game time)
