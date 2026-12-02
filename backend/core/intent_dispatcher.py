@@ -44,6 +44,27 @@ _FUNCTION_DECLARATIONS = [
         },
     },
     {
+        "name": "tache_pc",
+        "description": "Accomplir une TÂCHE sur l'ordinateur de l'utilisateur à sa place : ranger, trier, déplacer, copier ou renommer des fichiers et dossiers, "
+                       "retrouver un fichier, régler un paramètre de Windows, utiliser une application du PC pour une opération précise. "
+                       "Pas pour simplement ouvrir une application nommée (lancer_application), ni pour une démarche sur un site web (tache_web).",
+        "parameters": {
+            "type": "object",
+            "properties": {"tache": {"type": "string", "description": "La demande complète, reformulée avec tous ses détails (dossier, type de fichiers, application…)"}},
+            "required": ["tache"],
+        },
+    },
+    {
+        "name": "tache_studio",
+        "description": "CRÉER ou MODIFIER un logiciel : un outil, un script, un programme, une appli, un bot, un petit service, ou un projet de code déjà commencé (écrire le code, le tester, le corriger). "
+                       "Pas pour un simple site web vitrine (le mode site web de l'essaim s'en charge), ni pour agir sur le PC (tache_pc).",
+        "parameters": {
+            "type": "object",
+            "properties": {"demande": {"type": "string", "description": "La demande complète, avec tous ses détails (ce que le programme doit faire, langage éventuel, nom du projet à modifier)"}},
+            "required": ["demande"],
+        },
+    },
+    {
         "name": "tache_web",
         "description": "Accomplir une TÂCHE sur des sites web à la place de l'utilisateur : trouver ou prendre un rendez-vous (médecin, dentiste, Doctolib…), voir des créneaux "
                        "ou des disponibilités, réserver (restaurant, hôtel, train, vol, billets), comparer des prix, commander, remplir un formulaire, faire une démarche en ligne. "
@@ -182,6 +203,14 @@ def _phrase_canonique(name: str, args: dict) -> str | None:
     if name == "tache_web":
         tache = (args.get("tache") or "").strip()
         return f"agent web : {tache}" if tache else None
+
+    if name == "tache_pc":
+        tache = (args.get("tache") or "").strip()
+        return f"agent pc : {tache}" if tache else None
+
+    if name == "tache_studio":
+        demande = (args.get("demande") or "").strip()
+        return f"studio : {demande}" if demande else None
 
     if name == "lancer_application":
         nom = (args.get("nom") or "").strip()

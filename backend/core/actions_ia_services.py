@@ -266,6 +266,22 @@ async def executer_actions_services(action, data, block, texte_utilisateur, repo
             from module import agent_web
             parler(await agent_web.tache_complete(task_desc))
 
+    elif action == "pc_agent_task":
+        task_desc = data.get("task", "")
+        if not task_desc:
+            parler(f"Désolé{nom_espace()}, je n'ai pas compris la tâche à effectuer.")
+        else:
+            from plugins import agent_pc_resolver
+            parler(await agent_pc_resolver.resoudre_agent_pc(f"agent pc : {task_desc}"))
+
+    elif action == "studio_task":
+        demande = data.get("task", "")
+        if not demande:
+            parler(f"Désolé{nom_espace()}, je n'ai pas compris la demande.")
+        else:
+            from plugins import studio_resolver
+            parler(await studio_resolver.resoudre_studio(f"studio : {demande}"))
+
     elif action == "fermer_navigateur_agent":
         result = await stop_visual_agent()
         parler(result)

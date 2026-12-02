@@ -1,0 +1,28 @@
+/* Panneau de l'agent PC (panels/agent_pc.ts) : pièces flottantes sans boîte (base : 15_eclate.css, 21_flottant.css) + repères et curseur sur la fenêtre pilotée. */
+.ap-cap { font: 500 8px Orbitron, Consolas, monospace; letter-spacing: 2.4px; color: #7fc8e8; margin-bottom: 3px; }
+.ap-tache { font: 600 15px Consolas, monospace; color: #fff; text-shadow: 0 0 8px rgba(47, 230, 255, 0.55); line-height: 1.25; margin-bottom: 12px; }
+.ap-chiffres { display: flex; gap: 14px; }
+.ap-chiffres b { font: 400 14px Orbitron, Consolas, monospace; color: #fff; text-shadow: 0 0 8px rgba(47, 230, 255, 0.6); white-space: nowrap; }
+.ap-prog { position: relative; height: 1px; margin-top: 10px; background: rgba(47, 230, 255, 0.22); }
+.ap-prog i { position: absolute; left: 0; top: -1px; height: 3px; background: #2fe6ff; box-shadow: 0 0 6px #2fe6ff; transition: width 0.5s; }
+.ap-act { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; border-bottom: 1px solid rgba(47, 230, 255, 0.12); }
+.ap-act i { flex: none; width: 8px; height: 8px; margin-top: 3px; border-radius: 50%; background: #3dff9a; box-shadow: 0 0 6px #3dff9a; }
+.ap-act span { display: block; font: 500 8px Orbitron, Consolas, monospace; letter-spacing: 2px; color: #3dff9a; }
+.ap-act b { display: block; font: 600 11px Consolas, monospace; color: #e8fbff; font-weight: 400; word-break: break-word; }
+.ap-act.cours i { background: none; border: 1.5px solid #2fe6ff; box-shadow: 0 0 6px #2fe6ff; }
+.ap-act.cours span { color: #2fe6ff; }
+.ap-act.ko i { background: none; box-shadow: none; margin-top: 0; width: auto; height: auto; border-radius: 0; color: #ff6a6a; font-style: normal; }
+.ap-act.ko i::before { content: "✕"; font-size: 10px; text-shadow: 0 0 6px #ff6a6a; }
+.ap-act.ko span { color: #ff6a6a; }
+.ap-fin { font: 600 11px Consolas, monospace; color: #bff3ff; padding-top: 6px; }
+.ap-arret { background: none; border: 0; border-top: 1px solid rgba(255, 106, 106, 0.5); padding: 10px 0 0; width: 100%; text-align: left; cursor: pointer; font: 500 13px Orbitron, Consolas, monospace; letter-spacing: 6px; color: #ff6a6a; text-shadow: 0 0 9px #ff6a6a; }
+.ap-arret:hover { filter: brightness(1.4); }
+.ap-note { font: 8px Consolas, monospace; letter-spacing: 1px; color: rgba(140, 225, 255, 0.6); margin-top: 8px; }
+
+/* Repères blancs aux quatre coins de la fenêtre pilotée, étiquette et curseur de JARVIS : calque sans fond, sans clic */
+#agent-pc-cadre { position: fixed; z-index: 66; pointer-events: none; }
+.ap-c { position: absolute; width: 22px; height: 22px; border: 0 solid #2fe6ff; filter: drop-shadow(0 0 5px #2fe6ff); }
+.ap-hg { left: -8px; top: -8px; border-width: 2px 0 0 2px; } .ap-hd { right: -8px; top: -8px; border-width: 2px 2px 0 0; }
+.ap-bg { left: -8px; bottom: -8px; border-width: 0 0 2px 2px; } .ap-bd { right: -8px; bottom: -8px; border-width: 0 2px 2px 0; }
+.ap-etiquette { position: absolute; left: -8px; top: -34px; font: 500 10px Orbitron, Consolas, monospace; letter-spacing: 3px; color: #2fe6ff; text-shadow: 0 0 8px rgba(47, 230, 255, 0.6); white-space: nowrap; }
+.ap-curseur { position: absolute; left: 0; top: 0; filter: drop-shadow(0 0 6px #00e5ff); transition: transform 0.45s ease-out; }

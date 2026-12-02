@@ -45,11 +45,17 @@ async def resoudre_agent_web(cmd: str):
         tache.add_done_callback(_en_cours.discard)
         return f"Très bien{nom_virgule()}, je m'en occupe."
     t = _norm(cmd.strip())
-    if _ARRET.search(t):
-        return f"J'interromps l'agent web{nom_virgule()}." if agent_web.arreter() else f"Aucun agent web n'est en cours{nom_virgule()}."
+    if _ARRET.search(t):   # « arrête l'agent » arrête celui des deux agents (web ou PC) qui tourne
+        from module import agent_pc, studio
+        if studio.arreter():
+            return f"J'interromps le studio{nom_virgule()}."
+        if agent_pc.arreter():
+            return f"J'interromps l'agent PC{nom_virgule()}."
+        return f"J'interromps l'agent web{nom_virgule()}." if agent_web.arreter() else f"Aucun agent n'est en cours{nom_virgule()}."
     if _ETAT.search(t):
-        e = agent_web.etat()
-        return f"L'agent web est à l'{e}{nom_virgule()}." if e else f"Aucun agent web n'est en cours{nom_virgule()}."
+        from module import agent_pc, studio
+        e = studio.etat() or agent_pc.etat() or agent_web.etat()
+        return f"L'agent est à l'{e}{nom_virgule()}." if e else f"Aucun agent n'est en cours{nom_virgule()}."
     return None
 
 

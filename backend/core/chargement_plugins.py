@@ -23,6 +23,8 @@ _PLUGINS = [
     "plugins.memoire_vivante_resolver",
     "plugins.appareils_resolver",
     "plugins.agent_web_resolver",
+    "plugins.agent_pc_resolver",
+    "plugins.studio_resolver",
     "plugins.langue_resolver",
     "plugins.musique_resolver",
     "plugins.tv_resolver",

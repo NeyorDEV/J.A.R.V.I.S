@@ -1,0 +1,31 @@
+/* Panneau du studio de création (panels/studio.ts) : pièces flottantes sans boîte (base : 15_eclate.css, 21_flottant.css). Tout en bleu de JARVIS. */
+.st-cap { font: 500 8px Orbitron, Consolas, monospace; letter-spacing: 2.4px; color: #7fc8e8; margin: 6px 0 3px; }
+.st-nom { font: 500 15px Orbitron, Consolas, monospace; letter-spacing: 2px; color: #fff; text-shadow: 0 0 8px rgba(47, 230, 255, 0.6); }
+.st-demande { font: 600 11px Consolas, monospace; color: #8bb4c4; margin: 3px 0 10px; line-height: 1.25; }
+.st-chiffres { display: flex; gap: 12px; }
+.st-chiffres .st-cap { margin-top: 0; }
+.st-chiffres b { font: 400 13px Orbitron, Consolas, monospace; color: #fff; text-shadow: 0 0 8px rgba(47, 230, 255, 0.6); white-space: nowrap; }
+.st-prog { position: relative; height: 1px; margin-top: 10px; background: rgba(47, 230, 255, 0.22); }
+.st-prog i { position: absolute; left: 0; top: -1px; height: 3px; background: #2fe6ff; box-shadow: 0 0 6px #2fe6ff; transition: width 0.5s; }
+.st-act { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; border-bottom: 1px solid rgba(47, 230, 255, 0.12); }
+.st-act i { flex: none; width: 8px; height: 8px; margin-top: 3px; border-radius: 50%; background: #3dff9a; box-shadow: 0 0 6px #3dff9a; }
+.st-act span { display: block; font: 500 8px Orbitron, Consolas, monospace; letter-spacing: 2px; color: #3dff9a; }
+.st-act b { display: block; font: 400 11px Consolas, monospace; color: #e8fbff; word-break: break-word; }
+.st-act.cours i { background: none; border: 1.5px solid #2fe6ff; box-shadow: 0 0 6px #2fe6ff; }
+.st-act.cours span { color: #2fe6ff; }
+.st-act.ko i { background: none; box-shadow: none; margin-top: 0; width: auto; height: auto; border-radius: 0; color: #ff6a6a; font-style: normal; }
+.st-act.ko i::before { content: "✕"; font-size: 10px; text-shadow: 0 0 6px #ff6a6a; }
+.st-act.ko span { color: #ff6a6a; }
+.st-fin { font: 600 11px Consolas, monospace; color: #bff3ff; padding-top: 6px; }
+.st-arret { background: none; border: 0; border-top: 1px solid rgba(255, 106, 106, 0.5); padding: 10px 0 0; width: 100%; text-align: left; cursor: pointer; font: 500 13px Orbitron, Consolas, monospace; letter-spacing: 6px; color: #ff6a6a; text-shadow: 0 0 9px #ff6a6a; }
+.st-arret:hover { filter: brightness(1.4); }
+.st-note { font: 8px Consolas, monospace; letter-spacing: 1px; color: rgba(140, 225, 255, 0.6); margin-top: 6px; }
+.st-apercu { display: block; width: 100%; height: 170px; border: 0; background: transparent; opacity: 0.96; }
+.st-ouvrir { background: none; border: 0; padding: 6px 0 0; cursor: pointer; font: 500 10px Orbitron, Consolas, monospace; letter-spacing: 4px; color: #2fe6ff; text-shadow: 0 0 8px #2fe6ff; }
+.st-ouvrir:hover { filter: brightness(1.4); }
+.st-vide { font: 500 9px Orbitron, Consolas, monospace; letter-spacing: 3px; color: rgba(140, 225, 255, 0.55); padding: 14px 0; }
+.st-docker { font: 500 9px Orbitron, Consolas, monospace; letter-spacing: 3px; color: #fff; text-shadow: 0 0 8px #2fe6ff; padding: 2px 0 8px; }
+.st-docker span { display: block; font: 8px Consolas, monospace; letter-spacing: 1px; color: rgba(140, 225, 255, 0.7); margin-top: 3px; }
+.st-fic { font: 400 11px Consolas, monospace; color: #e8fbff; padding: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-fic i { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 1px; background: #52788a; }
+.st-sortie { margin: 0; font: 400 10px Consolas, monospace; color: #bff3ff; white-space: pre-wrap; word-break: break-word; max-height: 60px; overflow: hidden; }

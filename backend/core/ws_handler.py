@@ -193,9 +193,19 @@ async def gerer_connexion_ws(websocket):
                     try:
                         from module import agent_web
                         agent_web.arreter()   # le bouton Stop arrête aussi l'agent web en cours
+                        from module import agent_pc
+                        agent_pc.arreter()   # et l'agent PC
+                        from module import studio
+                        studio.arreter()   # et le studio de création
                     except Exception:
                         pass
                     print("[WEB] Signal STOP audio recu")
+                elif data.get("type") == "agent_pc_stop":   # bouton ARRÊTER du panneau de l'agent PC
+                    from module import agent_pc
+                    agent_pc.arreter()
+                elif data.get("type") == "studio_stop":   # bouton ARRÊTER du panneau du studio de création
+                    from module import studio
+                    studio.arreter()
                 elif data.get("type") == "toggle_mic":
                     shared.MIC_MUTED = not shared.MIC_MUTED
                     await websocket.send(json.dumps({"type": "mic_state", "muted": shared.MIC_MUTED}))
