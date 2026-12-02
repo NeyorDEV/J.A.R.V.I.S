@@ -5,9 +5,7 @@ Chaque source a un interrupteur (clé `memoire_sources` de jarvis_config.json, t
 """
 
 import json
-import os
 import re
-import time
 
 MAX_CARACTERES = 1500
 

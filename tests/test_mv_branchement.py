@@ -3,6 +3,9 @@ import os
 
 import pytest
 
+# CI minimale (pytest, requests, defusedxml seulement) : sans les dépendances de l'appli, ces tests s'ignorent
+pytest.importorskip("chromadb")
+
 import core.shared as shared
 from module import mv_extraction
 from module.mv_base import Base

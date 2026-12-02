@@ -3,6 +3,9 @@ import asyncio
 
 import pytest
 
+# CI minimale (pytest, requests, defusedxml seulement) : sans les dépendances de l'appli, ces tests s'ignorent
+pytest.importorskip("chromadb")
+
 from module.mv_base import Base
 from module.mv_rappel import composer
 

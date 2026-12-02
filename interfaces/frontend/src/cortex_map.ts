@@ -1270,7 +1270,7 @@ export class CortexMap {
     bar.appendChild(input);
     types.forEach(t => {
       const c = '#' + (TYPE_COLORS[t] ?? 0x7fc8e8).toString(16).padStart(6, '0');
-      puce(TYPE_LIBELLES[t] || t.toUpperCase(), c, () => !this.filtreTypes.has(t), () => { this.filtreTypes.has(t) ? this.filtreTypes.delete(t) : this.filtreTypes.add(t); });
+      puce(TYPE_LIBELLES[t] || t.toUpperCase(), c, () => !this.filtreTypes.has(t), () => { if (this.filtreTypes.has(t)) this.filtreTypes.delete(t); else this.filtreTypes.add(t); });
     });
     const sep = document.createElement('span'); sep.style.cssText = 'width:1px;height:18px;background:rgba(0,229,255,.3);margin:0 4px;'; bar.appendChild(sep);
     [['30 J', 30], ['90 J', 90], ['1 AN', 365], ['TOUT', 0]].forEach(([l, j]) => {
