@@ -1,5 +1,4 @@
 """Studio, tâche 7 : la commande `docker run` (pure) et l'exécuteur (faux `run`, aucun Docker)."""
-import os
 import subprocess
 
 import pytest

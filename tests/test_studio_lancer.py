@@ -5,6 +5,10 @@ import types
 
 import pytest
 
+# CI minimale (pytest, requests, defusedxml seulement) : sans les dépendances de l'appli, ces tests s'ignorent
+pytest.importorskip("google.genai")
+pytest.importorskip("chess")
+
 import core.shared as shared
 from agent_pc_faux import FauxModele
 from module import agent_pc, agent_web, mv_sources, studio, studio_execution

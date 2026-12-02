@@ -24,8 +24,6 @@ const RAISON = "confirmation", SEGMENTS = 20;
 let conf: Confirmation | null = null;
 let voile: HTMLElement | null = null;
 
-const dans = <T extends Element>(sel: string): T | null => document.querySelector(`#eclate-couche .ec-piece[data-raison="${RAISON}"] ${sel}`);
-
 function leVoile(): HTMLElement {
   if (voile && voile.isConnected) return voile;
   voile = document.createElement("div");

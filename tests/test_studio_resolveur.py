@@ -3,6 +3,10 @@ import asyncio
 
 import pytest
 
+# CI minimale (pytest, requests, defusedxml seulement) : sans les dépendances de l'appli, ces tests s'ignorent
+pytest.importorskip("google.genai")
+pytest.importorskip("chess")
+
 from core import chargement_plugins, traitement
 from module import agent_pc, agent_web, studio
 from plugins import agent_web_resolver as W
@@ -148,7 +152,7 @@ def test_revenir_avec_changements_demande_l_autorisation(projets):
 @_git
 def test_supprimer_projet_demande_l_autorisation_et_le_dit_definitif(projets):
     P, q, confirmer = projets
-    n = P.creer("a")
+    P.creer("a")
     confirmer.reponse = False
     assert "je garde" in run(R.resoudre_studio("supprime le projet a")) and P.lister()
     confirmer.reponse = True

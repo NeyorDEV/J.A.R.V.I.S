@@ -182,6 +182,7 @@ def test_hypotheses_exigees_dans_design(tmp_path):
 
 # ── images recompressées ─────────────────────────────────────────────────────────────────────────────
 def _png_lourd():
+    pytest.importorskip("PIL")
     from PIL import Image
     img = Image.effect_noise((3000, 2000), 90).convert("RGB")
     sortie = io.BytesIO()
@@ -191,6 +192,7 @@ def _png_lourd():
 
 @GIT
 def test_generer_image_redimensionne_et_recompresse(tmp_path):
+    pytest.importorskip("PIL")
     from PIL import Image
     brut = _png_lourd()
     uri = "data:image/png;base64," + base64.b64encode(brut).decode()
