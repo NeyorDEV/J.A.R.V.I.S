@@ -8,7 +8,8 @@ MAX_CARACTERES = 1200
 
 def composer(base: Base, texte: str, max_entites: int = 3) -> tuple:
     """(bloc, noms des entités utilisées) ; ("", []) si la phrase ne cite aucune entité connue. Note l'usage des entités."""
-    ids = base.trouver_entites(texte)[:max_entites]
+    from module import mv_graphe
+    ids = mv_graphe.entites_citees(base, texte, avec_locuteur=True)[:max_entites]   # « mes préférences » : la personne qui parle
     bloc, noms, utilises, textes = _ENTETE, [], [], []
     for i in ids:
         v = base.voisinage(i, 6)

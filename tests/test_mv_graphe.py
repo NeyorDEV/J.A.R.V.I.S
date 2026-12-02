@@ -95,3 +95,13 @@ def test_pourquoi_garde_le_dernier_rappel(tmp_path):
     assert w["question"] == "je lance PyCharm ?"
     assert p in w["entites"] and any("PyCharm" in f["texte"] for f in w["faits"])
     assert all("source" in f for f in w["faits"])
+
+
+def test_resume_parle_sans_quasi_doublons_et_pour_moi(tmp_path):
+    b = Base(str(tmp_path / "d.db"))
+    n = b.upsert_entite("Neyor", "personne")
+    b.ajouter_fait("Neyor est l'utilisateur de JARVIS", [n], "reprise")
+    b.ajouter_fait("Neyor est l'utilisateur de l'assistant", [n], "reprise")
+    b.ajouter_fait("Neyor aime les échecs", [n], "reprise")
+    t = mv_graphe.resume_parle(b, "Neyor", moi=True)
+    assert t.startswith("Voici ce que je sais sur vous.") and t.count("utilisateur") == 1 and "échecs" in t
