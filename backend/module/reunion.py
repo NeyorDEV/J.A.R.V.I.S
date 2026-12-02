@@ -110,6 +110,10 @@ def terminer(auto: bool = False):
 def sauver(r: dict) -> None:
     try:
         os.makedirs(DOSSIER, exist_ok=True)
+        if r.get("compte_rendu") and not r.get("appris"):   # mémoire vivante : une seule fois par réunion
+            from module import mv_sources
+            if mv_sources.alimenter("reunion", mv_sources.texte_reunion(r.get("titre", ""), r["compte_rendu"])):
+                r["appris"] = True
         tmp = _chemin(r["id"], ".json.tmp")
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(r, f, ensure_ascii=False, indent=2)

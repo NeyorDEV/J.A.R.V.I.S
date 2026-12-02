@@ -119,7 +119,7 @@ _INTERJECTIONS = {
 # répond à toute phrase ressemblant à un ancien échange) reste en tout dernier.
 _ORDRE_RESOLVEURS = [
     # Commandes précises (phrases ou mots-clés explicites)
-    "resoudre_repetition", "resoudre_quota_stt", "resoudre_cout_llm", "resoudre_briefing", "resoudre_journal", "resoudre_sauvegarde", "resoudre_macros", "resoudre_presse_papiers", "resoudre_dictee", "resoudre_conversation", "resoudre_habitudes", "resoudre_ecran", "resoudre_voix_roles", "resoudre_reunion", "resoudre_suivi", "resoudre_appareils", "resoudre_agent_web", "resoudre_langue", "resoudre_musique", "resoudre_dom_hud", "resoudre_developpement", "resoudre_uninstaller_localement", "resoudre_local_mode",
+    "resoudre_repetition", "resoudre_quota_stt", "resoudre_cout_llm", "resoudre_briefing", "resoudre_journal", "resoudre_sauvegarde", "resoudre_macros", "resoudre_presse_papiers", "resoudre_dictee", "resoudre_conversation", "resoudre_habitudes", "resoudre_ecran", "resoudre_voix_roles", "resoudre_reunion", "resoudre_suivi", "resoudre_memoire_vivante", "resoudre_appareils", "resoudre_agent_web", "resoudre_langue", "resoudre_musique", "resoudre_dom_hud", "resoudre_developpement", "resoudre_uninstaller_localement", "resoudre_local_mode",
     "resoudre_lancer_enigme", "resoudre_os_autopilot", "resoudre_creation_plugin",
     "resoudre_generation_document", "resoudre_images_locales", "resoudre_modifier_image",
     "resoudre_recipe", "resoudre_connexions_reseau", "resoudre_vue_de_dieu",
@@ -147,7 +147,7 @@ _INTERDITS_INVITE = {
     "resoudre_navigateur", "resoudre_discord", "resoudre_skills", "resoudre_vue_de_dieu", "resoudre_briefing", "resoudre_langue", "resoudre_repetition", "resoudre_musique",
     "resoudre_journal", "resoudre_sauvegarde", "resoudre_macros", "resoudre_presse_papiers", "resoudre_dictee",
     "resoudre_conversation", "resoudre_habitudes", "resoudre_ecran", "resoudre_voix_roles",
-    "resoudre_reunion", "resoudre_suivi", "resoudre_appareils", "resoudre_agent_web",
+    "resoudre_reunion", "resoudre_suivi", "resoudre_memoire_vivante", "resoudre_appareils", "resoudre_agent_web",
     "resoudre_apps_localement", "resoudre_ouvrir_site_web", "resoudre_lancer_enigme",   # lancer des applications du PC, ouvrir un site de la sandbox : réservés aux voix reconnues
 }
 # Fonctions builtins.resoudre_* qui ne sont pas des resolvers de commande

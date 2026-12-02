@@ -111,4 +111,7 @@ async def comprendre(mode_consigne, question: str) -> str:
         return f"Cette fenêtre a l'air sensible{nom_virgule()} : je ne l'envoie pas à une IA. Ouvrez la page à analyser et redemandez-moi."
     image = await asyncio.to_thread(_capturer, rect, est_jarvis)
     reponse = await _interroger(prompt(consigne, question), image)
+    if reponse:   # mémoire vivante : l'écran n'est appris que sur demande d'analyse, jamais en continu
+        from module import mv_sources
+        mv_sources.alimenter("ecran", f"Analyse d'écran ({(titre or '')[:60]}) : {reponse}")
     return reponse or f"Je n'ai pas réussi à analyser l'écran{nom_virgule()}, réessayez dans un instant."
