@@ -693,6 +693,9 @@ def _avec_contexte(tache: str) -> str:
 async def lancer(tache: str) -> str | None:
     """Exécute la tâche avec l'agent. Rend le compte rendu à dire, ou None si l'agent ne peut pas démarrer (l'appelant retombe alors sur l'ancien agent)."""
     global _courant
+    from module import studio
+    if studio._courant is not None:
+        return "Un agent est déjà en cours. Dites « arrête l'agent » pour l'interrompre."
     if _courant is not None:
         return "Un agent web est déjà en cours. Dites « arrête l'agent » pour l'interrompre."
     import core.shared as shared

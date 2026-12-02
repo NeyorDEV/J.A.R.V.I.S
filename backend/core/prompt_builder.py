@@ -200,6 +200,20 @@ def composer_prompt_systeme(souvenirs="", texte=None):
         "Pour ces demandes, émets TOUJOURS l'action : ne réponds JAMAIS que tu ne peux pas ou que rien n'est disponible sans avoir lancé l'agent. "
         "Une simple question de connaissance ou une recherche d'information reste 'recherche_web' / 'recherche_approfondie'.\n"
     )))
+    blocs.append(('agent_pc', r'range|ranger|classe|classer|trie|trier|deplace|renomme|copie|dossier|fichier|telechargement|bureau|mon pc|ordinateur|windows|reglage|parametre|autopilote', (
+        "\n\nAGENT PC AUTONOME :\n"
+        '{"action": "pc_agent_task", "task": "description complète de la tâche, avec tous les détails donnés (dossier, types de fichiers, application…)"}\n'
+        "Utilise 'pc_agent_task' dès que la demande exige d'AGIR sur l'ordinateur et pas seulement de répondre : ranger, trier, déplacer, copier ou renommer des fichiers et dossiers, "
+        "retrouver un fichier, régler un paramètre de Windows, faire une opération dans une application du PC. L'agent regarde l'écran, utilise les outils du PC et rend un compte rendu ; "
+        "il demande l'autorisation avant d'écrire, déplacer, envoyer ou fermer quoi que ce soit, ne supprime jamais définitivement et ne saisit jamais de mot de passe. "
+        "Pour simplement ouvrir une application nommée, garde 'lancer_application'.\n"
+    )))
+    blocs.append(('studio', r'outil|programme|script|appli\b|application|bot\b|logiciel|utilitaire|projet|code\b|coder|developp|python|javascript|studio', (
+        "\n\nSTUDIO DE CRÉATION (agent développeur) :\n"
+        '{"action": "studio_task", "task": "la demande complète, avec tous les détails (ce que le programme doit faire, nom du projet à modifier)"}\n'
+        "Utilise 'studio_task' pour CRÉER ou MODIFIER un logiciel (outil, script, programme, appli, bot) ou reprendre un projet existant : l'agent écrit le code, le teste dans un conteneur isolé, le corrige et garde les versions. "
+        "Un simple site web vitrine reste au mode site web de l'essaim ; agir sur le PC reste 'pc_agent_task'.\n"
+    )))
     blocs.append(('musique', r'spotify|deezer|musique|chanson|titre|playlist|album|artiste|volume|\\bson\\b|joue|jouer|mets|met\\b|pause|stop|suivant|precedent|radio|flow|ecoute|morceau|reprends|reprendre', (
         "\n\nMUSIQUE SPOTIFY (application Windows) :\n"
         '{"action": "spotify_ouvrir"}\n'

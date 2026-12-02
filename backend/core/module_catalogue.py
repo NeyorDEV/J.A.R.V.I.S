@@ -106,6 +106,7 @@ RESOLVEUR_VERS_CATEGORIE = {
     "resoudre_musique": ("MUSIQUE", "Identifier"),
     "resoudre_appareils": ("JARVIS", "Téléphone"),
     "resoudre_agent_web": ("INTERNET", "Agent web"),
+    "resoudre_agent_pc": ("SYSTÈME", "Applications"), "resoudre_studio": ("SYSTÈME", "Applications"),
     "resoudre_langue": ("JARVIS", "Langue"),
     "resoudre_voix_roles": ("JARVIS", "Voix"),
 }
@@ -123,7 +124,7 @@ ACTION_VERS_CATEGORIE = {
     "meteo": ("MÉTÉO", None), "alerte_meteo": ("MÉTÉO", None),
     "voir_ecran": ("SYSTÈME", "Capture d'écran"),
     "vision_chercher_sur_site": ("INTERNET", "Navigateur"), "vision_ecrire": ("INTERNET", "Navigateur"),
-    "vision_navigateur": ("INTERNET", "Navigateur"), "web_agent_task": ("INTERNET", "Agent web"),
+    "vision_navigateur": ("INTERNET", "Navigateur"), "web_agent_task": ("INTERNET", "Agent web"), "pc_agent_task": ("SYSTÈME", "Applications"), "studio_task": ("SYSTÈME", "Applications"),
     "fermer_navigateur_agent": ("INTERNET", "Navigateur"), "analyse_live": ("INTERNET", "Navigateur"),
     "recherche_web": ("INTERNET", "Recherche"), "recherche_approfondie": ("INTERNET", "Recherche"),
     "chess_start": ("JEUX ET 3D", "Échecs"), "chess_play": ("JEUX ET 3D", "Échecs"), "chess_stop": ("JEUX ET 3D", "Échecs"),
