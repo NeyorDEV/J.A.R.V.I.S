@@ -1,7 +1,7 @@
 // Question oui / non qui n'a rien de destructif (installer une appli, la mettre à jour…) : `confirm_request` avec `question: true`
 // (backend/core/confirmation.py). Deux pièces éclatées bleues : la question et ses précisions à gauche, deux boutons OUI / NON à droite ;
 // la réponse vocale reste interceptée par le backend, qui ferme la question (`confirm_closed`). Contrairement à la confirmation d'une action
-// destructrice (hexagone à maintenir, écran rouge), un simple clic suffit.
+// destructrice (écran rouge), un simple clic suffit ; les deux utilisent les mots lumineux OUI / NON, sans boîte.
 import { wsRef } from "../ws_link";
 import { fermerPieces, ouvrirPieces, type PieceDef } from "./eclate";
 

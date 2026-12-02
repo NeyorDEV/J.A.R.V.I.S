@@ -36,10 +36,13 @@ body.hud-alerte-ok .ec-piece[data-raison="confirmation"] { --al: #39ff88; --al-t
 .al-seg { display: flex; gap: 3px; margin-top: 9px; }
 .al-seg i { flex: 1; height: 12px; background: var(--al); box-shadow: 0 0 6px var(--al); transition: opacity 0.3s; }
 .al-seg i.off { opacity: 0.12; box-shadow: none; }
-.al-hex-fond { fill: rgba(var(--al-rgb), 0.06); stroke: rgba(var(--al-rgb), 0.3); stroke-width: 2; }
-.al-hex-trait { fill: none; stroke: var(--al); stroke-width: 3.5; stroke-linejoin: round; filter: drop-shadow(0 0 6px var(--al)); }
-.al-hex-txt { fill: #fff; }
-.al-hex:focus-visible .al-hex-fond { stroke: #fff; }
+/* Réponse OUI / NON : deux mots lumineux sur un trait, sans boîte ni forme ; un clic suffit */
+.al-rep { display: flex; gap: 34px; margin: 6px 0 4px; }
+.al-rep button { background: none; border: 0; border-bottom: 1.2px solid currentColor; padding: 0 2px 6px; cursor: pointer; font: 500 18px Orbitron, Consolas, monospace; letter-spacing: 6px; text-shadow: 0 0 10px currentColor; }
+.al-rep button:hover:not(:disabled) { filter: brightness(1.4); }
+.al-rep button:disabled { opacity: 0.35; cursor: default; }
+.al-oui { color: #fff; }
+.al-non { color: #ff8a3a; }
 .al-onde rect { fill: var(--al); }
 
 /* Notifications : une couleur et une forme par priorité */
@@ -57,4 +60,4 @@ body.hud-alerte-ok .ec-piece[data-raison="confirmation"] { --al: #39ff88; --al-t
 .al-tip { --nc: #7fdcff; }
 .al-tip .ec-in { border: 1px dashed rgba(127, 220, 255, 0.45); border-top-color: rgba(127, 220, 255, 0.45); background: rgba(10, 16, 26, 0.7); }
 .al-tip .ec-val { color: #00e5ff; }
-.ec-piece[data-raison="confirmation"] svg text:not(.al-hex-txt) { fill: #ffd0d8; }
+.ec-piece[data-raison="confirmation"] svg text { fill: #ffd0d8; }
