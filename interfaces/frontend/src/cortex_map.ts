@@ -10,13 +10,40 @@ import { esc } from './panels/pm_utils';
 
 // ── Types & Configuration ─────────────────────────────────────
 
+interface FicheFait { id: number | null; texte: string; source: string; date: string; confirme?: boolean; }
+interface FicheRelation { type: string; autre: string; sens: 'sortante' | 'entrante'; }
+
 interface CortexNodeData {
   id: string;
-  type: 'vector' | 'key_value';
+  type: 'vector' | 'key_value' | 'entite';
   user: string;
   assistant: string;
   timestamp: string;
+  // Mémoire vivante (type 'entite') : une boule = une entité du graphe
+  nom?: string;
+  etype?: string;
+  importance?: number;
+  usages?: number;
+  dernier?: number;
+  alias?: string[];
+  faits?: FicheFait[];
+  relations?: FicheRelation[];
 }
+
+// Couleur par type d'entité : cyan et magenta du cortex, plus trois teintes pour les autres types
+const TYPE_COLORS: Record<string, number> = {
+  personne: 0x00e5ff, appli: 0xff00a0, sujet: 0xffe14a, objet: 0x3dff9a,
+  projet: 0xb07bff, lieu: 0x4d7cff, organisation: 0xc4d4dc
+};
+const TYPE_LIBELLES: Record<string, string> = {
+  personne: 'PERSONNES', appli: 'APPLIS', sujet: 'SUJETS', objet: 'OBJETS',
+  projet: 'PROJETS', lieu: 'LIEUX', organisation: 'ORGANISATIONS'
+};
+// « Quartier » de chaque type autour du centre du graphe (x, y)
+const TYPE_QUARTIERS: Record<string, [number, number]> = {
+  personne: [0, 0], appli: [2.1, -0.5], sujet: [-2.1, 0.7], objet: [-0.6, -1.9],
+  projet: [1.0, 1.9], lieu: [-2.0, -1.6], organisation: [2.3, 1.7]
+};
 
 const COLORS = {
   vectorLobe: 0x00e5ff,      // Cyan brillant
@@ -48,6 +75,8 @@ class CortexNode {
   group: THREE.Group;
   mesh: THREE.Mesh;
   glow: THREE.Sprite;
+  label: THREE.Sprite | null = null;
+  highlight = false;   // allumé en orange : souvenir utilisé pour la dernière réponse
   basePos: THREE.Vector3; // Position d'ancrage fixe
   currentPos: THREE.Vector3; // Position animée avec drift
   driftSeed: THREE.Vector3; // Graine aléatoire pour l'animation
@@ -73,8 +102,13 @@ class CortexNode {
       Math.random() * 100
     );
  
-    this.baseScale = data.type === 'vector' ? 0.12 : 0.09;
-    this.colorHex = data.type === 'vector' ? COLORS.vectorLobe : COLORS.keyValueLobe;
+    if (data.type === 'entite') {
+      this.baseScale = 0.09 + (data.importance ?? 0.5) * 0.12;   // taille = importance
+      this.colorHex = TYPE_COLORS[data.etype || ''] ?? COLORS.vectorLobe;
+    } else {
+      this.baseScale = data.type === 'vector' ? 0.12 : 0.09;
+      this.colorHex = data.type === 'vector' ? COLORS.vectorLobe : COLORS.keyValueLobe;
+    }
  
     // 1. Noyau interne (Mesh solide)
     const geo = new THREE.SphereGeometry(this.baseScale, 16, 12);
@@ -100,8 +134,24 @@ class CortexNode {
     this.glow = new THREE.Sprite(glowMat);
     this.glow.scale.setScalar(this.baseScale * 4.5);
     this.group.add(this.glow);
+
+    // 3. Nom de l'entité sous la boule (mémoire vivante)
+    if (data.type === 'entite' && data.nom) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 96;
+      const g = c.getContext('2d')!;
+      g.font = '600 34px Rajdhani, Orbitron, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.shadowColor = 'rgba(0,229,255,0.8)'; g.shadowBlur = 10;
+      g.fillStyle = '#bdf3ff';
+      g.fillText(data.nom.toUpperCase(), 256, 48);
+      this.label = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, depthTest: false }));
+      this.label.scale.set(1.05, 0.2, 1);
+      this.label.position.set(0, -(this.baseScale * 2.4 + 0.12), 0);
+      this.group.add(this.label);
+    }
   }
- 
+
   update(dt: number, time: number) {
     if (this.isDisintegrating) {
       this.disintegrationAge += dt;
@@ -111,6 +161,7 @@ class CortexNode {
       this.glow.scale.setScalar(this.baseScale * 4.5 * (1.0 + t * 2.0));
       (this.mesh.material as THREE.MeshBasicMaterial).opacity = this.opacity * 0.85;
       (this.glow.material as THREE.SpriteMaterial).opacity = this.opacity * 0.5;
+      if (this.label) (this.label.material as THREE.SpriteMaterial).opacity = this.opacity;
       return;
     }
 
@@ -148,7 +199,8 @@ class CortexNode {
     this.glow.scale.setScalar(this.baseScale * nextScale * 4.0 * (1.0 + Math.sin(time * 4 + this.driftSeed.y) * 0.05));
 
     // C. Ajustement de couleur si survolé
-    const targetColor = this.hovered ? COLORS.hover : this.colorHex;
+    const targetColor = this.hovered || this.highlight ? COLORS.hover : this.colorHex;
+    if (this.label) (this.label.material as THREE.SpriteMaterial).opacity = this.opacity;
     (this.mesh.material as THREE.MeshBasicMaterial).color.setHex(targetColor);
     (this.glow.material as THREE.SpriteMaterial).color.setHex(targetColor);
 
@@ -166,6 +218,10 @@ class CortexNode {
     (this.mesh.material as THREE.Material).dispose();
     (this.glow.material as THREE.SpriteMaterial).map?.dispose();
     (this.glow.material as THREE.SpriteMaterial).dispose();
+    if (this.label) {
+      (this.label.material as THREE.SpriteMaterial).map?.dispose();
+      (this.label.material as THREE.SpriteMaterial).dispose();
+    }
   }
 }
 
@@ -268,6 +324,13 @@ export class CortexMap {
   private hoveredNode: CortexNode | null = null;
   private selectedNode: CortexNode | null = null;
 
+  // Mémoire vivante : le cortex affiche le graphe des entités quand la base en contient
+  private graphMode = false;
+  private pendingWhy: any = null;
+  private barre: HTMLDivElement | null = null;
+  private filtreTypes = new Set<string>();   // types masqués
+  private periodeJours = 0;                   // 0 = tout
+
   // Extensions Cognitives & Interactives
   private customLinks: { from: string; to: string; }[] = [];
   private targetGroupPos = new THREE.Vector3(0, 0, 0);
@@ -300,6 +363,13 @@ export class CortexMap {
     // Position initiale et angle isométrique
     this.group.rotation.set(0.2, -0.3, 0);
     this.scene.add(this.group);
+  }
+
+  isActive() { return this.active; }
+
+  /** Demande « pourquoi tu as dit ça » reçue avant l'ouverture du cortex : appliquée dès que le graphe est construit. */
+  pourquoi(w: any) {
+    if (this.active) this._showWhy(w); else this.pendingWhy = w;
   }
 
   activate() {
@@ -335,6 +405,7 @@ export class CortexMap {
 
     // Supprimer le tooltip et masquer le panel
     this._removeTooltip();
+    this._removeBarre();
     const panel = document.getElementById('holo-cortex-panel');
     if (panel) panel.style.display = 'none';
 
@@ -383,12 +454,28 @@ export class CortexMap {
     if (!this.active) return;
 
     if (data.action === 'cortex_list') {
+      const choisi = this.selectedNode?.data.id ?? null;
+      this.graphMode = data.mode === 'graphe';
       this.customLinks = data.links || [];
       this._buildMemoryMesh(data.nodes || []);
+      if (this.graphMode) {
+        this._createBarre();
+        this._appliquerFiltres();
+        const revenu = choisi ? this.nodes.find(n => n.data.id === choisi) : null;
+        if (revenu) this._selectNode(revenu);
+        else this.selectedNode = null;
+        if (this.pendingWhy) { const w = this.pendingWhy; this.pendingWhy = null; this._showWhy(w); }
+      } else {
+        this._removeBarre();
+      }
+    } else if (data.action === 'cortex_refresh') {
+      this._send('cortex_list');
+    } else if (data.action === 'cortex_pourquoi') {
+      this._showWhy(data);
     } else if (data.action === 'cortex_update') {
       this._handleNodeDeleted(data.deleted_id);
     } else if (data.action === 'cortex_new_memory') {
-      this._handleNewMemoryDynamic(data.node);
+      if (!this.graphMode) this._handleNewMemoryDynamic(data.node);
     } else if (data.action === 'cortex_link_created') {
       this._handleCustomLinkCreated(data.from, data.to);
     } else if (data.action === 'cortex_link_removed') {
@@ -466,6 +553,27 @@ export class CortexMap {
     this.nodes = [];
 
     // 2. Instancier les nœuds
+    if (this.graphMode) {
+      // Un « quartier » par type d'entité ; les boules d'un quartier s'étalent en spirale
+      const rangs: Record<string, number> = {};
+      const positions = nodeList.map((nData) => {
+        const t = nData.etype || 'sujet';
+        const [qx, qy] = TYPE_QUARTIERS[t] ?? [0, 2.4];
+        const k = rangs[t] = (rangs[t] ?? -1) + 1;
+        const ang = k * 2.4, ray = k === 0 ? 0 : 0.6 + 0.32 * Math.sqrt(k);
+        return new THREE.Vector3(qx * 1.15 + Math.cos(ang) * ray * 1.3, qy * 1.15 + Math.sin(ang) * ray * 0.9, (Math.random() - 0.5) * 1.0);
+      });
+      // Le graphe est centré sur l'origine, quel que soit le nombre de types présents
+      const centre = positions.reduce((s, p) => s.add(p), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, positions.length));
+      nodeList.forEach((nData, i) => {
+        const node = new CortexNode(nData, positions[i].sub(centre));
+        this.nodes.push(node);
+        this.group.add(node.group);
+      });
+      this._rebuildSynapses();
+      this._launchSparks(7);
+      return;
+    }
     nodeList.forEach((nData) => {
       // Déterminer la position en lobes du cerveau
       // Lobe gauche (Vectoriel - Bleu/Cyan) : X < 0
@@ -510,6 +618,18 @@ export class CortexMap {
     this.synapses = [];
 
     if (this.nodes.length < 2) return;
+
+    if (this.graphMode) {   // les liens sont les relations du graphe, rien d'autre
+      this.customLinks.forEach((link: any) => {
+        const a = this.nodes.find(n => n.data.id === link.from);
+        const b = this.nodes.find(n => n.data.id === link.to);
+        if (a && b && a !== b && !a.isDisintegrating && !b.isDisintegrating
+            && !this.synapses.some(s => (s.fromNode === a && s.toNode === b) || (s.fromNode === b && s.toNode === a))) {
+          this._createSynapseLine(a, b);
+        }
+      });
+      return;
+    }
 
     // Connecter chronologiquement (dans chaque type) pour former des flux séquentiels
     ['vector', 'key_value'].forEach((t) => {
@@ -570,9 +690,9 @@ export class CortexMap {
     const points = [from.currentPos, to.currentPos];
     const geo = new THREE.BufferGeometry().setFromPoints(points);
     const mat = new THREE.LineBasicMaterial({
-      color: from.data.type === 'vector' ? COLORS.vectorLobe : COLORS.keyValueLobe,
+      color: from.data.type === 'key_value' ? COLORS.keyValueLobe : COLORS.vectorLobe,
       transparent: true,
-      opacity: 0.15,
+      opacity: this.graphMode ? 0.3 : 0.15,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
@@ -816,7 +936,8 @@ export class CortexMap {
         // Positionner et remplir le tooltip au-dessus de la sphère (projection 3D → 2D)
         if (this.tooltip) {
           const typeStr = node.data.type === 'vector' ? 'CONVERSATION' : 'FAIT';
-          const accentColor = node.data.type === 'vector' ? '#00e5ff' : '#ff00a0';
+          const accentColor = node.data.type === 'entite' ? '#' + node.colorHex.toString(16).padStart(6, '0')
+            : node.data.type === 'vector' ? '#00e5ff' : '#ff00a0';
           const shadowColor = node.data.type === 'vector' ? 'rgba(0, 229, 255, 0.3)' : 'rgba(255, 0, 160, 0.3)';
 
           // Mettre à jour dynamiquement la bordure et l'ombre en fonction du type de nœud
@@ -838,7 +959,7 @@ export class CortexMap {
           const userPreview = esc(node.data.user);
           const assistantPreview = esc(node.data.assistant || '');
 
-          this.tooltip.innerHTML = `
+          this.tooltip.innerHTML = this.graphMode ? this._tooltipEntite(node, accentColor) : `
             <div style="font-family: 'Courier New', monospace; font-size: 11.5px; font-weight: bold; letter-spacing: 2px; opacity: 0.7; margin-bottom: 8px; color: ${accentColor}; text-transform: uppercase;">
               ▣ ${typeStr} &nbsp;·&nbsp; ${esc(node.data.timestamp)}
             </div>
@@ -981,17 +1102,30 @@ export class CortexMap {
       }
     } else {
       // Clic dans le vide -> Réinitialiser la recherche / l'estompement
-      this.nodes.forEach(n => n.targetOpacity = 1.0);
+      this.nodes.forEach(n => { n.targetOpacity = 1.0; n.highlight = false; });
+      this._appliquerFiltres();
       this.targetGroupPos.set(0, 0, 0);
       this.searchResetTimer = 0;
     }
   };
+
+  private _tooltipEntite(node: CortexNode, accent: string): string {
+    const d = node.data;
+    const nf = d.faits?.length ?? 0, nr = d.relations?.length ?? 0;
+    return `
+      <div style="font-family:Rajdhani,Consolas,monospace;font-size:11.5px;font-weight:bold;letter-spacing:2px;color:${accent};text-transform:uppercase;margin-bottom:6px;">${esc(d.etype || '')}</div>
+      <div style="font-family:Rajdhani,Consolas,monospace;font-weight:bold;font-size:18px;color:#fff;letter-spacing:1px;">${esc(d.nom || '')}</div>
+      <div style="font-size:12px;color:#7fc8e8;letter-spacing:1px;margin-top:6px;">${nf} fait${nf > 1 ? 's' : ''} · ${nr} relation${nr > 1 ? 's' : ''}</div>`;
+  }
 
   private _selectNode(node: CortexNode) {
     this.selectedNode = node;
 
     // Déclencher l'onde holographique
     this.triggerRipple(node.currentPos, node.colorHex, 2.0);
+
+    if (node.data.type === 'entite') { this._showFiche(node); return; }
+    this._basculerPanneau(false);
 
     // Remplir et afficher le panel de détails HTML
     const panel = document.getElementById('holo-cortex-panel');
@@ -1034,6 +1168,137 @@ export class CortexMap {
     }
   }
 
+  // ── Mémoire vivante : fiche d'une entité, « pourquoi j'ai dit ça », barre de filtres ──
+
+  private _basculerPanneau(graphe: boolean) {
+    const montre = (id: string, v: boolean, d = 'block') => { const el = document.getElementById(id); if (el) el.style.display = v ? d : 'none'; };
+    montre('cp-body', !graphe);
+    montre('cp-fiche', graphe);
+    montre('cp-edit-btn', !graphe, 'flex');
+    const del = document.getElementById('cp-delete-btn');
+    if (del) del.textContent = graphe ? 'OUBLIER' : 'SUPPRIMER';
+  }
+
+  private _showFiche(node: CortexNode) {
+    const d = node.data;
+    const panel = document.getElementById('holo-cortex-panel');
+    const fiche = document.getElementById('cp-fiche');
+    if (!panel || !fiche) return;
+    const set = (id: string, v: string) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+    set('cp-meta-id', d.nom || '');
+    set('cp-meta-time', d.timestamp);
+    set('cp-meta-type', (d.etype || '').toUpperCase());
+    this._basculerPanneau(true);
+    const faits = d.faits || [], rels = d.relations || [];
+    const sect = (t: string) => `<div class="cp-section-title">${t}</div>`;
+    const lig = 'font-size:13px;color:#e6fbff;line-height:1.5;';
+    const btn = 'background:none;border:1px solid rgba(0,229,255,.35);color:#00e5ff;font-size:9px;letter-spacing:1px;padding:2px 7px;border-radius:9px;cursor:pointer;margin-left:6px;';
+    fiche.innerHTML = `
+      <div style="display:flex;gap:26px;margin-bottom:10px;">
+        <div><div style="font-size:10px;color:#7fc8e8;letter-spacing:2px;">FAITS</div><div style="font-size:20px;color:#fff;">${faits.length}</div></div>
+        <div><div style="font-size:10px;color:#7fc8e8;letter-spacing:2px;">RELATIONS</div><div style="font-size:20px;color:#fff;">${rels.length}</div></div>
+        <div><div style="font-size:10px;color:#7fc8e8;letter-spacing:2px;">IMPORTANCE</div><div style="font-size:20px;color:#fff;">${(d.importance ?? 0).toFixed(2).replace('.', ',')}</div></div>
+      </div>
+      ${d.alias && d.alias.length ? `<div style="font-size:11px;color:#7fc8e8;letter-spacing:1px;margin-bottom:6px;">ALIAS : ${d.alias.map(a => esc(a)).join(' · ').toUpperCase()}</div>` : ''}
+      ${sect('FAITS')}
+      ${faits.length ? faits.map(f => `
+        <div style="margin-bottom:9px;">
+          <div style="${lig}">${esc(f.texte)}${f.confirme ? '<span style="margin-left:6px;font-size:9px;color:#9dffc9;border:1px solid #3dff9a;border-radius:9px;padding:1px 6px;letter-spacing:1px;">CONFIRMÉ</span>' : ''}</div>
+          <div style="font-size:10px;color:rgba(140,225,255,.6);letter-spacing:1.5px;">SOURCE : ${esc(f.source).toUpperCase()} · ${esc(f.date)}
+            ${f.id != null ? `${f.confirme ? '' : `<button data-act="confirm" data-id="${f.id}" style="${btn}">CONFIRMER</button>`}<button data-act="forget" data-id="${f.id}" style="${btn}border-color:rgba(255,46,77,.45);color:#ff6a6a;">OUBLIER</button>` : ''}
+          </div>
+        </div>`).join('') : '<div style="font-size:12px;color:#7fc8e8;">Aucun fait actif.</div>'}
+      ${sect('RELATIONS')}
+      ${rels.length ? rels.map(r => `<div style="${lig}"><span style="color:#7fc8e8;">${r.sens === 'sortante' ? esc(r.type) : esc(r.autre).toUpperCase() + ' ' + esc(r.type)}</span> ${r.sens === 'sortante' ? '<b style="letter-spacing:1px;">' + esc(r.autre).toUpperCase() + '</b>' : ''}</div>`).join('') : '<div style="font-size:12px;color:#7fc8e8;">Aucune relation.</div>'}
+    `;
+    fiche.onclick = (e) => {
+      const b = (e.target as HTMLElement).closest('button[data-act]') as HTMLElement | null;
+      if (!b) return;
+      const id = Number(b.dataset.id);
+      if (b.dataset.act === 'confirm') this._send('cortex_fact_confirm', { fact_id: id });
+      else if (confirm('Oublier ce fait définitivement ?')) this._send('cortex_fact_forget', { fact_id: id });
+    };
+    panel.style.display = 'flex';
+  }
+
+  /** « Pourquoi tu as dit ça » : les entités utilisées s'allument en orange, le panneau liste les faits. */
+  private _showWhy(w: { question: string; entites: string[]; faits: FicheFait[] }) {
+    if (this.nodes.length === 0) { this.pendingWhy = w; return; }
+    const utilises = new Set(w.entites);
+    this.nodes.forEach(n => {
+      n.highlight = utilises.has(n.data.id);
+      n.targetOpacity = n.highlight ? 1.0 : 0.35;
+      if (n.highlight) { this.triggerRipple(n.currentPos, COLORS.ripple, 3.0); this.triggerRipple(n.currentPos, COLORS.ripple, 5.0); }
+    });
+    const panel = document.getElementById('holo-cortex-panel');
+    const fiche = document.getElementById('cp-fiche');
+    if (!panel || !fiche) return;
+    this._basculerPanneau(true);
+    const set = (id: string, v: string) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+    set('cp-meta-id', 'POURQUOI J\'AI DIT ÇA'); set('cp-meta-time', ''); set('cp-meta-type', 'SOUVENIRS UTILISÉS');
+    fiche.innerHTML = `
+      <div class="cp-section-title">VOTRE QUESTION</div>
+      <div style="font-size:14px;color:#e6fbff;margin-bottom:12px;">« ${esc(w.question)} »</div>
+      <div class="cp-section-title">SOUVENIRS UTILISÉS</div>
+      ${w.faits.map(f => `<div style="margin-bottom:9px;"><div style="font-size:13px;color:#e6fbff;"><span style="color:#ff8a1a;">●</span> ${esc(f.texte)}</div>
+        <div style="font-size:10px;color:rgba(140,225,255,.6);letter-spacing:1.5px;">SOURCE : ${esc(f.source).toUpperCase()}${f.date ? ' · ' + esc(f.date) : ''}</div></div>`).join('')}
+      <div style="font-size:10px;color:rgba(140,225,255,.7);letter-spacing:2px;margin-top:8px;">${w.entites.length} ENTITÉ${w.entites.length > 1 ? 'S' : ''} · ${w.faits.length} FAIT${w.faits.length > 1 ? 'S' : ''} · AUCUN APPEL IA</div>`;
+    fiche.onclick = null;
+    panel.style.display = 'flex';
+  }
+
+  private _createBarre() {
+    this._removeBarre();
+    const types = Array.from(new Set(this.nodes.map(n => n.data.etype || 'sujet')));
+    const bar = document.createElement('div');
+    bar.id = 'holo-cortex-barre';
+    bar.style.cssText = 'position:fixed;top:110px;left:110px;max-width:calc(100% - 620px);z-index:99998;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 14px;'
+      + 'background:rgba(6,26,38,.62);border:1px solid rgba(0,229,255,.55);border-radius:6px;backdrop-filter:blur(10px);font-family:Rajdhani,Orbitron,sans-serif;font-weight:600;letter-spacing:2px;';
+    const puce = (txt: string, couleur: string, actif: () => boolean, clic: () => void) => {
+      const b = document.createElement('button');
+      const maj = () => { b.style.opacity = actif() ? '1' : '0.35'; };
+      b.textContent = txt;
+      b.style.cssText = `background:${couleur}24;border:1px solid ${couleur};color:${couleur};font:600 11px Rajdhani,Orbitron,sans-serif;letter-spacing:1.2px;padding:3px 11px;border-radius:12px;cursor:pointer;`;
+      b.onclick = () => { clic(); maj(); this._appliquerFiltres(); bar.querySelectorAll('button').forEach(x => (x as any)._maj?.()); };
+      (b as any)._maj = maj; maj();
+      bar.appendChild(b);
+    };
+    const input = document.createElement('input');
+    input.placeholder = 'RECHERCHER';
+    input.style.cssText = 'background:transparent;border:none;border-bottom:1px solid rgba(0,229,255,.4);color:#9ff4ff;font:600 13px Rajdhani,Orbitron,sans-serif;letter-spacing:2px;width:130px;outline:none;';
+    input.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') this.searchCortex(input.value); };
+    bar.appendChild(input);
+    types.forEach(t => {
+      const c = '#' + (TYPE_COLORS[t] ?? 0x7fc8e8).toString(16).padStart(6, '0');
+      puce(TYPE_LIBELLES[t] || t.toUpperCase(), c, () => !this.filtreTypes.has(t), () => { this.filtreTypes.has(t) ? this.filtreTypes.delete(t) : this.filtreTypes.add(t); });
+    });
+    const sep = document.createElement('span'); sep.style.cssText = 'width:1px;height:18px;background:rgba(0,229,255,.3);margin:0 4px;'; bar.appendChild(sep);
+    [['30 J', 30], ['90 J', 90], ['1 AN', 365], ['TOUT', 0]].forEach(([l, j]) => {
+      puce(l as string, '#7fc8e8', () => this.periodeJours === j, () => { this.periodeJours = j as number; });
+    });
+    const cnt = document.createElement('span');
+    cnt.style.cssText = 'font-size:11px;color:rgba(140,225,255,.7);margin-left:6px;';
+    cnt.textContent = `${this.nodes.length} ENTITÉS · ${this.customLinks.length} RELATIONS`;
+    bar.appendChild(cnt);
+    (document.getElementById('holo-overlay') || document.body).appendChild(bar);
+    this.barre = bar;
+  }
+
+  private _removeBarre() {
+    if (this.barre && this.barre.parentNode) this.barre.parentNode.removeChild(this.barre);
+    this.barre = null;
+  }
+
+  /** Types masqués et période : les entités hors filtre s'estompent. */
+  private _appliquerFiltres() {
+    if (!this.graphMode) return;
+    const limite = this.periodeJours ? Date.now() / 1000 - this.periodeJours * 86400 : 0;
+    this.nodes.forEach(n => {
+      const visible = !this.filtreTypes.has(n.data.etype || 'sujet') && (!limite || (n.data.dernier ?? 0) >= limite);
+      n.targetOpacity = visible ? 1.0 : 0.08;
+    });
+  }
+
   // ── Recherche sémantique visuelle & Narration vocale ──────────
 
   searchCortex(query: string) {
@@ -1042,10 +1307,10 @@ export class CortexMap {
     const q = stripAccents(query.toLowerCase().trim());
     if (!q) return;
 
-    const matches = this.nodes.filter(n => 
-      stripAccents(n.data.user.toLowerCase()).includes(q) || 
-      stripAccents(n.data.assistant.toLowerCase()).includes(q)
-    );
+    const texteDe = (n: CortexNode) => n.data.type === 'entite'
+      ? [n.data.nom || '', ...(n.data.alias || []), ...(n.data.faits || []).map(f => f.texte)].join(' ')
+      : n.data.user + ' ' + n.data.assistant;
+    const matches = this.nodes.filter(n => stripAccents(texteDe(n).toLowerCase()).includes(q));
 
     if (matches.length > 0) {
       console.log(`[CORTEX] ${matches.length} souvenir(s) correspondant à "${q}"`);
@@ -1120,7 +1385,8 @@ export class CortexMap {
       deleteBtn.onclick = () => {
         if (!this.selectedNode) return;
         
-        const deleteConfirm = confirm("Voulez-vous supprimer définitivement ce souvenir ? Cette action est irréversible.");
+        // Graphe : la confirmation (voix + HUD) est demandée par le backend
+        const deleteConfirm = this.selectedNode.data.type === 'entite' || confirm("Voulez-vous supprimer définitivement ce souvenir ? Cette action est irréversible.");
         if (deleteConfirm) {
           // Envoyer la demande au serveur Python
           this._send('cortex_delete', { entity_id: this.selectedNode.data.id });

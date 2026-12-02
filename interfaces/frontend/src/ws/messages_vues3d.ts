@@ -126,9 +126,22 @@ export function handleVues3DMessage(data: JarvisMessage): boolean {
       data.action === "cortex_new_memory" || 
       data.action === "cortex_link_created" ||
       data.action === "cortex_link_removed" ||
+      data.action === "cortex_refresh" ||
       data.action === "cortex_edit_success") {
     const cortex = (window as any)._cortexMap;
     if (cortex) cortex.handleServerResponse(data);
+    return true;
+  }
+
+  // « Pourquoi tu as dit ça » : le cortex s'ouvre s'il ne l'est pas, les souvenirs utilisés s'allument
+  if (data.action === "cortex_pourquoi") {
+    const cortex = (window as any)._cortexMap;
+    if (cortex && cortex.isActive()) {
+      cortex.handleServerResponse(data);
+    } else {
+      ouvrirVue3D("cortex");
+      setTimeout(() => (window as any)._cortexMap?.pourquoi(data), 300);
+    }
     return true;
   }
 

@@ -379,6 +379,42 @@ def demarrer_ia():
         asyncio.create_task(update_homepods_metadata_loop())
         asyncio.create_task(boucle_surveillance_av())
 
+        # Mémoire vivante : graphe SQLite, extraction en tâche de fond, rappel par entités (reprise de l'existant une seule fois)
+        try:
+            from module import mv_extraction, mv_reprise, mv_sources, vector_memory
+            from core.web_bridge import diffuser_web_sync
+            from module.mv_base import Base
+            _base_mv = Base(os.path.join(shared.RACINE_PROJET, "data", "memoire_vivante.db"))
+            vector_memory._base_vivante = _base_mv
+            await asyncio.to_thread(mv_reprise.rejouer_existant, _base_mv)
+            mv_extraction.travailleur = mv_extraction.Travailleur(_base_mv, envoyer=diffuser_web_sync)
+            asyncio.create_task(mv_extraction.travailleur.boucle())
+
+            async def _boucle_sources_mv():   # journal et habitudes (une fois par jour), agenda et mails (toutes les 6 h)
+                await asyncio.sleep(60)
+                while True:
+                    try:
+                        mv_sources.annoncer_une_fois(_base_mv, diffuser_web_sync, lambda: bool(getattr(builtins, "CONNECTED_CLIENTS", None)))
+                        await asyncio.to_thread(mv_sources.apprendre_journal_et_habitudes, _base_mv)
+                        await asyncio.to_thread(mv_sources.apprendre_google, _base_mv)
+                    except Exception as e:
+                        print(f"[MÉMOIRE VIVANTE] Sources ignorées : {type(e).__name__}")
+                    await asyncio.sleep(6 * 3600)
+            asyncio.create_task(_boucle_sources_mv())
+
+            async def _boucle_nuit_mv():   # consolidation : une fois par jour, à partir de 3 h (ou au démarrage si elle a manqué)
+                from datetime import datetime as _dt
+
+                from module import mv_vie
+                await asyncio.sleep(120)
+                while True:
+                    if _dt.now().hour >= 3:
+                        await asyncio.to_thread(mv_vie.consolider, _base_mv)
+                    await asyncio.sleep(3600)
+            asyncio.create_task(_boucle_nuit_mv())
+        except Exception as e:
+            print(f"[MÉMOIRE VIVANTE] Démarrage impossible : {e}")
+
         async def _prechauffer_gemini():
             # Ouvre la connexion HTTPS (DNS + TLS + HTTP/2) de la boucle avant la 1re question, qui la payait (~1 s sur l'appel d'intention).
             # models.get ne génère rien : aucun coût, aucun quota de génération.
