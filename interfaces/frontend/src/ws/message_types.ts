@@ -5,6 +5,8 @@ export type JarvisMessage = {
   muted?: boolean;
   volume?: number;
   level?: number;
+  n?: number;                 // souvenir_utilise : nombre de souvenirs retrouvés
+  ouvert?: boolean;           // menu_roue : ouvrir (true) ou fermer (false) le cylindre à catégories
   id?: string;
   duration?: number;
   alarmes?: unknown[];
