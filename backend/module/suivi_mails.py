@@ -202,6 +202,14 @@ def rafraichir(service, maintenant: datetime | None = None) -> int:
     """Relit Gmail et met à jour data/suivi.json. Renvoie le nombre de nouveaux éléments."""
     maintenant = maintenant or datetime.now()
     nouveaux = lire_mails(service, maintenant)
+    try:   # mémoire vivante : les colis et factures encore inconnus
+        from module import mv_sources
+        connus = {i["id"] for i in charger()["items"]}
+        for n in nouveaux:
+            if n["id"] not in connus:
+                mv_sources.alimenter("colis", f"{decrire(n, maintenant.date())} (mail de {n['emetteur']})")
+    except Exception as e:
+        print(f"[SUIVI] Mémoire vivante ignorée ({type(e).__name__})")
     with _VERROU:
         d = charger()
         n = fusionner(d, nouveaux, maintenant)

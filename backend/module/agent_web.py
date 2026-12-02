@@ -745,6 +745,8 @@ async def lancer(tache: str) -> str | None:
     except Exception as e:
         print(f"[AGENT WEB] Panneau non affiché : {e}")
     audit_log.consigner("agent_web_fin", etapes=agent.etape, jetons=agent.jetons, adresse=urlsplit(agent.adresse).hostname or "")
+    from module import mv_sources
+    mv_sources.alimenter("agent_web", f"Tâche web demandée : {tache[:200]}. Résultat : {resultat}")
     return resultat
 
 

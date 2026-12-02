@@ -99,6 +99,13 @@ def ajouter_souvenir(user_text, model_text):
     if any(w in u_lower for w in mots_exclus) or any(w in m_lower for w in mots_exclus):
         return
 
+    try:   # mémoire vivante : l'échange part en file d'extraction (traitée en tâche de fond, jamais ici)
+        from module import mv_extraction
+        if mv_extraction.travailleur is not None:
+            mv_extraction.travailleur.enfiler_echange(user_text, model_text, "conversation")
+    except Exception as e:
+        print(f"[MÉMOIRE VIVANTE] Échange non enfilé ({type(e).__name__})")
+
     coll = _get_collection()
     if coll is None: return
 
@@ -161,6 +168,11 @@ def rechercher_souvenirs(query_text, n_results=4, seuil=0.55):
             return ""
 
         print(f"[VECTOR DB] {len(pertinents)}/{len(docs)} souvenir(s) pertinent(s) injecté(s) (distances: {[round(d,3) for d in distances[:len(pertinents)]]})")
+        try:   # le HUD montre un éclat de souvenir qui rejoint le cylindre
+            from core.web_bridge import diffuser_web_sync
+            diffuser_web_sync({"action": "souvenir_utilise", "n": len(pertinents)})
+        except Exception:
+            pass
         formatted = "\n---\n".join(pertinents)
         return f"\n[SOUVENIRS DU PASSÉ RETROUVÉS]\n{formatted}\n"
 
@@ -180,8 +192,10 @@ def precharger_souvenirs(texte):
         _prechargee = None   # pas de boucle active : la recherche se fera à la demande
 
 
-async def souvenirs_async(texte):
-    """Souvenirs pertinents sans bloquer la boucle asyncio (embedding + HNSW : 0,15 à 0,3 s, voix et WebSocket gelés pendant ce temps)."""
+_base_vivante = None   # mémoire vivante (module/mv_base.Base) posée par main.py ; None = rappel par Chroma seul
+
+
+async def _souvenirs_chroma(texte):
     global _prechargee
     pre, _prechargee = _prechargee, None
     if pre and pre[0] == texte:
@@ -190,6 +204,27 @@ async def souvenirs_async(texte):
         except Exception:
             pass
     return await asyncio.to_thread(rechercher_souvenirs, texte)
+
+
+async def souvenirs_async(texte):
+    """Souvenirs pertinents sans bloquer la boucle asyncio (embedding + HNSW : 0,15 à 0,3 s, voix et WebSocket gelés pendant ce temps).
+    Le rappel de la mémoire vivante (entités citées et ce qui s'y rattache) s'ajoute à la suite ; une erreur de sa part est avalée."""
+    chroma = await _souvenirs_chroma(texte)
+    if _base_vivante is None:
+        return chroma
+    try:
+        from module.mv_rappel import composer
+        bloc, noms = await asyncio.to_thread(composer, _base_vivante, texte)
+    except Exception as e:
+        print(f"[MÉMOIRE VIVANTE] Rappel ignoré ({type(e).__name__})")
+        return chroma
+    if noms and not chroma:   # Chroma n'a rien trouvé (donc n'a rien signalé au HUD) : l'éclat de souvenir part d'ici
+        try:
+            from core.web_bridge import diffuser_web_sync
+            diffuser_web_sync({"action": "souvenir_utilise", "n": len(noms)})
+        except Exception:
+            pass
+    return chroma + bloc
 
 
 def rechercher_souvenir_semantique(query_text, threshold=0.4):

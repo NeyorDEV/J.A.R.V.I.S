@@ -12,6 +12,7 @@ memory.json
 jarvis_memoire.json
 jarvis_conversations.json
 jarvis_synapses.json
+memoire_vivante.db*
 jarvis_listes.json
 jarvis_run.log
 alarmes.json
