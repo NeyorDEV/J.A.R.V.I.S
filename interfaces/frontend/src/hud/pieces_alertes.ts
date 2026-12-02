@@ -1,9 +1,8 @@
 // Pièces éclatées de la confirmation avant action destructrice et des notifications (voir eclate.ts, maquette validée :
 // scratch/outils_test/maquette_confirmation_notifs.html).
 //  - Confirmation (style « fin », css/17_fin.css) : tout l'écran bascule en rouge ; l'action demandée avec ce qui sera supprimé, un
-//    hexagone à maintenir 1 s (le contour se remplit) avec « Annuler » (la réponse vocale oui / non reste interceptée par le backend),
+//    deux mots lumineux OUI / NON (un clic suffit ; la réponse vocale oui / non reste interceptée par le backend),
 //    le délai en 20 segments, les confirmations récentes lues dans le journal d'audit.
-//    Rien n'est jamais confirmé sans le maintien (ou la voix) : un simple clic ne suffit pas.
 //  - Notifications : six zones libres autour du cylindre, une forme et une couleur par priorité, barre de durée, clic = fermer.
 import { wsRef } from "../ws_link";
 import { fermerPieces, ouvrirPieces, type PieceDef, type Forme } from "./eclate";
@@ -19,9 +18,9 @@ export interface LigneConfirmation { t: string; d?: string }
 type Etat = "attente" | "oui" | "non" | "delai";
 interface Confirmation {
   id: string; message: string; lignes: LigneConfirmation[]; duree: number; t0: number;
-  etat: Etat; tenu: number; appui: number; rafT: number; fin: number; historique?: HistoriqueConfirmation | null;
+  etat: Etat; fin: number; historique?: HistoriqueConfirmation | null;
 }
-const RAISON = "confirmation", MAINTIEN_MS = 1000, SEGMENTS = 20, HEX = "M60 6 L108 33 L108 87 L60 114 L12 87 L12 33 Z";
+const RAISON = "confirmation", SEGMENTS = 20;
 let conf: Confirmation | null = null;
 let voile: HTMLElement | null = null;
 
@@ -52,7 +51,7 @@ function quand(ts: string): string {
   return jours <= 0 ? `aujourd'hui à ${hhmm(d)}` : jours === 1 ? "hier" : `il y a ${jours} jours`;
 }
 
-/** Quatre pièces au style « fin » : l'action demandée, le maintien de l'hexagone, le délai, les confirmations récentes (journal d'audit). */
+/** Quatre pièces au style « fin » : l'action demandée, la réponse (OUI / NON), le délai, les confirmations récentes (journal d'audit). */
 function piecesConfirmation(c: Confirmation): PieceDef[] {
   const n = Math.min(4, c.lignes.length), tm = hhmm(new Date());
   const defs: PieceDef[] = [
@@ -64,14 +63,18 @@ function piecesConfirmation(c: Confirmation): PieceDef[] {
         <rect x="0" y="8" width="216" height="4" fill="url(#al-rk)" opacity=".8"/><g stroke="rgba(255,255,255,.5)"><path d="M0 6V14M108 6V14M216 6V14"/></g><path d="M188 2 L193 2 L190.5 8Z" fill="#fff" style="filter:drop-shadow(0 0 3px #fff)"/>
         <g fill="#ffd0d8" font-size="6.5"><text x="0" y="24">Faible</text><text x="108" y="24" text-anchor="middle">Moyen</text><text x="216" y="24" text-anchor="end">Élevé : irréversible</text></g></svg>`;
     } },
-    { id: "hex", cote: "g", rang: 2, w: 236, h: 150, classe: "ec-fin", titre: "MAINTENIR POUR CONFIRMER", rendre: (k) => {
-      k.innerHTML = `<div style="display:flex;gap:10px;align-items:center"><svg class="al-hex" width="100" height="100" viewBox="0 0 120 120" role="button" tabindex="0" aria-label="Maintenir pour confirmer" style="cursor:pointer;touch-action:none;outline:none;flex:none">
-        <path d="${HEX}" class="al-hex-fond" pathLength="100"/><path d="${HEX}" class="al-hex-trait" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
-        <text class="al-hex-txt" x="60" y="68" text-anchor="middle" font-size="22" font-weight="300">0%</text></svg>
-        <div style="flex:1"><div class="fn-txt">Garde le doigt ou la souris <b>appuyé 1 seconde</b> sur l'hexagone.</div><div style="margin-top:10px"><button type="button" class="fn-btn al-annuler">ANNULER</button></div></div></div>
-        <div class="fn-petit" style="margin-top:8px">Tu peux aussi dire « oui » ou « non » à voix haute.</div>`;
-      brancherHexagone(k.querySelector(".al-hex") as SVGElement);
-      k.querySelector(".al-annuler")?.addEventListener("click", () => repondre(false));
+    { id: "rep", cote: "g", rang: 2, w: 236, h: 130, classe: "ec-fin", titre: "VOTRE RÉPONSE", rendre: (k) => {
+      k.innerHTML = `<div class="al-rep"><button type="button" class="al-oui" data-rep="oui">OUI</button><button type="button" class="al-non" data-rep="non">NON</button></div>
+        <div class="fn-petit" style="margin-top:12px">Tu peux aussi dire « oui » ou « non » à voix haute.</div>`;
+      if (!k.dataset.ecoute) {
+        k.dataset.ecoute = "1";
+        k.addEventListener("click", (e) => {
+          const bt = (e.target as HTMLElement).closest("[data-rep]") as HTMLElement | null;
+          if (bt) repondre(bt.dataset.rep === "oui");
+        });
+      }
+    }, tick: (k) => {
+      k.querySelectorAll<HTMLButtonElement>(".al-rep button").forEach((bt) => { bt.disabled = !conf || conf.etat !== "attente"; });
     } },
     { id: "delai", cote: "d", rang: 0, w: 236, h: 164, classe: "ec-fin", titre: "DÉLAI AVANT ANNULATION", rendre: (k) => {
       k.innerHTML = `<div style="display:flex;align-items:baseline;gap:6px"><span class="al-gros al-dl">${Math.round(c.duree)}</span><span class="fn-txt">secondes</span></div>
@@ -103,55 +106,12 @@ function piecesConfirmation(c: Confirmation): PieceDef[] {
   return defs;
 }
 
-function majHexagone(): void {
-  const trait = dans<SVGElement>(".al-hex-trait"), txt = dans<SVGElement>(".al-hex-txt");
-  if (!conf || !trait) return;
-  trait.setAttribute("stroke-dashoffset", String(100 - conf.tenu * 100));
-  if (txt) txt.textContent = conf.etat === "oui" ? "OK" : conf.etat === "attente" ? `${Math.round(conf.tenu * 100)}%` : "—";
-}
-
-function brancherHexagone(hex: SVGElement): void {
-  const debut = (): void => {
-    if (!conf || conf.etat !== "attente" || conf.appui) return;
-    cancelAnimationFrame(conf.rafT);
-    conf.appui = 1;
-    const base = performance.now() - conf.tenu * MAINTIEN_MS;
-    const pas = (): void => {
-      if (!conf || conf.etat !== "attente" || !conf.appui) return;
-      conf.tenu = Math.min(1, (performance.now() - base) / MAINTIEN_MS);
-      majHexagone();
-      if (conf.tenu >= 1) { repondre(true); return; }
-      conf.rafT = requestAnimationFrame(pas);
-    };
-    pas();
-  };
-  const relache = (): void => {
-    if (!conf || !conf.appui) return;
-    conf.appui = 0;
-    cancelAnimationFrame(conf.rafT);
-    const vide = (): void => {           // relâché trop tôt : le contour se vide
-      if (!conf || conf.etat !== "attente" || conf.appui) return;
-      conf.tenu = Math.max(0, conf.tenu - 0.05);
-      majHexagone();
-      if (conf.tenu > 0) conf.rafT = requestAnimationFrame(vide);
-    };
-    vide();
-  };
-  hex.addEventListener("pointerdown", (e) => { e.preventDefault(); debut(); });
-  hex.addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === " " || (e as KeyboardEvent).key === "Enter") { e.preventDefault(); debut(); } });
-  hex.addEventListener("keyup", relache);
-  window.addEventListener("pointerup", relache);
-  window.addEventListener("pointercancel", relache);
-}
-
 /** Résultat affiché (vert si confirmé, sinon l'écran redevient normal) puis les pièces s'enfoncent dans le sol. */
 function terminer(etat: Exclude<Etat, "attente">): void {
   if (!conf || conf.etat !== "attente") return;
-  conf.etat = etat; conf.appui = 0;
-  cancelAnimationFrame(conf.rafT); window.clearTimeout(conf.fin);
-  if (etat !== "oui") conf.tenu = 0;
+  conf.etat = etat;
+  window.clearTimeout(conf.fin);
   ecran(etat === "oui" ? "hud-alerte-ok" : "");
-  majHexagone();
   const cette = conf;
   window.setTimeout(() => {
     fermerPieces(RAISON);
@@ -168,9 +128,9 @@ function repondre(confirme: boolean): void {
 }
 
 export function afficherConfirmation(id: string, message: string, lignes?: LigneConfirmation[], duree?: number, historique?: HistoriqueConfirmation | null): void {
-  if (conf) { cancelAnimationFrame(conf.rafT); window.clearTimeout(conf.fin); }
+  if (conf) window.clearTimeout(conf.fin);
   const sec = duree && duree > 0 ? duree : 20;
-  conf = { id, message, lignes: lignes ?? [], duree: sec, historique, t0: performance.now(), etat: "attente", tenu: 0, appui: 0, rafT: 0, fin: 0 };
+  conf = { id, message, lignes: lignes ?? [], duree: sec, historique, t0: performance.now(), etat: "attente", fin: 0 };
   conf.fin = window.setTimeout(() => terminer("delai"), sec * 1000 + 300);   // le backend a déjà annulé : il ferme aussi la demande
   [...fermetures.values()].forEach((f) => f());       // les notifications en cours cèdent la place
   attente.length = 0;
