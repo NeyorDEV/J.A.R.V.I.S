@@ -49,6 +49,8 @@ _MOTS = [
     ("journal", r"\bjournal\b"),
     ("habitudes", r"\bhabitudes?\b"),
     ("agent_web", r"\bagent web\b|\brecherches? web\b"),
+    ("agent_pc", r"\bagent pc\b"),
+    ("studio", r"\bstudio\b"),
     ("conversation", r"\b(?:conversations?|discussions?|echanges?)\b"),
 ]
 _ARRET = re.compile(r"\b(?:arrete\w*|cesse\w*)\s+d apprendre|\bn apprends plus\b|\bne retiens plus\b|\b(?:desactive|coupe)\s+l apprentissage")

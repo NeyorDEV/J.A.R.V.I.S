@@ -21,6 +21,8 @@ SOURCES = {
     "mails": "Mails (expéditeur, sujet, début seulement)",
     "ecran": "Analyses d'écran que tu demandes",
     "agent_web": "Résultats de l'agent web",
+    "agent_pc": "Résultats de l'agent PC",
+    "studio": "Résultats du studio de création",
 }
 _ALIAS = {"fait": "conversation"}   # la file note « fait » pour un fait dit : même interrupteur que les conversations
 _cache: dict = {}

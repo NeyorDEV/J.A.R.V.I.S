@@ -20,6 +20,8 @@
 @import "./19_vue_de_dieu.css";
 @import "./20_question.css";
 @import "./21_flottant.css";
+@import "./22_agent_pc.css";
+@import "./23_studio.css";
 /* ── SCROLLBARS CYBERPUNK UNIVERSELLES POUR TOUT JARVIS ── */
 *, *::before, *::after {
   scrollbar-width: thin !important;
