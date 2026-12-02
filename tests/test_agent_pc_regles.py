@@ -1,4 +1,6 @@
 """Agent PC, tâche 1 : classement pur des actions (libre / autoriser / interdit), chemins interdits, PowerShell, champs secrets."""
+import sys
+
 import pytest
 
 import core.shared as shared
@@ -18,6 +20,7 @@ def test_ecriture_demande_autorisation_et_nomme_source_et_destination():
         assert R.classer(outil, {"src": "C:\\a", "dst": "C:\\b", "chemin": "C:\\a", "nom": "x", "nouveau_nom": "y"}, {})[0] == "autoriser"
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="chemins Windows : l'agent PC ne tourne que sous Windows")
 def test_chemins_systeme_et_projet_refuses():
     for chemin in ("C:\\Windows\\x", "C:\\Program Files\\x", "C:\\Program Files (x86)\\x", "C:\\ProgramData\\x", "C:\\", shared.RACINE_PROJET + "\\backend\\a.py"):
         assert R.chemin_interdit(chemin), chemin
