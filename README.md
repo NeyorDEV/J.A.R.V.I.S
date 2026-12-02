@@ -62,6 +62,9 @@ Python backend (WebSocket) + TypeScript/Three.js frontend (Vite).
 - Alarms and timers (English durations too: "five minutes", "7 pm"); routines that replay a command every day or every few hours
 - Voice commands for Discord messages (confirmed each time), Steam games, browser tabs (Chrome extension), music recognition ("what song is this")
 - Usage meters: speech-recognition quota and Gemini spending with a daily cap
+- **Living memory**: a local entity graph (people, topics, projects, places) built from your exchanges and the sources you enable, with a privacy filter, "what do you know about X", "forget everything about X" and a 3D cortex view
+- **PC and web agents**: JARVIS can carry out a task on Windows (files, apps, windows) or on the web with tools, UI Automation and vision; every write, send or purchase asks for your yes/no first, never a password
+- **Creation studio**: a developer agent that writes, tests and versions projects and complete websites; the code only runs in a confined Docker container (installation offered if Docker is missing)
 - Shopping / to-do lists
 - Cooking recipes scaled to the number of guests
 - "Skills" system: JARVIS can learn new abilities on demand (validated, sandboxed Python code)
