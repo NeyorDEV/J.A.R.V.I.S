@@ -28,6 +28,13 @@ async def _action(action, selector=None, **kw):
                 break
     return await builtins.send_web_action(action, selector=selector, **kw)
 
+async def _menu_roue(ouvert):
+    """Dit au HUD d'ouvrir (ou fermer) le cylindre à catégories ; il attend que l'orbe soit au repos."""
+    import json, asyncio
+    if getattr(builtins, "CONNECTED_CLIENTS", None):
+        msg = json.dumps({"action": "menu_roue", "ouvert": bool(ouvert)})
+        await asyncio.gather(*[ws.send(msg) for ws in builtins.CONNECTED_CLIENTS], return_exceptions=True)
+
 def nettoyer_accent(texte):
     import unicodedata
     return "".join(c for c in unicodedata.normalize('NFD', texte) if unicodedata.category(c) != 'Mn')
@@ -187,6 +194,17 @@ async def resoudre_dom_hud(cmd):
         if hasattr(builtins, "send_web_action"):
             await _action("remove_class", selector="#weather-hud", class_name="hud-revealed")
             return f"Widget météo masqué{nom_virgule()}."
+
+    # --- 9b. CYLINDRE À CATÉGORIES (menu en roue) ---
+    if _mots(t, ["ouvre le cylindre", "affiche le cylindre", "montre le cylindre", "ouvre moi le cylindre", "affiche moi le cylindre",
+                 "montre moi le cylindre", "ouvre le menu", "affiche le menu", "montre le menu", "ouvre les categories", "affiche les categories"]):
+        if hasattr(builtins, "send_web_action"):
+            await _menu_roue(True)
+            return f"J'ouvre le cylindre{nom_virgule()}."
+    if _mots(t, ["ferme le cylindre", "cache le cylindre", "masque le cylindre", "ferme le menu", "cache le menu", "ferme les categories"]):
+        if hasattr(builtins, "send_web_action"):
+            await _menu_roue(False)
+            return f"Je ferme le cylindre{nom_virgule()}."
 
     # --- 10. WIDGET MUSIQUE ---
     if any(k in t for k in ["montre la musique", "montre moi la musique", "montre-moi la musique",

@@ -182,3 +182,15 @@ body .code-editor-header { padding: 62px 90px 12px; }
 body .code-editor-modal::before { left: 76px; top: 60px; }
 body .code-btn.primary { background: rgba(47, 230, 255, 0.14); }
 body .close-code-editor { margin-top: -30px; }
+
+/* Aperçu de la catégorie du menu du cylindre (texte flottant, police Rajdhani) */
+#menu-apercu { position: fixed; z-index: 56; width: 270px; font-family: Rajdhani, 'Orbitron', sans-serif; color: #e6fbff; pointer-events: none; opacity: 0; transform: translateX(-14px); transition: opacity .35s, transform .35s; }
+#menu-apercu.visible { opacity: 1; transform: none; }
+#menu-apercu .ma-titre { font-weight: 700; font-size: 15px; letter-spacing: 4px; color: #2fe6ff; padding: 0 0 8px 18px; border-bottom: 1px solid rgba(47, 230, 255, 0.4); position: relative; }
+#menu-apercu .ma-titre::before { content: ""; position: absolute; left: 0; top: -2px; width: 10px; height: 10px; border-left: 2px solid #fff; border-top: 2px solid #fff; filter: drop-shadow(0 0 4px #2fe6ff); }
+#menu-apercu .ma-live { margin-top: 12px; display: inline-block; padding: 2px 12px; border-radius: 10px; font-weight: 700; font-size: 12px; letter-spacing: 1.5px; color: #ffe0b0; border: 1px solid #ffb02e; background: rgba(255, 170, 40, 0.18); }
+#menu-apercu .ma-live.ok { color: #b8ffd9; border-color: #3dff9a; background: rgba(40, 255, 150, 0.16); }
+#menu-apercu ul { list-style: none; margin: 12px 0 0; padding: 0; }
+#menu-apercu li { font-weight: 600; font-size: 16px; letter-spacing: 1px; padding: 4px 0; border-bottom: 1px solid rgba(47, 230, 255, 0.18); color: #bfe9ff; }
+#menu-apercu li.on { color: #fff; text-shadow: 0 0 8px #2fe6ff; }
+#menu-apercu .ma-aide { margin-top: 16px; font-weight: 600; font-size: 12px; letter-spacing: 2px; color: rgba(140, 225, 255, 0.65); }

@@ -8,6 +8,7 @@ import { addTimer, removeTimer, startTimer, stopTimer } from "../hud/timer_clock
 import { updateVoiceVaultUI } from "../panels/vault_panel";
 import { showTempPanel, showWeatherPanel } from "../panels/weather_temp_panels";
 import { afficherEcranModule } from "../panels/ecran_module";
+import { commanderMenuRoue } from "../hud/menu_roue";
 import { type JarvisMessage } from "./message_types";
 import { donneesOutils, signalerOutils, type AlarmeHud } from "../hud/donnees_outils";
 
@@ -60,6 +61,14 @@ export function handleHudMessage(data: JarvisMessage, pushDomAction: (domAction:
   }
   if (data.action === "set_volume" && typeof data.volume === "number") {
     orb.setVolume(data.volume);
+    return;
+  }
+  if (data.action === "souvenir_utilise") {
+    orb.souvenir(typeof data.n === "number" ? data.n : 1);
+    return;
+  }
+  if (data.action === "menu_roue") {
+    commanderMenuRoue(data.ouvert !== false);
     return;
   }
   if (data.action === "mic_level" && typeof data.level === "number") {
