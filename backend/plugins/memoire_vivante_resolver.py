@@ -23,6 +23,15 @@ def _base():
     return vm._base_vivante
 
 
+def _annoncer(categorie: str, sous: str) -> None:
+    """Le cylindre se place sur la bonne catégorie (sinon la phrase retombe sur « question libre »)."""
+    try:
+        from core import module_catalogue
+        module_catalogue.annoncer(categorie, sous)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _diffuser(msg: dict) -> None:
     try:
         from core.web_bridge import diffuser_web_sync
@@ -79,14 +88,17 @@ async def resoudre_memoire_vivante(cmd: str):
     if a is None:
         return None
     if a[0] in ("etat", "regler"):
+        _annoncer("MÉMOIRE", "Souvenirs")
         return _sources(a)
     if a[0] == "montrer":
+        _annoncer("JEUX ET 3D", "Cortex")
         _diffuser({"action": "open_cortex"})
         return f"Voici ma mémoire vivante{nom_virgule()}. Cliquez sur une boule pour voir sa fiche."
     base = _base()
     if base is None:
         return None
     if a[0] == "pourquoi":
+        _annoncer("MÉMOIRE", "Souvenirs")
         w = mv_graphe.pourquoi(base)
         if not w or not w["faits"]:
             return "Je n'ai utilisé aucun souvenir de ma mémoire pour ma dernière réponse."
@@ -94,7 +106,8 @@ async def resoudre_memoire_vivante(cmd: str):
         liste = " ; ".join(f["texte"].rstrip(".") for f in w["faits"][:3])
         return f"Je me suis appuyé sur {len(w['faits'])} souvenir{'s' if len(w['faits']) > 1 else ''} : {liste}."
     if a[0] == "corriger":
-        msg = await asyncio.to_thread(mv_graphe.corriger, base, a[1])
+        _annoncer("MÉMOIRE", "Souvenirs")
+        msg =await asyncio.to_thread(mv_graphe.corriger, base, a[1])
         if msg:
             _diffuser({"action": "cortex_refresh"})
             return msg
@@ -103,12 +116,15 @@ async def resoudre_memoire_vivante(cmd: str):
             return None
         mv_extraction.travailleur.enfiler(f"Correction de l'utilisateur : {a[1]}", "conversation")
         return f"Je note votre correction{nom_virgule()} et je la range dans ma mémoire."
-    eid = mv_graphe.chercher(base, a[1])
+    eid = mv_graphe.chercher(base, a[1], avec_locuteur=(a[0] == "savoir"))   # « oublie tout sur moi » n'efface jamais la personne qui parle par raccourci
     if eid is None:
         return None   # inconnu de la mémoire vivante : « que sais-tu sur la météo » reste une question pour le LLM
     nom = base._un("SELECT nom FROM entites WHERE id=?", (eid,))[0]
     if a[0] == "savoir":
-        return mv_graphe.resume_parle(base, nom)
+        _annoncer("MÉMOIRE", "Souvenirs")
+        mv_graphe.noter_rappel(cmd, [eid], base.voisinage(eid, 6)["faits"])   # « pourquoi tu as dit ça » juste après explique cette réponse
+        return mv_graphe.resume_parle(base, nom, moi=bool(mv_graphe._PREMIERE_PERSONNE.search(a[1])))
+    _annoncer("MÉMOIRE", "Oublier")
     return await oublier_confirme(base, eid)
 
 
