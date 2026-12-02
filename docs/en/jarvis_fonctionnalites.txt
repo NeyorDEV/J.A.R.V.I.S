@@ -181,3 +181,33 @@ programmed in the J.A.R.V.I.S. system.
 ================================================================================
 * Local OpenAI-compatible API (disabled by default: JARVIS_API_TOKEN in .env and "api_locale": {"actif": true, "port": 8770} in jarvis_config.json): other PC tools (editor, scripts, Open WebUI) talk to JARVIS like a model.
 * Console: live dashboard (engines, voice, resources, mic status) and exchange feed, everything is logged with timestamps in data/jarvis_run.log; console_detail: true in jarvis_config.json to display everything.
+
+================================================================================
+25. LIVING MEMORY (module/mv_*.py, plugins/memoire_vivante_resolver.py)
+================================================================================
+* Local entity graph (data/memoire_vivante.db, never sent anywhere): people, apps, topics, objects, projects, places, organisations, linked by facts and typed relations. Gemini extracts them from your exchanges and from the sources you leave enabled (meetings, agenda, mail, journal, habits, parcels, screen analyses, agent and studio results), each with its own switch, within 20% of the daily spending cap.
+* Privacy filter before any extraction: IBANs, cards, codes, passwords and vault or bank windows are never kept.
+* Graph upkeep: duplicate merging, gradual fading of unused memories, contradictions (the new fact replaces the old one), consolidation once a day.
+* Recall: memories linked to the people and topics you mention are added to Gemini's context; "me" means the person speaking (voiceprint profile).
+* 3D cortex: it displays this graph (one colour per type, card on click, entity erasure confirmed).
+* Commands: "what do you know about X" / "about me", "forget everything you know about X" (confirmed, permanent erasure), "why did you tell me that", "correct: ...", "show my memory", "stop learning from mail", "resume learning", "what are you learning".
+
+================================================================================
+26. AGENTS: WEB AND PC (module/agent_web.py, module/agent_pc*.py, plugins/agent_pc_resolver.py)
+================================================================================
+* Web agent: Gemini drives the browser with tools, in a loop (page read through its structure, numbered elements) for an online task; asks permission before booking, paying or sending, never types a password.
+* PC agent: the same idea for all of Windows, in three tiers: precise tools (files, folders, apps, windows, clipboard, read-only PowerShell), UI Automation (numbered controls, click, typing, keys) and vision (window capture, last resort). Example: "tidy my downloads".
+* PC agent safeguards: reading is free; anything that writes, moves, closes or commits (save, send, install...) needs voice + HUD permission (YES / NO, 60 s without an answer = refusal); never a password or card field, never a bank, vault or JARVIS window, never a permanent deletion (recycle bin), system folders protected. Budgets: 40 steps, 8 minutes.
+* One agent at a time; "stop the agent" (or the STOP button, or the screen corner for the PC agent) interrupts it; HUD panel made of floating pieces (task, step, actions, blue cursor on the driven window).
+* Setting `agent_pc_ancien` (jarvis_config.json): back to the old autopilot.
+
+================================================================================
+27. CREATION STUDIO (module/studio*.py, plugins/studio_resolver.py)
+================================================================================
+* A developer agent writes, tests, fixes and versions projects (tool, script, app, bot, website) from a request in plain language. Projects live in backend/sandbox/<project>/ with a local git (versions, rollback, comparison); a project from the swarm can be resumed.
+* Runs only inside a confined Docker container: a single mount (the project folder), network off, read-only file system, no privileges, none of JARVIS's keys. Without Docker the studio writes and versions but runs nothing; Docker missing: JARVIS offers to install it (winget, with your consent, saying what is left to do: Docker Desktop terms, possible restart), stopped: it offers to start it.
+* Permission (YES / NO) for: internet, package installation, a preview server, copying into skills, deleting a project, a version rollback that overwrites changes.
+* Enforced quality: structure and naming conventions, tests required before finishing (and passing if Docker is ready), syntax check before each version, a GitHub CI file written at the end, test summary in the report.
+* Websites: a written design plan (DESIGN.md: colours, typography, layout, principles, assumptions), static checks (empty or heavy images, dead links, filler text, legal notice, privacy policy and consent if there is a form, terms of sale if selling, Open Graph, sitemap, favicon, 404), generated (FLUX) and recompressed images, and a trial in a real Chromium at 1280, 768 and 390 px (JavaScript errors, contrast, keyboard focus, mobile menu). Unknown legal details are marked [À RENSEIGNER : field], never invented: legal pages are templates, not legal advice.
+* Commands: "studio: ...", "create me a tool that ...", "modify project X: ...", "list my projects", "show project X", "go back to the previous / yesterday's version", "stop the project", "put this in my skills", "delete project X".
+* HUD panel: site preview (isolated iframe), files and last output, step, actions, STOP. Limit: design taste remains the model's; never run end to end with a real Docker yet.
