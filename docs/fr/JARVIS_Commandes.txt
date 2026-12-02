@@ -365,6 +365,31 @@ Les commandes ci-dessous sont écrites en français. JARVIS comprend aussi l'ang
   - Cherche dans mon cortex [sujet] / Trouve dans le cortex [sujet] -> Lance une recherche sémantique vectorielle dans vos souvenirs et met en surbrillance les nœuds correspondants
   - Lis ce souvenir / Raconte cette mémoire / Lis le souvenir -> Récite vocalement le contenu détaillé et la date du souvenir actuellement sélectionné dans le cortex 3D
 
+[ Mémoire vivante ]
+  - Que sais-tu sur [sujet ou personne] / Que sais-tu sur moi -> Dit ce que le graphe de mémoire retient (5 faits au plus, sans doublon)
+  - Oublie tout ce que tu sais sur [sujet] -> Efface définitivement l'entité, ses faits et ses souvenirs vectoriels, après confirmation OUI / NON
+  - Pourquoi tu m'as dit ça / D'où tu tiens ça -> Cite les souvenirs utilisés pour la dernière réponse
+  - Corrige : [sujet] est [valeur] -> Remplace le fait retenu
+  - Montre ma mémoire / Affiche la mémoire vivante -> Ouvre le cortex 3D sur le graphe
+  - Arrête d'apprendre depuis les mails (agenda, réunions, journal, agent pc, studio…) / Reprends l'apprentissage -> Coupe ou remet une source d'apprentissage
+  - Qu'est-ce que tu apprends -> Liste les sources actives
+
+[ Agents (web et PC) ]
+  - Range mes téléchargements / Classe mes fichiers de [dossier] / Renomme ces fichiers -> Agent PC : agit sur le PC par outils, UI Automation puis vision ; chaque écriture ou déplacement demande l'autorisation OUI / NON
+  - Lance l'autopilote [tâche] / Agent PC : [tâche] -> Lance l'agent PC sur la tâche
+  - Agent web : [démarche] -> Pilote le navigateur pour une démarche en ligne (autorisation avant de réserver, payer ou envoyer)
+  - Arrête l'agent / Stoppe l'agent -> Interrompt l'agent en cours (web, PC ou studio)
+  - Où en est l'agent -> Dit l'étape en cours
+
+[ Studio de création ]
+  - Studio : [demande] / Crée-moi un outil (un script, une appli, un bot) qui [fait X] -> Un agent développeur crée le projet, le teste dans Docker, le corrige et le versionne
+  - Modifie le projet [nom] : [demande] -> Reprend un projet existant
+  - Liste mes projets / Montre le projet [nom] -> Projets, versions, changements non figés
+  - Reviens à la version précédente (d'hier, ou son identifiant) -> Restaure le projet ; autorisation si des changements ne sont pas figés
+  - Arrête le projet -> Coupe l'agent, l'aperçu et les conteneurs du studio
+  - Mets ça dans mes compétences -> Copie le projet dans data/skills/, non approuvé (à relire avant d'approuver)
+  - Supprime le projet [nom] -> Suppression définitive après confirmation (pas de corbeille)
+
 [ Jeu d'Échecs Avancé ]
   - Lance la partie niveau [débutant (600 Elo) / novice (800 Elo) / moyen (1000 Elo) / intermédiaire (1400 Elo) / expert (1800 Elo) / maître (2000 Elo)] -> Configure précisément le Bot IA d'échecs
   - Lance la partie avec les [blancs / noirs] [avec / sans] chrono -> Initialise la partie d'échecs 3D avec couleur et minuteur (10 minutes de temps de jeu)

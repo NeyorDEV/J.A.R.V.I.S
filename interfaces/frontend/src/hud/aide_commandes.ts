@@ -63,6 +63,7 @@ const PAR_CATEGORIE: Record<string, string[]> = {
     "Renomme ancien en nouveau", "Déplace photo vers Images",
     "Ouvre la calculatrice", "Ouvre Notepad", "Ouvre Paint", "Ouvre le gestionnaire de tâches", "Ferme Chrome", "Mode boulot",
     "Lance l'autopilote OS : ouvre le bloc-notes",
+    "Agent PC : range mes téléchargements", "Arrête l'agent", "Où en est l'agent ?",
   ],
   "LOGICIELS": [
     "Mets à jour mes logiciels", "Lance les mises à jour", "Lance winget", "Ouvre le désinstallateur", "Désinstalle un logiciel",
@@ -85,6 +86,8 @@ const PAR_CATEGORIE: Record<string, string[]> = {
     "Crée la compétence météo pour dire la météo", "Liste mes compétences", "Supprime la compétence météo", "Exécute la compétence météo",
     "Mes skills", "Autorise le skill espace disque", "Lance le skill espace disque",
     "Crée un site web de portfolio", "Crée une application de notes", "Lance l'essaim", "Crée un plugin pour Notion",
+    "Crée-moi un outil qui compte les mots", "Studio : un script qui renomme mes photos", "Modifie le projet compteur : ajoute une option", "Liste mes projets",
+    "Reviens à la version précédente", "Mets ça dans mes compétences", "Arrête le projet",
   ],
   "DISCORD": [
     "Envoie salut à tous dans le salon annonces", "Écris à Léo sur Discord que je suis en retard", "Appelle Léo sur WhatsApp",
@@ -92,6 +95,8 @@ const PAR_CATEGORIE: Record<string, string[]> = {
   "MÉMOIRE": [
     "Souviens-toi que j'aime le café", "Oublie mon adresse", "Qu'est-ce que tu sais sur moi ?", "Liste ma mémoire", "Cherche dans mes souvenirs l'anniversaire",
     "Cherche dans mon cortex les vacances", "Lis ce souvenir", "Note ça : acheter des piles", "Lis mes notes", "Efface mes notes",
+    "Que sais-tu sur Léo ?", "Oublie tout ce que tu sais sur Léo", "Pourquoi tu m'as dit ça ?", "Corrige : Léo habite à Lyon", "Montre ma mémoire",
+    "Arrête d'apprendre depuis les mails", "Reprends l'apprentissage",
   ],
   "CUISINE": [
     "Recette de la ratatouille", "Recette de crêpes pour 6 personnes", "Ajoute du lait à ma liste de courses", "Affiche ma liste de courses",
