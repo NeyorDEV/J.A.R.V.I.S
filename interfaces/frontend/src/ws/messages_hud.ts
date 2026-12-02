@@ -9,6 +9,8 @@ import { updateVoiceVaultUI } from "../panels/vault_panel";
 import { showTempPanel, showWeatherPanel } from "../panels/weather_temp_panels";
 import { afficherEcranModule } from "../panels/ecran_module";
 import { commanderMenuRoue } from "../hud/menu_roue";
+import { majAgentPC, type EtatAgentPC } from "../panels/agent_pc";
+import { majStudio, type EtatStudio } from "../panels/studio";
 import { type JarvisMessage } from "./message_types";
 import { donneesOutils, signalerOutils, type AlarmeHud } from "../hud/donnees_outils";
 
@@ -61,6 +63,14 @@ export function handleHudMessage(data: JarvisMessage, pushDomAction: (domAction:
   }
   if (data.action === "set_volume" && typeof data.volume === "number") {
     orb.setVolume(data.volume);
+    return;
+  }
+  if (data.action === "agent_pc_etat") {
+    majAgentPC(data as unknown as EtatAgentPC);
+    return;
+  }
+  if (data.action === "studio_etat") {
+    majStudio(data as unknown as EtatStudio);
     return;
   }
   if (data.action === "souvenir_utilise") {
