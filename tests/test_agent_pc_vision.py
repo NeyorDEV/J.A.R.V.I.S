@@ -3,6 +3,10 @@ import asyncio
 
 import pytest
 
+# CI minimale (pytest, requests, defusedxml seulement) : sans les dépendances de l'appli, ces tests s'ignorent
+pytest.importorskip("google.genai")
+pytest.importorskip("chess")
+
 from agent_pc_faux import FauxModele, FauxSysteme, FauxVision
 from module.agent_pc import AgentPC
 from module.agent_pc_outils import OutilsPC
