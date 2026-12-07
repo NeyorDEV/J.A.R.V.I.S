@@ -102,7 +102,6 @@ def relire_clients_ia():
     load_dotenv(override=True)
     
     shared.GEMINI_API_KEY    = os.getenv("GEMINI_API_KEY", "")
-    shared.YOUTUBE_API_KEY   = os.getenv("YOUTUBE_API_KEY", "")
     shared.XAI_API_KEY       = os.getenv("XAI_API_KEY", "")
     shared.SERPAPI_API_KEY   = os.getenv("SERPAPI_API_KEY", "")
     shared.GROQ_API_KEY      = os.getenv("GROQ_API_KEY", "")
@@ -184,7 +183,6 @@ builtins.cle_utilisable = cle_utilisable
 def initialiser_cles_et_clients():
     """Lit les clés API (.env), crée les clients des moteurs IA et les expose via builtins (démarrage)."""
     shared.GEMINI_API_KEY       = os.getenv("GEMINI_API_KEY")
-    shared.YOUTUBE_API_KEY      = os.getenv("YOUTUBE_API_KEY")
     shared.XAI_API_KEY          = os.getenv("XAI_API_KEY")
     shared.SERPAPI_API_KEY      = os.getenv("SERPAPI_API_KEY")
     shared.GROQ_API_KEY         = os.getenv("GROQ_API_KEY")

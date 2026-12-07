@@ -5,7 +5,6 @@ import builtins
 import json
 import os
 
-import chess
 
 import controller.homepod_controller as homepod_controller
 import core.shared as shared
@@ -17,7 +16,7 @@ from core.mcp_client import executer_action_mcp
 from core.speech import parler
 from core.web_bridge import diffuser_echecs, envoyer_image_web, _safe_ws_send
 from module.chess_manager import ChessGame
-from module.echecs_local import _annonce_fin
+from module.echecs_local import jouer_un_tour
 from module.domotique_sim import domotic_route_audio
 from module.file_manager import (
     rechercher_fichier, creer_dossier_enfant, transferer_fichier, lire_fichier, enumerer_dossier,
@@ -95,61 +94,17 @@ async def _actions_systeme(action, data, block, texte_utilisateur, reponse_propr
         else:
             move_str = data.get("move", "")
             try:
-                # Jouer coup du joueur
-                move, state = shared.CHESS_GAME.play_player_move(move_str)
-                await diffuser_echecs({
-                    "action": "chess_game_state",
-                    "state": state,
-                    "last_move": {
-                        "from": chess.square_name(move.from_square),
-                        "to": chess.square_name(move.to_square),
-                        "color": "white" if shared.CHESS_GAME.player_color == chess.WHITE else "black"
-                    }
-                })
-                if state["is_game_over"]:
-                    couleur = shared.CHESS_GAME.player_color
-                    shared.CHESS_GAME = None
-                    parler(_annonce_fin(state["result"], couleur))
-                else:
-                    # Faire réfléchir JARVIS et jouer
-                    await diffuser_echecs({
-                        "action": "chess_thinking",
-                        "thinking": True
-                    })
-                    thinking_time = shared.CHESS_GAME.calculate_thinking_time()
-                    print(f"[CHESS] JARVIS réfléchit pendant {thinking_time:.2f} secondes (Elo: {shared.CHESS_GAME.difficulty})...")
-                    await asyncio.sleep(thinking_time)
-                    j_move, remark, j_state = shared.CHESS_GAME.play_jarvis_move()
-                    await diffuser_echecs({
-                        "action": "chess_game_state",
-                        "state": j_state,
-                        "last_move": {
-                            "from": chess.square_name(j_move.from_square),
-                            "to": chess.square_name(j_move.to_square),
-                            "color": "black" if shared.CHESS_GAME.player_color == chess.WHITE else "white"
-                        }
-                    })
-                    if j_state["is_game_over"]:
-                        couleur = shared.CHESS_GAME.player_color
-                        shared.CHESS_GAME = None
-                        parler(_annonce_fin(j_state["result"], couleur, remark))
-                    else:
-                        parler(remark)
+                parler(await jouer_un_tour(move_str))
             except ValueError as e:
                 parler(str(e))
-    elif action == "auto_memoriser":
+    elif action in ("auto_memoriser", "memoriser"):
         cle    = data.get("cle",    "info")
         valeur = data.get("valeur", "")
         noter_en_memoire(cle, valeur)
         if hasattr(builtins, "_notify_factual_memory_added"):
             builtins._notify_factual_memory_added(cle, valeur)
-    elif action == "memoriser":
-        cle    = data.get("cle",    "info")
-        valeur = data.get("valeur", "")
-        noter_en_memoire(cle, valeur)
-        if hasattr(builtins, "_notify_factual_memory_added"):
-            builtins._notify_factual_memory_added(cle, valeur)
-        parler(f"Bien note{nom_espace()}, je me souviendrai que {valeur}.")
+        if action == "memoriser":
+            parler(f"Bien note{nom_espace()}, je me souviendrai que {valeur}.")
     elif action == "oublier":
         cle     = data.get("cle", "")
         # Supprimer de la mémoire clé-valeur

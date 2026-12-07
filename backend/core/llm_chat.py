@@ -16,7 +16,7 @@ import core.llm_registry as llm_registry
 import core.shared as shared
 from core.api_quota import formater_erreur_courte, _quota_mgr, _ErreurQuotaApi
 from core.etat_parole import get_stop_parler
-from core.llm_providers import interroger_grok, interroger_groq, interroger_ollama
+from core.llm_providers import interroger_grok, interroger_groq, interroger_ollama, parler_phrases_completes
 from core.prompt_builder import composer_prompt_systeme
 from core.speech import parler
 from core.web_bridge import est_connecte_internet, _safe_ws_send, envoyer_etat_hud
@@ -175,22 +175,7 @@ async def interroger_ia(texte, update_hist=True, skip_local=False):
                         sentence_buffer += chunk_text
                         
                         if not skip_local and '{' not in full_text:
-                            # 1. Découpage sur ponctuation forte (suivie d'un espace ou saut de ligne) ou double saut de ligne
-                            if any(re.search(p, sentence_buffer) for p in [r'\. ', r'\.\n', r'\! ', r'\!\n', r'\? ', r'\?\n', r'\; ', r'\;\n', r'\: ', r'\:\n', r'\n\n']):
-                                shared._derniere_reponse_streamed = True
-                                parts = re.split(r'(\.(?: |\n)|\!(?: |\n)|\?(?: |\n)|\;(?: |\n)|\:(?: |\n)|\n\n)', sentence_buffer)
-                                for i in range(0, len(parts)-1, 2):
-                                    phrase = parts[i] + parts[i+1]
-                                    if phrase.strip():
-                                        parler(phrase.strip())
-                                        shared.phrases_streamed.append(phrase.strip())
-                                sentence_buffer = parts[-1]
-                            # 2. Sécurité de longueur : si la phrase est longue sans ponctuation forte, on coupe à 60 caractères pour lancer la synthèse
-                            elif len(sentence_buffer) > 60 and sentence_buffer.endswith(' '):
-                                shared._derniere_reponse_streamed = True
-                                parler(sentence_buffer.strip())
-                                shared.phrases_streamed.append(sentence_buffer.strip())
-                                sentence_buffer = ""
+                            sentence_buffer = parler_phrases_completes(sentence_buffer)
 
                     if not full_text.strip() and not get_stop_parler():
                         # Réponse vide (filtre de sécurité…) : jamais dans l'historique (Gemini rejette ensuite les parts vides : tous les appels suivants échouaient en 400) ni renvoyée comme un succès muet

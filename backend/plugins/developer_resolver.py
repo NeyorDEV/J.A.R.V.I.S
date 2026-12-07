@@ -156,46 +156,45 @@ def _restaurer(lot):
 
 
 def _appliquer_un_edit(edit, touches, lot):
-    if True:
-        file_path = edit.get("file_path", "")
-        target = edit.get("target_code", "")
-        replacement = edit.get("replacement_code", "")
+    file_path = edit.get("file_path", "")
+    target = edit.get("target_code", "")
+    replacement = edit.get("replacement_code", "")
 
-        path = _chemin_projet(file_path)
-        if path is None:
-            raise ValueError(f"Chemin refusé (hors projet) : {file_path!r}")
-        touches.append(file_path)
-        if path not in lot:
-            lot[path] = open(path, "rb").read() if os.path.exists(path) else None
+    path = _chemin_projet(file_path)
+    if path is None:
+        raise ValueError(f"Chemin refusé (hors projet) : {file_path!r}")
+    touches.append(file_path)
+    if path not in lot:
+        lot[path] = open(path, "rb").read() if os.path.exists(path) else None
 
-        # 1. Création de fichier
-        if target == "":
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(replacement)
-            print(f"[MUTATOR] Nouveau fichier créé : {path}")
-        # 2. Modification de fichier existant
-        else:
-            if not os.path.exists(path):
-                raise FileNotFoundError(f"Fichier introuvable pour modification : {file_path}")
+    # 1. Création de fichier
+    if target == "":
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(replacement)
+        print(f"[MUTATOR] Nouveau fichier créé : {path}")
+    # 2. Modification de fichier existant
+    else:
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"Fichier introuvable pour modification : {file_path}")
                 
-            with open(path, "r", encoding="utf-8") as f:
-                content = f.read()
+        with open(path, "r", encoding="utf-8") as f:
+            content = f.read()
                 
-            if target not in content:
-                # Essayer en retirant les espaces superflus en fin de ligne si le matching échoue
-                target_clean = "\n".join(l.rstrip() for l in target.splitlines())
-                content_clean = "\n".join(l.rstrip() for l in content.splitlines())
-                if target_clean in content_clean:
-                    content = content_clean
-                    target = target_clean
-                else:
-                    raise ValueError(f"Le code cible n'a pas été trouvé dans {file_path}. Modification avortée.")
+        if target not in content:
+            # Essayer en retirant les espaces superflus en fin de ligne si le matching échoue
+            target_clean = "\n".join(l.rstrip() for l in target.splitlines())
+            content_clean = "\n".join(l.rstrip() for l in content.splitlines())
+            if target_clean in content_clean:
+                content = content_clean
+                target = target_clean
+            else:
+                raise ValueError(f"Le code cible n'a pas été trouvé dans {file_path}. Modification avortée.")
             
-            new_content = content.replace(target, replacement, 1)
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(new_content)
-            print(f"[MUTATOR] Fichier modifié : {path}")
+        new_content = content.replace(target, replacement, 1)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(new_content)
+        print(f"[MUTATOR] Fichier modifié : {path}")
 
 
 def _annuler_modifications(fichiers):
@@ -266,6 +265,10 @@ def recharger_plugins_python():
             except Exception as e:
                 print(f"[MUTATOR] Échec du rechargement de {name} : {e}")
 
+# « crée-moi un script / un outil / une appli … » : un programme pour l'utilisateur, c'est le studio (plugins/studio_resolver.py), pas une modification du code de JARVIS
+_POUR_STUDIO = re.compile(r"^(?:cree|fais|developpe|code|programme|ecris)(?:\s*-?\s*moi)?\s+(?:un|une)\s+(?:outil|programme|script|appli|application|bot|logiciel|utilitaire)\b")
+
+
 async def resoudre_developpement(cmd):
     """Résout les commandes d'auto-évolution et de restauration Git."""
     t = nettoyer_accent(cmd.lower().strip())
@@ -333,8 +336,9 @@ async def resoudre_developpement(cmd):
     _prefixe_dev = (t.startswith("modifie ") or t.startswith("ajoute ")
                     or t.startswith("cree ") or t.startswith("developpe ")
                     or t.startswith("ajoute-moi ") or t.startswith("cree-moi "))
+    pour_studio = bool(_POUR_STUDIO.match(t)) and "jarvis" not in t and "ton code" not in t
     is_mutation_req = (any(kw in t for kw in mots_cles_mutation)
-                       or (_prefixe_dev and any(x in t for x in _termes_techniques)))
+                       or (_prefixe_dev and not pour_studio and any(x in t for x in _termes_techniques)))
     
     if is_mutation_req:
         # Modifier le code de JARVIS : réservé au créateur reconnu à la voix (ou au clavier

@@ -28,6 +28,16 @@ const centres = new Map<string, () => ContenuCylindre>();   // contenu à affich
 const masquants = new Set<string>();   // jeux ouverts qui occupent la zone de la fiche du module : celle-ci s'efface tant qu'il y en a
 const majFiche = (): void => orb.masquerFiche(masquants.size > 0);
 const jetons = new Map<string, number>();
+/** Confirmation, question et notifications passent devant tout le reste : les autres jeux se cachent tant qu'un de ceux-là est ouvert (jamais deux jeux l'un sur l'autre). */
+const estCedant = (raison: string): boolean => raison === "confirmation" || raison === "question" || raison.startsWith("notif-");
+function majCede(): void {
+  const noms = [...ouverts.keys()];
+  const c = laCouche();
+  c.classList.toggle("ec-cede", noms.some(estCedant));
+  c.classList.toggle("ec-cede-fort", noms.some((r) => r === "confirmation" || r === "question"));   // une question prime aussi sur les notifications
+}
+/** Un jeu de contenu (panneau, écran de résultats, widget) autre que `sauf` est-il ouvert ? Les panneaux d'agent s'en servent pour ne pas s'ouvrir par-dessus. */
+export const contenuOuvert = (sauf: string, ignorer: string[] = []): boolean => [...ouverts.keys()].some((r) => r !== sauf && !ignorer.includes(r) && !estCedant(r));
 let compteur = 0, couche: HTMLElement | null = null, raf = 0;
 const MARGE = 12, ECART_CYLINDRE = 44, ESPACE_MIN = 16, ESPACE_MAX = 64, GLYPHES = "01#/<>%$";
 const RANGS = [0.0, 0.43, 0.8];   // part de la hauteur du cylindre (du haut vers le sol) où commence chaque rang
@@ -203,6 +213,7 @@ window.addEventListener("resize", replacerTout);
 /** `direct` : sans attendre la recherche de la roue (alertes, notifications : elles ne doivent pas être retardées). */
 export function ouvrirPieces(raison: string, defs: PieceDef[], module?: Module, direct = false, centre?: () => ContenuCylindre): void {
   retirer(raison);
+  if (!estCedant(raison)) window.dispatchEvent(new CustomEvent("jarvis-pieces", { detail: raison }));   // les autres jeux de contenu se retirent (cylindre_ouvert.ts, panneaux d'agent, écran de résultats)
   const jeton = ++compteur;
   jetons.set(raison, jeton);
   const els = defs.map((d) => creer(d, raison));
@@ -210,6 +221,7 @@ export function ouvrirPieces(raison: string, defs: PieceDef[], module?: Module, 
   placerJeu(els, defs);
   const o: Ouvert = { els, defs, sortis: false };
   ouverts.set(raison, o);
+  majCede();
   if (!raf) raf = requestAnimationFrame(boucle);
   const sortir = (): void => {
     if (jetons.get(raison) !== jeton) return;
@@ -249,6 +261,7 @@ function retirer(raison: string): void {
   o.defs.forEach((d) => annuler(`${raison}#${d.id}`));
   o.els.forEach((el) => el.remove());
   ouverts.delete(raison);
+  majCede();
 }
 
 /** Referme le jeu : les pièces s'enfoncent dans le sol (en ordre inverse), puis disparaissent. */
@@ -267,7 +280,7 @@ export function fermerPieces(raison: string): void {
       if (jetons.get(raison) !== jeton) return;
       if (!visible || !el.isConnected) { el.remove(); return; }
       annuler(`${raison}#${o.defs[i].id}`);
-      jouerSol(`${raison}#${o.defs[i].id}`, el, -1, () => { el.remove(); if (jetons.get(raison) === jeton && o.els.every((e) => !e.isConnected)) ouverts.delete(raison); });
+      jouerSol(`${raison}#${o.defs[i].id}`, el, -1, () => { el.remove(); if (jetons.get(raison) === jeton && o.els.every((e) => !e.isConnected)) { ouverts.delete(raison); majCede(); } });
     }, (n - 1 - i) * 90);
   });
   window.setTimeout(() => { if (jetons.get(raison) === jeton) { retirer(raison); orb.setOuvert(raison, false); masquants.delete(raison); majFiche(); } }, 90 * n + 900);

@@ -206,8 +206,6 @@ def boucle_ecoute():
 
             # 3. BARGE-IN AUTOMATIQUE DÉSACTIVÉ (À la demande de l'utilisateur)
             # JARVIS ne s'arrête plus au bruit ambiant, seulement sur commande vocale "Stop/Silence"
-            else:
-                boucle_ecoute._noise_count = 0
 
             # 4. LOGIQUE VAD (Capture de la phrase)
             is_speech = False

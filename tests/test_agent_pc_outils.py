@@ -82,7 +82,7 @@ def test_powershell_libre_et_interdit():
     r = run(o.executer("executer_commande", {"cmd": "Clear-RecycleBin"}))
     assert r.startswith("Refusé") and s.commandes == ["Get-Date"]
     run(o.executer("executer_commande", {"cmd": "Start-Process notepad"}))
-    assert len(q) == 1 and s.commandes[-1] == "Start-Process notepad"
+    assert q == [] and s.commandes[-1] == "Start-Process notepad"   # plus de question par commande
 
 
 def test_outil_inconnu_et_erreur_systeme():

@@ -5,6 +5,7 @@
    ============================================================ */
 
 import * as THREE from 'three';
+import { geste2Mains } from "./gestes_deux_mains";
 
 // ── Types & Configuration ─────────────────────────────────────
 
@@ -835,40 +836,7 @@ export class DomoticMap {
       const dist = pos0.distanceTo(pos1);
       
       if (this.lastTwoPos0 && this.lastTwoPos1) {
-        // Translation de toute la scène avec le déplacement du point central
-        const prevCenter = this.lastTwoPos0.clone().add(this.lastTwoPos1).multiplyScalar(0.5);
-        const currentCenter = pos0.clone().add(pos1).multiplyScalar(0.5);
-        const translation = currentCenter.clone().sub(prevCenter);
-        this.group.position.add(translation);
-
-        // Zoom / Mise à l'échelle via la distance entre les mains
-        if (this.lastTwoDist && this.lastTwoDist > 0.001) {
-          const ratio = dist / this.lastTwoDist;
-          this.group.scale.multiplyScalar(ratio);
-          const s = THREE.MathUtils.clamp(this.group.scale.x, 0.3, 3.0);
-          this.group.scale.set(s, s, s);
-        }
-
-        // Rotation horizontale (autour de Y) et verticale (autour de X)
-        const prevVector = this.lastTwoPos1.clone().sub(this.lastTwoPos0);
-        const currVector = pos1.clone().sub(pos0);
-
-        // Rotation autour de Y (panoramique horizontal) basé sur l'angle XZ
-        const prevAngleY = Math.atan2(prevVector.z, prevVector.x);
-        const currAngleY = Math.atan2(currVector.z, currVector.x);
-        let dThetaY = currAngleY - prevAngleY;
-        if (dThetaY > Math.PI) dThetaY -= Math.PI * 2;
-        if (dThetaY < -Math.PI) dThetaY += Math.PI * 2;
-        this.group.rotation.y += dThetaY * 1.5;
-
-        // Rotation autour de X (pitch vertical) basé sur l'angle XY
-        const prevAngleX = Math.atan2(prevVector.y, prevVector.x);
-        const currAngleX = Math.atan2(currVector.y, currVector.x);
-        let dThetaX = currAngleX - prevAngleX;
-        if (dThetaX > Math.PI) dThetaX -= Math.PI * 2;
-        if (dThetaX < -Math.PI) dThetaX += Math.PI * 2;
-        this.group.rotation.x -= dThetaX * 1.2;
-        this.group.rotation.x = THREE.MathUtils.clamp(this.group.rotation.x, -0.2, Math.PI / 2.2);
+        geste2Mains(this.group, this.lastTwoPos0, this.lastTwoPos1, this.lastTwoDist, pos0, pos1, { echelle: [0.3, 3.0], pitch: [-0.2, Math.PI / 2.2] });
       }
 
       this.lastTwoPos0 = pos0.clone();

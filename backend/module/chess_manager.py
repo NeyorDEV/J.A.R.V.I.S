@@ -180,11 +180,6 @@ class ChessGame:
             "Et c'est un échec et mat. Vos circuits neuronaux biologiques semblent avoir besoin d'une mise à jour.",
             "Échec et mat. Ne vous en faites pas, perdre contre une entité supérieure n'a rien de honteux."
         ]
-        self.jarvis_remarks_lose = [
-            "Échec et mat. Félicitations, vous avez réussi à contourner mes calculs. C'était sûrement un coup de chance.",
-            f"Échec et mat ! Bien joué{nom_virgule()}. Je dois admettre que cette manœuvre était astucieuse.",
-            "Vous avez gagné. Mes félicitations. Je vais devoir recalibrer mes algorithmes."
-        ]
         self.jarvis_remarks_capture = [
             "Oups, votre pièce semble avoir disparu du plateau. Quelle maladresse.",
             "Une pièce en moins pour vous. Ne vous inquiétez pas, il vous en reste encore quelques-unes.",

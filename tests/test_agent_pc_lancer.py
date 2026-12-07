@@ -34,6 +34,7 @@ def env(monkeypatch, tmp_path):
     systeme = FauxSysteme(fichiers={DL + "\\a.pdf": "A"}, dossiers=[DL, "C:\\Users\\neyor\\Documents"],
                           fenetres=[{"titre": "Explorateur", "processus": "explorer.exe", "premier_plan": True}])
     monkeypatch.setattr(agent_pc, "_fabrique_systeme", lambda: systeme)
+    monkeypatch.setattr("module.agent_pc_repere.montrer", lambda etat: None)   # jamais de cadre sur le vrai écran
 
     def regler(scenario):
         monkeypatch.setattr(shared, "client", FauxModele(scenario), raising=False)

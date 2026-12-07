@@ -52,6 +52,8 @@ def est_action_oriented(texte):
         "envoie", "envoyer", "réponds", "repondre", "reponds", "agenda", "calendrier", "partage", "partager", "tableur", "ligne",
         "cellule", "mail", "email", "courriel", "doc", "document", "téléverse", "televerse", "téléverser", "televerser", "charge",
         "charger", "dossier", "sheet", "sheets", "docs",
+        "fichier", "fichiers", "téléchargements", "telechargements", "corbeille",   # tâches sur le PC (agent PC)
+        "fais", "fabrique", "développe", "developpe", "script", "programme", "bot",   # création de logiciel (studio)
         "trouve", "trouver", "réserve", "reserve", "réserver", "reserver", "prends", "prendre", "commande", "commander", "achète", "achete", "acheter", "compare", "comparer", "inscris", "inscrire", "remplis", "remplir",   # tâches web (agent web)
         "play", "open", "close", "launch", "start", "stop", "turn", "switch", "set", "remind", "timer", "volume", "pause", "skip", "next", "show", "hide", "search", "send", "delete", "remove", "add", "create", "mute", "shut", "restart", "lights", "calendar", "playlist", "song", "music"
     ]
@@ -187,6 +189,9 @@ async def _essayer_resolvers_statiques(texte):
         if reponse:
             dernier_resolveur = nom
             print(f"[DEBUG] Commande résolue par : {nom}")
+            if nom != "resoudre_ecran":   # une autre action locale : les cadres de « regarde mon écran » n'ont plus lieu d'être (la conversation, elle, les garde)
+                from module import ecran_session
+                ecran_session.commande_locale()
             return reponse
     return None
 

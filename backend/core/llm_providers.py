@@ -156,6 +156,27 @@ def _messages_openai(texte, nb_historique=30):
     return messages
 
 
+def parler_phrases_completes(sentence_buffer: str) -> str:
+    """Parle les phrases complètes du tampon (ponctuation forte, ou plus de 60 caractères) et rend ce qui reste à compléter."""
+    # 1. Découpage sur ponctuation forte (suivie d'un espace ou saut de ligne) ou double saut de ligne
+    if any(re.search(p, sentence_buffer) for p in [r'\. ', r'\.\n', r'\! ', r'\!\n', r'\? ', r'\?\n', r'\; ', r'\;\n', r'\: ', r'\:\n', r'\n\n']):
+        shared._derniere_reponse_streamed = True
+        parts = re.split(r'(\.(?: |\n)|\!(?: |\n)|\?(?: |\n)|\;(?: |\n)|\:(?: |\n)|\n\n)', sentence_buffer)
+        for i in range(0, len(parts)-1, 2):
+            phrase = parts[i] + parts[i+1]
+            if phrase.strip():
+                parler(phrase.strip())
+                shared.phrases_streamed.append(phrase.strip())
+        return parts[-1]
+    # 2. Sécurité de longueur : si la phrase est longue sans ponctuation forte, on coupe à 60 caractères pour lancer la synthèse
+    if len(sentence_buffer) > 60 and sentence_buffer.endswith(' '):
+        shared._derniere_reponse_streamed = True
+        parler(sentence_buffer.strip())
+        shared.phrases_streamed.append(sentence_buffer.strip())
+        return ""
+    return sentence_buffer
+
+
 async def _lire_flux_en_parlant(flux, extraire_texte, nom, skip_local=False, delai=DELAI_FLUX):
     """Lit un flux de réponse et prononce chaque phrase dès qu'elle est complète.
 
@@ -189,22 +210,7 @@ async def _lire_flux_en_parlant(flux, extraire_texte, nom, skip_local=False, del
         sentence_buffer += chunk_text
 
         if not skip_local and '{' not in full_text:
-            # 1. Découpage sur ponctuation forte (suivie d'un espace ou saut de ligne) ou double saut de ligne
-            if any(re.search(p, sentence_buffer) for p in [r'\. ', r'\.\n', r'\! ', r'\!\n', r'\? ', r'\?\n', r'\; ', r'\;\n', r'\: ', r'\:\n', r'\n\n']):
-                shared._derniere_reponse_streamed = True
-                parts = re.split(r'(\.(?: |\n)|\!(?: |\n)|\?(?: |\n)|\;(?: |\n)|\:(?: |\n)|\n\n)', sentence_buffer)
-                for i in range(0, len(parts)-1, 2):
-                    phrase = parts[i] + parts[i+1]
-                    if phrase.strip():
-                        parler(phrase.strip())
-                        shared.phrases_streamed.append(phrase.strip())
-                sentence_buffer = parts[-1]
-            # 2. Sécurité de longueur : si la phrase est longue, on coupe à 60 caractères pour lancer la synthèse
-            elif len(sentence_buffer) > 60 and sentence_buffer.endswith(' '):
-                shared._derniere_reponse_streamed = True
-                parler(sentence_buffer.strip())
-                shared.phrases_streamed.append(sentence_buffer.strip())
-                sentence_buffer = ""
+            sentence_buffer = parler_phrases_completes(sentence_buffer)
 
     # Lire la phrase finale restante
     if not skip_local and '{' not in full_text and sentence_buffer.strip() and not get_stop_parler():

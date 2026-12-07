@@ -41,19 +41,9 @@ export function hideCalendarWidget() {
   if (el) sombrerDansLeSol(el);
 }
 
-export function showWeatherHudWidget() {
-  const el = document.getElementById("weather-hud");
-  if (el) { el.classList.remove("hud-sinking"); el.classList.add("hud-revealed"); }
-}
-
 export function hideWeatherHudWidget() {
   const el = document.getElementById("weather-hud");
   if (el) sombrerDansLeSol(el);
-}
-
-export function showMusicWidget() {
-  const el = document.getElementById("music-hud");
-  if (el) { el.classList.remove("hud-sinking"); el.classList.add("hud-revealed"); }
 }
 
 export function hideMusicWidget() {

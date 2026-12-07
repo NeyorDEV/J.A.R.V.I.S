@@ -49,6 +49,21 @@ async def capturer_ecran_hud(*args, **kwargs):
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
+def _localiser(prompt_vision, img, img_w, img_h):
+    """Demande à Gemini la boîte de l'élément visé sur la capture ; rend ((x, y) en pixels réels, données JSON)."""
+    response = client.models.generate_content(model=CHOSEN_MODEL, contents=[prompt_vision, img])
+    rep_text = response.text.strip()
+    print(f"[VISION] Gemini a renvoyé : {rep_text}")
+    start = rep_text.find('{')
+    end = rep_text.rfind('}')
+    if start != -1 and end != -1:
+        rep_text = rep_text[start:end+1]
+    data = json.loads(rep_text)
+    ymin, xmin, ymax, xmax = data.get("box", [500, 500, 500, 500])
+    # Centre de la bounding box (coordonnées de 0 à 1000), converti en pixels réels via les dimensions de la capture
+    return (int(((xmin + xmax) / 2 / 1000) * img_w), int(((ymin + ymax) / 2 / 1000) * img_h)), data
+
+
 async def vision_cliquer(instruction):
     if not client:
         return f"Désolé{nom_espace()}, le client Gemini Vision n'est pas initialisé ou est inactif pour le moment."
@@ -69,23 +84,7 @@ async def vision_cliquer(instruction):
             "{\"box\": [ymin, xmin, ymax, xmax], \"description\": \"description courte de l'élément\"}\n"
             "Les coordonnées sont normalisées de 0 à 1000 (0=coin haut-gauche, 1000=coin bas-droit)."
         )
-        response = client.models.generate_content(model=CHOSEN_MODEL, contents=[prompt_vision, img])
-        rep_text = response.text.strip()
-        print(f"[VISION] Gemini a renvoyé : {rep_text}")
-        start = rep_text.find('{')
-        end = rep_text.rfind('}')
-        if start != -1 and end != -1:
-            rep_text = rep_text[start:end+1]
-        data = json.loads(rep_text)
-
-        box = data.get("box", [500, 500, 500, 500])
-        ymin, xmin, ymax, xmax = box
-
-        # Centre de la bounding box, converti en pixels réels via les dimensions de la capture
-        center_y = (ymin + ymax) / 2
-        center_x = (xmin + xmax) / 2
-        target_x = int((center_x / 1000) * img_w)
-        target_y = int((center_y / 1000) * img_h)
+        (target_x, target_y), data = _localiser(prompt_vision, img, img_w, img_h)
 
         print(f"[VISION] Cible identifiée : {data.get('description', 'inconnu')} à ({target_x}, {target_y})")
 
@@ -128,21 +127,7 @@ async def vision_saisir(instruction, texte_a_taper):
             "{\"box\": [ymin, xmin, ymax, xmax], \"description\": \"description du champ\"}\n"
             "Exemple : {\"box\": [250, 480, 290, 520], \"description\": \"champ de recherche Google\"}"
         )
-        response = client.models.generate_content(model=CHOSEN_MODEL, contents=[prompt_vision, img])
-        rep_text = response.text.strip()
-        start = rep_text.find('{')
-        end = rep_text.rfind('}')
-        if start != -1 and end != -1:
-            rep_text = rep_text[start:end+1]
-        data = json.loads(rep_text)
-
-        box = data.get("box", [500, 500, 500, 500])
-        ymin, xmin, ymax, xmax = box
-
-        center_y = (ymin + ymax) / 2
-        center_x = (xmin + xmax) / 2
-        target_x = int((center_x / 1000) * img_w)
-        target_y = int((center_y / 1000) * img_h)
+        (target_x, target_y), data = _localiser(prompt_vision, img, img_w, img_h)
 
         pyautogui.moveTo(target_x, target_y, duration=0.5)
         await asyncio.sleep(0.15)
@@ -187,21 +172,7 @@ async def vision_recherche_site(texte_recherche):
             "{\"box\": [ymin, xmin, ymax, xmax], \"description\": \"description de la barre trouvée\"}\n"
             "Exemple : {\"box\": [48, 220, 78, 820], \"description\": \"barre de recherche YouTube\"}"
         )
-        response = client.models.generate_content(model=CHOSEN_MODEL, contents=[prompt_vision, img])
-        rep_text = response.text.strip()
-        start = rep_text.find('{')
-        end = rep_text.rfind('}')
-        if start != -1 and end != -1:
-            rep_text = rep_text[start:end+1]
-        data = json.loads(rep_text)
-
-        box = data.get("box", [500, 500, 500, 500])
-        ymin, xmin, ymax, xmax = box
-
-        center_y = (ymin + ymax) / 2
-        center_x = (xmin + xmax) / 2
-        target_x = int((center_x / 1000) * img_w)
-        target_y = int((center_y / 1000) * img_h)
+        (target_x, target_y), data = _localiser(prompt_vision, img, img_w, img_h)
 
         pyautogui.moveTo(target_x, target_y, duration=0.5)
         await asyncio.sleep(0.15)
