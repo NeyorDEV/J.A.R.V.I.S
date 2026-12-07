@@ -383,7 +383,8 @@ async def _interroger(texte_prompt: str, image, rapide: bool = False, modele: st
         except Exception as e:
             print(f"[ECRAN] Analyse impossible ({type(e).__name__})")
             break
-    return None
+    from module import vision_secours
+    return await vision_secours.analyser(texte_prompt, image)
 
 
 async def _annoter(question: str, image, titre: str, rect, est_jarvis: bool, cible=None) -> str | None:
@@ -396,7 +397,7 @@ async def _annoter(question: str, image, titre: str, rect, est_jarvis: bool, cib
     if not brut:
         return None
     reponse, cadres = ecran_annote.lire_reponse(brut)
-    print(f"[ECRAN] {len(cadres)} cadre(s) proposé(s) par Gemini")
+    print(f"[ECRAN] {len(cadres)} cadre(s) proposé(s)")
     if cadres:
         zone = rect if isinstance(cible, FenetreSuivie) else await asyncio.to_thread(_zone, rect, est_jarvis)
         s = ecran_session.session()
