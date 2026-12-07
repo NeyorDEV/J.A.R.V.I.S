@@ -45,6 +45,16 @@ def _historique():
         return None
 
 
+def _bandeau(message: str | None) -> None:
+    """La question écrite en haut de l'écran, par-dessus tout : un seul écran et pas de son, on la voit quand même. None : l'enlève."""
+    try:
+        from module import ecran_overlay
+        ecran_overlay.get_overlay().bandeau(None if message is None else
+                                            f"JARVIS attend votre accord\n{message[:220]}\nDites « oui » ou « non », ou répondez dans le HUD de JARVIS.")
+    except Exception as e:  # noqa: BLE001
+        print(f"[CONFIRMATION] Affichage à l'écran impossible ({type(e).__name__})")
+
+
 def confirmation_en_attente() -> bool:
     return _pending is not None
 
@@ -73,6 +83,7 @@ async def demander_confirmation(websocket, message: str, timeout: float = 20.0, 
 
     resultat = None  # None tant que non résolue (délai écoulé) ; sert au message de fermeture
     try:
+        _bandeau(message)
         demande = json.dumps({"type": "confirm_request", "id": confirm_id, "message": message,
                               "details": details or [], "timeout": timeout, "historique": None if question else _historique(), "question": bool(question)})
         for ws in destinataires:
@@ -104,6 +115,8 @@ async def demander_confirmation(websocket, message: str, timeout: float = 20.0, 
     finally:
         if _pending is not None and _pending["id"] == confirm_id:
             _pending = None
+        if _pending is None:   # une demande plus récente garde le sien
+            _bandeau(None)
         # Ferme le popup sur tous les HUD (réponse vocale, autre fenêtre ou délai écoulé)
         fermeture = json.dumps({"type": "confirm_closed", "id": confirm_id, "confirmed": resultat})
         for ws in destinataires:

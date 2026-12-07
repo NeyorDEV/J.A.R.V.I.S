@@ -132,12 +132,5 @@ def demarrer_relais() -> bool:
         return True
 
 
-def arreter_relais() -> None:
-    with _verrou:
-        s, _serveur["actif"] = _serveur["actif"], None
-    if s is not None:
-        s.shutdown(); s.server_close()
-
-
 def url_relais(identifiant: str) -> str:
     return f"http://{HOTE}:{PORT}/windy/{identifiant}.jpg"

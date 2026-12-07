@@ -50,7 +50,7 @@ def jours_de(t: str):
     return list(_TOUS)
 
 
-def heure_de(t: str, jours_phrase: str = ""):
+def heure_de(t: str):
     """(heure, minute) dans la phrase normalisée, ou None. « chaque matin » sans heure : None (on demande)."""
     m = _HEURE.search(t)
     if not m:

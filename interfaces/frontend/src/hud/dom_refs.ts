@@ -24,7 +24,6 @@ export const keyboardHudEl = document.getElementById("keyboard-hud") as HTMLDivE
 export const keyboardInputEl = document.getElementById("keyboard-input") as HTMLInputElement;
 export const visualizerHudEl = document.getElementById("visualizer-hud") as HTMLDivElement;
 
-export const settingsButtonEl = document.getElementById("settings-button") as HTMLButtonElement;
 export const settingsModalEl = document.getElementById("settings-modal") as HTMLDivElement;
 export const haToggleBtn = document.getElementById("ha-toggle-btn") as HTMLButtonElement;
 export const haPanel = document.getElementById("ha-panel") as HTMLDivElement;

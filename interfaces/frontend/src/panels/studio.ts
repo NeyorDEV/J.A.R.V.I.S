@@ -4,7 +4,7 @@
 // Docker absent ou arrêté : un bandeau le dit (le studio écrit sans exécuter). Pendant une demande d'autorisation, la confirmation OUI / NON du HUD
 // (pieces_alertes.ts) prend toute la place : ce panneau s'efface puis revient. Maquette validée : scratch/maquette_studio.html.
 import { wsRef } from "../ws_link";
-import { fermerPieces, ouvrirPieces, piecesOuvertes, rafraichirPieces, type PieceDef } from "../hud/eclate";
+import { contenuOuvert, fermerPieces, ouvrirPieces, piecesOuvertes, rafraichirPieces, type PieceDef } from "../hud/eclate";
 import { esc } from "./pm_utils";
 
 export interface EtatStudio {
@@ -16,6 +16,9 @@ export interface EtatStudio {
 const RAISON = "studio";
 let etat: EtatStudio | null = null;
 let fermeture = 0;
+let effacee = false;   // pièces enfoncées pendant une demande d'autorisation
+// Un autre panneau ou écran de résultats s'ouvre : celui-ci lui cède la place et ne revient qu'à la mise à jour suivante, une fois l'autre refermé
+window.addEventListener("jarvis-pieces", (e) => { if ((e as CustomEvent).detail !== RAISON && piecesOuvertes(RAISON)) fermerPieces(RAISON); });
 
 const duree = (s: number): string => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`);
 const echec = (r: string): boolean => /^(Refusé|Erreur|Impossible|Aucun)/.test(r);
@@ -39,7 +42,8 @@ function pieces(): PieceDef[] {
     } },
     { id: "fichiers", cote: "g", rang: 1, w: 300, h: 200, classe: "ec-fin", ecart: 10, titre: "FICHIERS · SORTIE", rendre: (k) => {
       const e = etat; if (!e) return;
-      const liste = e.fichiers.length ? e.fichiers.map((f) => `<div class="st-fic"><i></i>${esc(f)}</div>`).join("") : `<div class="st-vide">PROJET VIDE</div>`;
+      const MAX = e.sortie ? 4 : 7;   // la liste ne déborde pas de la pièce
+      const liste = e.fichiers.length ? e.fichiers.slice(0, MAX).map((f) => `<div class="st-fic"><i></i>${esc(f)}</div>`).join("") + (e.fichiers.length > MAX ? `<div class="st-fic">+ ${e.fichiers.length - MAX} AUTRES</div>` : "") : `<div class="st-vide">PROJET VIDE</div>`;
       const sortie = e.sortie ? `<div class="st-cap">DERNIÈRE SORTIE</div><pre class="st-sortie">${esc(e.sortie.slice(-300))}</pre>` : "";
       k.innerHTML = `${liste}${sortie}`;
       if (!k.dataset.ecoute) {
@@ -87,7 +91,11 @@ export function majStudio(e: EtatStudio): void {
     fermeture = window.setTimeout(() => { fermerPieces(RAISON); etat = null; }, 8000);
     return;
   }
-  if (e.attente) { if (piecesOuvertes(RAISON)) fermerPieces(RAISON); return; }   // la confirmation (OUI / NON) occupe l'écran
-  if (!piecesOuvertes(RAISON)) ouvrirPieces(RAISON, pieces(), undefined, true);
+  if (e.attente) {   // la confirmation (OUI / NON) occupe l'écran ; une seule fermeture (chaque appel relancerait l'animation d'enfoncement)
+    if (!effacee && piecesOuvertes(RAISON)) { fermerPieces(RAISON); effacee = true; }
+    return;
+  }
+  if (contenuOuvert(RAISON, ["studio", "agent-pc"])) return;   // un agent qui démarre remplace le compte rendu de l'autre ; le reste (panneau, écran de résultats) garde l'écran
+  if (effacee || !piecesOuvertes(RAISON)) { effacee = false; ouvrirPieces(RAISON, pieces()); }   // pas « direct » : les fiches de la roue s'effacent au lieu de se superposer
   else rafraichirPieces(RAISON);
 }

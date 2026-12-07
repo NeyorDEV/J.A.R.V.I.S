@@ -83,7 +83,6 @@ class AudioStreamManager:
         self.chunk = 1024
         
         # Paramètres d'échantillonnage adaptatif
-        self.active_rate = 16000
         self.downsample_factor = 1
         self.software_gain = 1.0
 
@@ -126,47 +125,36 @@ class AudioStreamManager:
                 print("[AudioStreamManager] PyAudio non disponible.")
                 return
 
-            self._load_gain()
-            self.mic_index = mic_index
-            self.p = pyaudio.PyAudio()
-            
-            # Essayer d'ouvrir à 48000 Hz pour contourner les bugs de rééchantillonnage matériel (BIRD UM1)
+            self._ouvrir_flux(mic_index, "démarré")
+
+    def _ouvrir_flux(self, mic_index, verbe):
+        """Ouvre le micro (48 kHz puis décimation par 3 : contourne les bugs de rééchantillonnage matériel, ex. BIRD UM1 ; repli à 16 kHz)
+        et lance le thread de capture. À appeler avec self._lock."""
+        self._load_gain()
+        self.mic_index = mic_index
+        self.p = pyaudio.PyAudio()
+        erreur = None
+        for rate, facteur in ((48000, 3), (16000, 1)):
             try:
                 self.stream = self.p.open(
                     format=self.format,
                     channels=self.channels,
-                    rate=48000,
+                    rate=rate,
                     input=True,
-                    frames_per_buffer=self.chunk * 3,
+                    frames_per_buffer=self.chunk * facteur,
                     input_device_index=self.mic_index
                 )
-                self.active_rate = 48000
-                self.downsample_factor = 3
+                self.downsample_factor = facteur
                 self.running = True
                 self.thread = threading.Thread(target=self._boucle_capture, daemon=True)
                 self.thread.start()
-                # print(f"[AudioStreamManager] Flux d'acquisition démarré à 48000 Hz (avec décimation par 3) sur Micro Index: {self.mic_index}")
-            except Exception:
-                # Mode repli à 16000 Hz si 48000 Hz échoue
-                try:
-                    self.stream = self.p.open(
-                        format=self.format,
-                        channels=self.channels,
-                        rate=16000,
-                        input=True,
-                        frames_per_buffer=self.chunk,
-                        input_device_index=self.mic_index
-                    )
-                    self.active_rate = 16000
-                    self.downsample_factor = 1
-                    self.running = True
-                    self.thread = threading.Thread(target=self._boucle_capture, daemon=True)
-                    self.thread.start()
-                    # print(f"[AudioStreamManager] Flux d'acquisition démarré à 16000 Hz de repli sur Micro Index: {self.mic_index}")
-                except Exception:
-                    # print(f"[AudioStreamManager] Erreur d'ouverture du flux (48k et 16k) : {e_fallback}")
-                    pass
-                    self.running = False
+            except Exception as e:  # noqa: BLE001
+                erreur = e
+                continue
+            print(f"[AudioStreamManager] Flux d'acquisition {verbe} à {rate} Hz (décimation par {facteur}) sur Micro Index: {self.mic_index}")
+            return
+        print(f"[AudioStreamManager] Erreur d'ouverture du flux (48k et 16k) : {erreur}")
+        self.running = False
 
     def stop(self):
         with self._lock:
@@ -207,46 +195,7 @@ class AudioStreamManager:
             if not pyaudio:
                 return
             
-            self._load_gain()
-            self.mic_index = mic_index
-            self.p = pyaudio.PyAudio()
-            
-            # Essayer d'ouvrir à 48000 Hz
-            try:
-                self.stream = self.p.open(
-                    format=self.format,
-                    channels=self.channels,
-                    rate=48000,
-                    input=True,
-                    frames_per_buffer=self.chunk * 3,
-                    input_device_index=self.mic_index
-                )
-                self.active_rate = 48000
-                self.downsample_factor = 3
-                self.running = True
-                self.thread = threading.Thread(target=self._boucle_capture, daemon=True)
-                self.thread.start()
-                print(f"[AudioStreamManager] Flux d'acquisition redémarré à 48000 Hz (avec décimation par 3) sur Micro Index: {self.mic_index}")
-            except Exception:
-                # Repli à 16000 Hz
-                try:
-                    self.stream = self.p.open(
-                        format=self.format,
-                        channels=self.channels,
-                        rate=16000,
-                        input=True,
-                        frames_per_buffer=self.chunk,
-                        input_device_index=self.mic_index
-                    )
-                    self.active_rate = 16000
-                    self.downsample_factor = 1
-                    self.running = True
-                    self.thread = threading.Thread(target=self._boucle_capture, daemon=True)
-                    self.thread.start()
-                    print(f"[AudioStreamManager] Flux d'acquisition redémarré à 16000 Hz de repli sur Micro Index: {self.mic_index}")
-                except Exception as e_fallback:
-                    print(f"[AudioStreamManager] Erreur de réouverture du flux (48k et 16k) : {e_fallback}")
-                    self.running = False
+            self._ouvrir_flux(mic_index, "redémarré")
 
     def _boucle_capture(self):
         # Filtre et son état propres à ce flux (réinitialisés à chaque (re)démarrage du thread)

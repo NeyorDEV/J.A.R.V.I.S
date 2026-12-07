@@ -24,6 +24,8 @@ _SYSTEM_INSTRUCTION = (
     "phrase vague, interjection, ponctuation isolée, bruit de transcription, ou simplement "
     "le mot de réveil « jarvis » seul sans suite exploitable), "
     "ne fais AUCUN appel de fonction et ne réponds rien. "
+    "Les fonctions tache_pc, tache_studio et tache_web sont faites pour des demandes dites en langage naturel, sans mot-clé : l'utilisateur n'a pas à nommer l'agent. "
+    "Si la demande est un travail à faire sur son PC, un logiciel à écrire ou une démarche sur un site, appelle-les même si la phrase est une question (« combien de fichiers… »). "
     "En cas de doute, NE PAS appeler de fonction : un faux négatif est sans conséquence "
     "(la conversation continue normalement), un faux positif peut déclencher une action "
     "réelle non voulue par l'utilisateur. "
@@ -45,8 +47,9 @@ _FUNCTION_DECLARATIONS = [
     },
     {
         "name": "tache_pc",
-        "description": "Accomplir une TÂCHE sur l'ordinateur de l'utilisateur à sa place : ranger, trier, déplacer, copier ou renommer des fichiers et dossiers, "
-                       "retrouver un fichier, régler un paramètre de Windows, utiliser une application du PC pour une opération précise. "
+        "description": "Accomplir une TÂCHE sur l'ordinateur de l'utilisateur à sa place, ou répondre à une question qui demande de regarder dans son PC : ranger, trier, déplacer, copier ou renommer des fichiers et dossiers, "
+                       "retrouver un fichier, compter ou lister des fichiers (« combien de fichiers dans mes Téléchargements », « qu'est-ce qu'il y a sur mon Bureau »), vider ou nettoyer un dossier, "
+                       "régler un paramètre de Windows, utiliser une application du PC pour une opération précise. "
                        "Pas pour simplement ouvrir une application nommée (lancer_application), ni pour une démarche sur un site web (tache_web).",
         "parameters": {
             "type": "object",
@@ -57,6 +60,7 @@ _FUNCTION_DECLARATIONS = [
     {
         "name": "tache_studio",
         "description": "CRÉER ou MODIFIER un logiciel : un outil, un script, un programme, une appli, un bot, un petit service, ou un projet de code déjà commencé (écrire le code, le tester, le corriger). "
+                       "Exemples : « fais-moi un script qui compte les mots d'un texte », « code-moi un bot Discord », « corrige le bug de mon projet ». "
                        "Pas pour un simple site web vitrine (le mode site web de l'essaim s'en charge), ni pour agir sur le PC (tache_pc).",
         "parameters": {
             "type": "object",

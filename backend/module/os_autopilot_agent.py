@@ -87,6 +87,11 @@ def copier_dans_presse_papier(texte):
         print(f"[OS AGENT] Erreur presse-papier : {e}")
         return False
 
+def titre_de_jarvis(titre: str) -> bool:
+    """Titre du HUD ou de la console (« J.A.R.V.I.S », « J.A.R.V.I.S - … »), pas toute page ou tout dossier qui porte le nom."""
+    return bool(re.match(r"(?:administrat(?:eur|or) ?: )?j\.a\.r\.v\.i\.s(?:$| [-–—] )", titre.strip().lower()))
+
+
 def est_fenetre_jarvis(hwnd):
     """Détermine si la fenêtre appartient au processus JARVIS ou à sa console parente pour éviter de s'auto-cibler."""
     try:
@@ -108,11 +113,8 @@ def est_fenetre_jarvis(hwnd):
             pass
             
         # Vérifier par le titre de la console ou fenêtre JARVIS
-        title = win32gui.GetWindowText(hwnd).lower()
-        if "j.a.r.v.i.s" in title or "jarvis" in title:
-            # Sauf s'il s'agit d'un fichier contenant le nom dans l'éditeur
-            if not any(ext in title for ext in [".txt", ".py", ".md", ".json", ".env"]):
-                return True
+        if titre_de_jarvis(win32gui.GetWindowText(hwnd)):
+            return True
     except Exception:
         pass
     return False

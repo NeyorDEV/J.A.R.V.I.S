@@ -16,9 +16,7 @@ except ImportError:
 dernier_doc_id      = None
 dernier_doc_titre   = None
 dernier_sheet_id    = None
-dernier_sheet_titre = None
 dernier_msg_id      = None
-dernier_msg_sujet   = None
 
 
 # SCOPES pour Google API (privilèges d'écriture et de gestion complets)
@@ -195,7 +193,7 @@ def editer_google_doc(contenu, doc_id=None):
         return f"Erreur modification doc : {e}"
 
 def consulter_emails(max_results=5):
-    global dernier_msg_id, dernier_msg_sujet
+    global dernier_msg_id
     try:
         service  = service_gmail()
         if not service:
@@ -219,7 +217,6 @@ def consulter_emails(max_results=5):
             
             if idx == 0:
                 dernier_msg_id = msg["id"]
-                dernier_msg_sujet = subject_val
                 
             reponse += f"De: {from_val} | Sujet: {subject_val}\n"
             msg_ids.append(msg["id"])
@@ -250,7 +247,7 @@ def evenements_agenda():
         return f"Erreur Calendar : {e}"
 
 def nouvelle_feuille_google(titre="Nouvelle Feuille"):
-    global dernier_sheet_id, dernier_sheet_titre
+    global dernier_sheet_id
     try:
         service  = service_sheets()
         if not service:
@@ -258,7 +255,6 @@ def nouvelle_feuille_google(titre="Nouvelle Feuille"):
         sheet    = service.spreadsheets().create(body={"properties": {"title": titre}}).execute()
         sheet_id = sheet["spreadsheetId"]
         dernier_sheet_id = sheet_id
-        dernier_sheet_titre = titre
         webbrowser.open(f"https://docs.google.com/spreadsheets/d/{sheet_id}/edit")
         return f"Feuille {titre} creee et ouverte."
     except Exception as e:
@@ -412,7 +408,7 @@ def expedier_email(destinataire, sujet, corps):
         return f"Erreur lors de l'envoi de l'e-mail : {e}"
 
 def repondre_au_mail(corps, original_msg_id=None):
-    global dernier_msg_id, dernier_msg_sujet
+    global dernier_msg_id
     import base64
     from email.mime.text import MIMEText
     try:

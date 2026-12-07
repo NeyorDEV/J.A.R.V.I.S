@@ -7,6 +7,7 @@ import asyncio
 import os
 import re
 
+from module.agent_boucle import autorisation
 from module import agent_pc_regles as regles
 from module.agent_pc_systeme import Systeme
 
@@ -73,15 +74,7 @@ class OutilsPC:
         if verdict == regles.INTERDIT:
             return f"Refusé : {phrase}."
         if verdict == regles.AUTORISER:
-            if self.sur_attente:
-                self.sur_attente(True, phrase)
-            try:
-                accepte = bool(await self._confirmer(phrase))
-            except Exception:  # noqa: BLE001
-                accepte = False   # délai, erreur d'affichage : pas de réponse = pas d'autorisation
-            finally:
-                if self.sur_attente:
-                    self.sur_attente(False, "")
+            accepte = await autorisation(self._confirmer, self.sur_attente, phrase)
             self._journal("agent_pc_autorisation", outil=nom, accepte=accepte)
             if not accepte:
                 return "Refusé : l'utilisateur n'a pas autorisé cette action."

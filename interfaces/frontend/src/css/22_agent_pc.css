@@ -8,7 +8,8 @@
 .ap-act { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; border-bottom: 1px solid rgba(47, 230, 255, 0.12); }
 .ap-act i { flex: none; width: 8px; height: 8px; margin-top: 3px; border-radius: 50%; background: #3dff9a; box-shadow: 0 0 6px #3dff9a; }
 .ap-act span { display: block; font: 500 8px Orbitron, Consolas, monospace; letter-spacing: 2px; color: #3dff9a; }
-.ap-act b { display: block; font: 600 11px Consolas, monospace; color: #e8fbff; font-weight: 400; word-break: break-word; }
+.ap-act b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 600 11px Consolas, monospace; color: #e8fbff; font-weight: 400; word-break: break-all; }
+.ap-tache { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .ap-act.cours i { background: none; border: 1.5px solid #2fe6ff; box-shadow: 0 0 6px #2fe6ff; }
 .ap-act.cours span { color: #2fe6ff; }
 .ap-act.ko i { background: none; box-shadow: none; margin-top: 0; width: auto; height: auto; border-radius: 0; color: #ff6a6a; font-style: normal; }

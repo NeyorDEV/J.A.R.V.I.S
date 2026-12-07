@@ -51,39 +51,38 @@ async def resoudre_images_locales(texte):
             break
 
     for query in candidats[:1]:
-        if True:
-            if len(query) > 1:
-                print(f"[IMAGE RESOLVER] Demande de recherche d'images pour : {query}")
+        if len(query) > 1:
+            print(f"[IMAGE RESOLVER] Demande de recherche d'images pour : {query}")
                 
-                async def _pousser_images(q=query):
-                    # (builtins._lire_config n'existe pas : le moteur réglé dans les
-                    #  Paramètres était ignoré, toujours serpapi)
-                    from core.micro import _lire_config
-                    cfg = _lire_config()
-                    engine = cfg.get("image_search_engine", "serpapi")
+            async def _pousser_images(q=query):
+                # (builtins._lire_config n'existe pas : le moteur réglé dans les
+                #  Paramètres était ignoré, toujours serpapi)
+                from core.micro import _lire_config
+                cfg = _lire_config()
+                engine = cfg.get("image_search_engine", "serpapi")
                     
-                    urls = await asyncio.to_thread(images_par_moteur, q, 6, engine)   # requests bloquants (SerpAPI, 6 s + replis) : hors de la boucle
-                    if urls:
-                        msg_json = json.dumps({
-                            "type": "show_images",
-                            "query": q,
-                            "images": urls
-                        })
-                        if hasattr(builtins, "CONNECTED_CLIENTS") and builtins.CONNECTED_CLIENTS:
-                            try:
-                                await asyncio.gather(*[ws.send(msg_json) for ws in builtins.CONNECTED_CLIENTS], return_exceptions=True)
-                            except Exception as e:
-                                print(f"[ERREUR WS] Broadcast images: {e}")
+                urls = await asyncio.to_thread(images_par_moteur, q, 6, engine)   # requests bloquants (SerpAPI, 6 s + replis) : hors de la boucle
+                if urls:
+                    msg_json = json.dumps({
+                        "type": "show_images",
+                        "query": q,
+                        "images": urls
+                    })
+                    if hasattr(builtins, "CONNECTED_CLIENTS") and builtins.CONNECTED_CLIENTS:
+                        try:
+                            await asyncio.gather(*[ws.send(msg_json) for ws in builtins.CONNECTED_CLIENTS], return_exceptions=True)
+                        except Exception as e:
+                            print(f"[ERREUR WS] Broadcast images: {e}")
                 
-                # Lancement asynchrone en tâche de fond pour ne pas bloquer la synthèse vocale
-                if hasattr(builtins, "demarrer_tache_fond"):
-                    builtins.demarrer_tache_fond(_pousser_images())
-                elif hasattr(builtins, "WS_LOOP") and builtins.WS_LOOP:
-                    asyncio.run_coroutine_threadsafe(_pousser_images(), builtins.WS_LOOP)
-                else:
-                    asyncio.create_task(_pousser_images())
+            # Lancement asynchrone en tâche de fond pour ne pas bloquer la synthèse vocale
+            if hasattr(builtins, "demarrer_tache_fond"):
+                builtins.demarrer_tache_fond(_pousser_images())
+            elif hasattr(builtins, "WS_LOOP") and builtins.WS_LOOP:
+                asyncio.run_coroutine_threadsafe(_pousser_images(), builtins.WS_LOOP)
+            else:
+                asyncio.create_task(_pousser_images())
                     
-                return f"Je recherche des images de {query} et je les affiche sur votre interface{nom_virgule()}."
+            return f"Je recherche des images de {query} et je les affiche sur votre interface{nom_virgule()}."
                 
     return None
 

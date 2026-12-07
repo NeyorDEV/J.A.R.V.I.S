@@ -88,8 +88,9 @@ class UIAReel(UIA):
 
     def _lire(self, titre, max_elements):
         import uiautomation as auto
+        import win32gui
         from module.agent_pc_regles import champ_secret
-        racine = auto.GetForegroundControl().GetTopLevelControl() if not titre else auto.WindowControl(searchDepth=1, SubName=titre)
+        racine = auto.ControlFromHandle(win32gui.GetForegroundWindow()) if not titre else auto.WindowControl(searchDepth=1, SubName=titre)
         if not titre and racine is None:
             raise LookupError("aucune fenêtre au premier plan")
         if titre and not racine.Exists(0, 0):
@@ -97,9 +98,24 @@ class UIAReel(UIA):
         from module.os_autopilot_agent import est_fenetre_jarvis
         if est_fenetre_jarvis(racine.NativeWindowHandle):
             raise FenetreJarvis(racine.Name)
+        try:
+            elements = self._relever((c for c, _p in auto.WalkControl(racine, includeTop=False, maxDepth=25)), max_elements)   # champs d'une page web vers 13-15
+        except Exception as e:  # noqa: BLE001
+            if type(e).__name__ != "COMError":
+                raise
+            from module import agent_pc_msaa   # Opera GX refuse UI Automation : ancienne accessibilité
+            elements = self._relever(agent_pc_msaa.controles(racine.NativeWindowHandle), max_elements)
+        if not elements:
+            # shortcut: une fenêtre sans aucun contrôle lisible est tenue pour protégée (administrateur) ; Windows ne permet pas de le distinguer autrement sans élévation
+            raise FenetreProtegee(racine.Name)
+        r = racine.BoundingRectangle
+        return {"titre": racine.Name, "rect": (r.left, r.top, r.width(), r.height()), "elements": elements}
+
+    def _relever(self, controles, max_elements):
+        from module.agent_pc_regles import champ_secret
         self._refs = {}
         elements = {}
-        for c, _profondeur in auto.WalkControl(racine, includeTop=False, maxDepth=12):
+        for c in controles:
             role = _ROLES.get(c.ControlTypeName)
             nom = (c.Name or "").strip()
             if role is None or c.IsOffscreen or (not nom and role != "champ"):
@@ -117,11 +133,7 @@ class UIAReel(UIA):
             elements[ref] = {"nom": nom, "role": role, "rect": (r.left, r.top, r.width(), r.height()), "secret": secret, "valeur": valeur}
             if len(elements) >= max_elements:
                 break
-        if not elements:
-            # shortcut: une fenêtre sans aucun contrôle lisible est tenue pour protégée (administrateur) ; Windows ne permet pas de le distinguer autrement sans élévation
-            raise FenetreProtegee(racine.Name)
-        r = racine.BoundingRectangle
-        return {"titre": racine.Name, "rect": (r.left, r.top, r.width(), r.height()), "elements": elements}
+        return elements
 
     def element(self, ref):
         c = self._refs.get(ref)
