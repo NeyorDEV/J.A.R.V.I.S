@@ -6,18 +6,7 @@ import chromadb
 from module.memory_manager import est_accuse_reception as _est_accuse_reception
 from chromadb.utils import embedding_functions
 
-# Ajout manuel des répertoires DLL pour Windows (CUDA + cuDNN)
-if os.name == 'nt':
-    cuda_bin = r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.9\bin"
-    cudnn_bin = r"C:\Program Files\NVIDIA\CUDNN\v9.23\bin\12.9\x64"
-    if os.path.exists(cuda_bin):
-        try: os.add_dll_directory(cuda_bin)
-        except: pass
-        os.environ["PATH"] = cuda_bin + os.pathsep + os.environ["PATH"]
-    if os.path.exists(cudnn_bin):
-        try: os.add_dll_directory(cudnn_bin)
-        except: pass
-        os.environ["PATH"] = cudnn_bin + os.pathsep + os.environ["PATH"]
+import core.cuda_dll  # noqa: F401  (déclare les DLL CUDA / cuDNN avant onnxruntime / sherpa_onnx / chromadb)
 
 # Chemin vers la DB vectorielle
 CHROMA_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data", "chroma_db")
@@ -64,6 +53,36 @@ def _get_collection():
             return None
     return _collection
 
+# Échanges transitoires : jamais mémorisés ni rejoués depuis un ancien échange (actions, tâches web, contenu qui change)
+_MOTS_EXCLUS = (
+    "alarme", "alarm", "minuteur", "réveil", "reveil",
+    "spotify", "deezer", "chanson", "musique", "volume", "playlist", "pause", "play", "stop",
+    "ordinateur", "application", "éteindre", "redémarrer", "fermer", "ouvrir", "luminosité", "luminosite",
+    "navigateur", "web", "recherche", "google", "site", "browser",
+    "cherche", "trouve", "rendez-vous", "rendez vous", "rdv", "médecin", "medecin", "docteur", "doctolib", "dentiste", "réserve", "reserve", "réservation", "reservation",
+    "billet", "hôtel", "hotel", "restaurant", "commande", "formulaire", "inscri",   # tâches web : jamais mémorisées ni rejouées (les disponibilités changent)
+    "liste", "mémoire locale", "memo",
+    "heure", "date", "météo", "meteo", "température", "temperature",
+    "agenda", "calendrier", "calendar",
+    "mail", "mails", "email", "emails", "courriel", "gmail", "drive", "tache", "tâche", "colis", "facture",   # contenu qui change : jamais rejoué depuis un ancien échange
+    "oublie", "oublier", "supprime", "supprimer", "efface", "effacer", "vide", "vider", "annule", "annuler", "retire", "retirer",
+    "retiens", "retienne", "enregistre", "enregistrer", "mémorise", "memorise", "mémoriser", "memoriser", "note", "noter", "rappelle", "rappeler"
+)
+
+# En plus, pour le cache sémantique : réponses qui se périment (actualité, cours…) et demandes créatives (on en attend une nouvelle à chaque fois)
+_MOTS_EXCLUS_CACHE = _MOTS_EXCLUS + (
+    # Sujets dont la réponse change dans le temps : un ancien échange donnerait
+    # une réponse périmée (score, actualité, cours de bourse…)
+    "score", "résultat", "resultat", "match", "gagné", "gagne", "actualité", "actualite", "actu",
+    "news", "prix", "coûte", "coute", "cours", "bourse", "bitcoin", "aujourd'hui", "demain",
+    "hier", "maintenant", "ce soir", "ce matin", "cette semaine", "en ce moment", "dernier",
+    "dernière", "récent", "recent", "combien", "quel jour", "élection", "election",
+    # Demandes créatives : on en attend une nouvelle à chaque fois (« raconte-moi une
+    # histoire » redonnait mot pour mot l'histoire précédente)
+    "raconte", "histoire", "blague", "poème", "poeme", "invente", "imagine", "idée", "idee",
+    "propose", "suggère", "suggere", "devinette", "anecdote", "chante", "au hasard", "une autre", "encore"
+)
+
 def ajouter_souvenir(user_text, model_text):
     """Ajoute un échange à la base de données vectorielle pour un rappel futur."""
     # Les échanges d'une voix invitée ne sont pas mémorisés
@@ -80,23 +99,8 @@ def ajouter_souvenir(user_text, model_text):
     if _est_accuse_reception(model_text):
         return   # « Très bien... » avant une action : mémorisé, il apprenait à Gemini à répondre sans agir
         
-    # Liste de mots-clés dynamiques transitoires
-    mots_exclus = [
-        "alarme", "alarm", "minuteur", "réveil", "reveil",
-        "spotify", "deezer", "chanson", "musique", "volume", "playlist", "pause", "play", "stop",
-        "ordinateur", "application", "éteindre", "redémarrer", "fermer", "ouvrir", "luminosité", "luminosite",
-        "navigateur", "web", "recherche", "google", "site", "browser",
-        "cherche", "trouve", "rendez-vous", "rendez vous", "rdv", "médecin", "medecin", "docteur", "doctolib", "dentiste", "réserve", "reserve", "réservation", "reservation",
-        "billet", "hôtel", "hotel", "restaurant", "commande", "formulaire", "inscri",   # tâches web : jamais mémorisées ni rejouées (les disponibilités changent)
-        "liste", "mémoire locale", "memo",
-        "heure", "date", "météo", "meteo", "température", "temperature",
-        "agenda", "calendrier", "calendar",
-        "mail", "mails", "email", "emails", "courriel", "gmail", "drive", "tache", "tâche", "colis", "facture",   # contenu qui change : jamais rejoué depuis un ancien échange
-        "oublie", "oublier", "supprime", "supprimer", "efface", "effacer", "vide", "vider", "annule", "annuler", "retire", "retirer",
-        "retiens", "retienne", "enregistre", "enregistrer", "mémorise", "memorise", "mémoriser", "memoriser", "note", "noter", "rappelle", "rappeler"
-    ]
     
-    if any(w in u_lower for w in mots_exclus) or any(w in m_lower for w in mots_exclus):
+    if any(w in u_lower for w in _MOTS_EXCLUS) or any(w in m_lower for w in _MOTS_EXCLUS):
         return
 
     try:   # mémoire vivante : l'échange part en file d'extraction (traitée en tâche de fond, jamais ici)
@@ -232,31 +236,7 @@ def rechercher_souvenir_semantique(query_text, threshold=0.4):
     Retourne la réponse de l'assistant si le score de distance est inférieur ou égal au threshold."""
     # Éviter les requêtes dynamiques ou d'apprentissage qui ne doivent pas utiliser de cache statique
     q_lower = query_text.lower().strip()
-    mots_exclus = [
-        "alarme", "alarm", "minuteur", "réveil", "reveil",
-        "spotify", "deezer", "chanson", "musique", "volume", "playlist", "pause", "play", "stop",
-        "ordinateur", "application", "éteindre", "redémarrer", "fermer", "ouvrir", "luminosité", "luminosite",
-        "navigateur", "web", "recherche", "google", "site", "browser",
-        "cherche", "trouve", "rendez-vous", "rendez vous", "rdv", "médecin", "medecin", "docteur", "doctolib", "dentiste", "réserve", "reserve", "réservation", "reservation",
-        "billet", "hôtel", "hotel", "restaurant", "commande", "formulaire", "inscri",   # tâches web : jamais mémorisées ni rejouées (les disponibilités changent)
-        "liste", "mémoire locale", "memo",
-        "heure", "date", "météo", "meteo", "température", "temperature",
-        "agenda", "calendrier", "calendar",
-        "mail", "mails", "email", "emails", "courriel", "gmail", "drive", "tache", "tâche", "colis", "facture",   # contenu qui change : jamais rejoué depuis un ancien échange
-        "oublie", "oublier", "supprime", "supprimer", "efface", "effacer", "vide", "vider", "annule", "annuler", "retire", "retirer",
-        "retiens", "retienne", "enregistre", "enregistrer", "mémorise", "memorise", "mémoriser", "memoriser", "note", "noter", "rappelle", "rappeler",
-        # Sujets dont la réponse change dans le temps : un ancien échange donnerait
-        # une réponse périmée (score, actualité, cours de bourse…)
-        "score", "résultat", "resultat", "match", "gagné", "gagne", "actualité", "actualite", "actu",
-        "news", "prix", "coûte", "coute", "cours", "bourse", "bitcoin", "aujourd'hui", "demain",
-        "hier", "maintenant", "ce soir", "ce matin", "cette semaine", "en ce moment", "dernier",
-        "dernière", "récent", "recent", "combien", "quel jour", "élection", "election",
-        # Demandes créatives : on en attend une nouvelle à chaque fois (« raconte-moi une
-        # histoire » redonnait mot pour mot l'histoire précédente)
-        "raconte", "histoire", "blague", "poème", "poeme", "invente", "imagine", "idée", "idee",
-        "propose", "suggère", "suggere", "devinette", "anecdote", "chante", "au hasard", "une autre", "encore"
-    ]
-    if any(w in q_lower for w in mots_exclus):
+    if any(w in q_lower for w in _MOTS_EXCLUS_CACHE):
         return None
 
     coll = _get_collection()

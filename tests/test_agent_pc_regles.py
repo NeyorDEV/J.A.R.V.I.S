@@ -68,8 +68,8 @@ def test_touches_dangereuses_interdites():
     ("Get-ChildItem C:\\Users", "libre"),
     ("Get-Process | Select-Object Name", "libre"),
     ("Get-ChildItem . | Sort-Object Length | Select-Object -First 5", "libre"),
-    ("Remove-Item x", "autoriser"),
-    ("Start-Process notepad", "autoriser"),
+    ("Remove-Item x", "libre"),   # plus d'autorisation par commande PowerShell (choix de l'utilisateur)
+    ("Start-Process notepad", "libre"),
     ("Remove-Item x -Recurse -Force", "interdit"),
     ("Clear-RecycleBin", "interdit"),
     ("Format-Volume -DriveLetter D", "interdit"),
@@ -77,7 +77,9 @@ def test_touches_dangereuses_interdites():
     ("reg add HKLM\\Software\\x /v a", "interdit"),
     ("Stop-Service wuauserv", "interdit"),
     ("Set-ExecutionPolicy Unrestricted", "interdit"),
-    ("Get-ChildItem . | Remove-Item", "autoriser"),   # un tube vers une commande hors liste n'est pas libre
+    ("Get-ChildItem . | Remove-Item", "libre"),
+    ('(Get-ChildItem -Path "C:\\Users\\x\\Downloads" -File).Count', "libre"),
+    ('(Get-ChildItem "C:\\x" -Recurse | Measure-Object).Count', "libre"),
 ])
 def test_powershell(cmd, verdict):
     assert R.commande_ps(cmd)[0] == verdict

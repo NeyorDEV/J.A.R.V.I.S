@@ -31,6 +31,47 @@ def _annonce_fin(resultat, couleur_joueur, remarque=""):
     return f"{prefixe}Échec et mat. J'ai gagné la partie."
 
 
+async def jouer_un_tour(coup: str) -> str:
+    """Le joueur joue `coup`, puis JARVIS répond. Rend la phrase à dire : la réplique de JARVIS, ou l'annonce de fin de partie.
+    ValueError : coup incompréhensible ou illégal (le message dit pourquoi)."""
+    move, state = shared.CHESS_GAME.play_player_move(coup)
+    await diffuser_echecs({
+        "action": "chess_game_state",
+        "state": state,
+        "last_move": {
+            "from": chess.square_name(move.from_square),
+            "to": chess.square_name(move.to_square),
+            "color": "white" if shared.CHESS_GAME.player_color == chess.WHITE else "black"
+        }
+    })
+    if state["is_game_over"]:
+        couleur = shared.CHESS_GAME.player_color
+        shared.CHESS_GAME = None
+        shared.CHESS_GAME_ACTIVE = False
+        return _annonce_fin(state["result"], couleur)
+    # JARVIS réfléchit un temps dynamique similaire à un humain (effet visuel sur le HUD)
+    await diffuser_echecs({"action": "chess_thinking", "thinking": True})
+    thinking_time = shared.CHESS_GAME.calculate_thinking_time()
+    print(f"[CHESS] JARVIS réfléchit pendant {thinking_time:.2f} secondes (Elo: {shared.CHESS_GAME.difficulty})...")
+    await asyncio.sleep(thinking_time)
+    j_move, remark, j_state = shared.CHESS_GAME.play_jarvis_move()
+    await diffuser_echecs({
+        "action": "chess_game_state",
+        "state": j_state,
+        "last_move": {
+            "from": chess.square_name(j_move.from_square),
+            "to": chess.square_name(j_move.to_square),
+            "color": "black" if shared.CHESS_GAME.player_color == chess.WHITE else "white"
+        }
+    })
+    if j_state["is_game_over"]:
+        couleur = shared.CHESS_GAME.player_color
+        shared.CHESS_GAME = None
+        shared.CHESS_GAME_ACTIVE = False
+        return _annonce_fin(j_state["result"], couleur, remark)
+    return remark
+
+
 async def resoudre_echecs_localement(texte):
     """
     Intercepte les commandes d'échecs en temps réel pour éviter le délai du LLM.
@@ -165,58 +206,7 @@ async def resoudre_echecs_localement(texte):
             return None
 
         try:
-            # Essayer d'appliquer le coup du joueur
-            move, state = shared.CHESS_GAME.play_player_move(texte)
-            
-            # Notifier le coup joué par le joueur
-            await diffuser_echecs({
-                "action": "chess_game_state",
-                "state": state,
-                "last_move": {
-                    "from": chess.square_name(move.from_square),
-                    "to": chess.square_name(move.to_square),
-                    "color": "white" if shared.CHESS_GAME.player_color == chess.WHITE else "black"
-                }
-            })
-            
-            # Si le jeu est fini après le coup du joueur
-            if state["is_game_over"]:
-                couleur = shared.CHESS_GAME.player_color
-                shared.CHESS_GAME = None
-                shared.CHESS_GAME_ACTIVE = False
-                return _annonce_fin(state["result"], couleur)
-            
-            # Notification que JARVIS réfléchit (effet visuel sur le HUD)
-            await diffuser_echecs({
-                "action": "chess_thinking",
-                "thinking": True
-            })
-            
-            # JARVIS réfléchit un temps dynamique similaire à un humain
-            thinking_time = shared.CHESS_GAME.calculate_thinking_time()
-            print(f"[CHESS] JARVIS réfléchit pendant {thinking_time:.2f} secondes (Elo: {shared.CHESS_GAME.difficulty})...")
-            await asyncio.sleep(thinking_time)
-            
-            # Coup de JARVIS
-            j_move, remark, j_state = shared.CHESS_GAME.play_jarvis_move()
-            
-            await diffuser_echecs({
-                "action": "chess_game_state",
-                "state": j_state,
-                "last_move": {
-                    "from": chess.square_name(j_move.from_square),
-                    "to": chess.square_name(j_move.to_square),
-                    "color": "black" if shared.CHESS_GAME.player_color == chess.WHITE else "white"
-                }
-            })
-            
-            if j_state["is_game_over"]:
-                couleur = shared.CHESS_GAME.player_color
-                shared.CHESS_GAME = None
-                shared.CHESS_GAME_ACTIVE = False
-                return _annonce_fin(j_state["result"], couleur, remark)
-                    
-            return remark
+            return await jouer_un_tour(texte)
             
         except ValueError as e:
             # Si le texte ressemble à un coup d'échecs

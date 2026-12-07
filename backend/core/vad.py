@@ -2,18 +2,7 @@ import os
 import urllib.request
 import numpy as np
 
-# Ajout manuel des répertoires DLL pour Windows (CUDA + cuDNN)
-if os.name == 'nt':
-    cuda_bin = r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.9\bin"
-    cudnn_bin = r"C:\Program Files\NVIDIA\CUDNN\v9.23\bin\12.9\x64"
-    if os.path.exists(cuda_bin):
-        try: os.add_dll_directory(cuda_bin)
-        except: pass
-        os.environ["PATH"] = cuda_bin + os.pathsep + os.environ["PATH"]
-    if os.path.exists(cudnn_bin):
-        try: os.add_dll_directory(cudnn_bin)
-        except: pass
-        os.environ["PATH"] = cudnn_bin + os.pathsep + os.environ["PATH"]
+import core.cuda_dll  # noqa: F401  (déclare les DLL CUDA / cuDNN avant onnxruntime / sherpa_onnx / chromadb)
 
 import onnxruntime as ort
 import sherpa_onnx

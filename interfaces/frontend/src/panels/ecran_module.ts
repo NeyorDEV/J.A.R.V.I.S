@@ -46,6 +46,7 @@ function detail(c: HTMLElement, d: DonneesEcran): void {
 
 // Une autre recherche (nouvelle demande, autre panneau) remplace l'écran de résultats
 window.addEventListener("jarvis-recherche", (e) => { if ((e as CustomEvent).detail !== RAISON) fermer(); });
+window.addEventListener("jarvis-pieces", (e) => { if ((e as CustomEvent).detail !== RAISON) fermer(); });   // un panneau ou un agent prend l'écran
 
 export function afficherEcranModule(d: DonneesEcran): void {
   if (d.categorie === "AGENDA") {

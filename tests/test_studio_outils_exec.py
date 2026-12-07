@@ -132,3 +132,15 @@ def test_chercher_doc_appelle_la_recherche(tmp_path, monkeypatch):
     monkeypatch.setattr("module.recherche_web.resume_recherche_web", lambda r: "Résultats : " + r)
     o, *_ = _faire(tmp_path)
     assert run(o, "chercher_doc", requete="requests timeout") == "Résultats : requests timeout"
+
+
+def test_question_docker_previent_le_panneau(tmp_path):
+    etats = []
+
+    async def preparer(conf):
+        await conf("Docker est arrêté. Démarrer Docker Desktop ?")
+        return "arrete", "refusé"
+    o, *_ = _faire(tmp_path, docker="arrete", preparer=preparer)
+    o.sur_attente = lambda en_attente, question="": etats.append((en_attente, question))
+    run(o, "executer", commande="a")
+    assert etats == [(True, "Docker est arrêté. Démarrer Docker Desktop ?"), (False, "")]

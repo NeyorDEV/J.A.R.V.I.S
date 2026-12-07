@@ -116,6 +116,10 @@ const SURVEILLES: { raison: string; selecteur: string; visible: (el: HTMLElement
 ];
 
 export function initCylindreOuvert(): void {
+  window.addEventListener("jarvis-pieces", (e) => {   // un panneau d'agent s'ouvre : les widgets et panneaux surveillés se retirent (ceux de SURVEILLES se retirent déjà entre eux)
+    const raison = (e as CustomEvent).detail as string;
+    if (!SURVEILLES.some((s) => s.raison === raison)) fermerAutres(raison, document.body);
+  });
   document.body.classList.add("hud-eclate");   // les anciennes boîtes des widgets centraux se masquent : leurs pièces éclatées les remplacent (eclate.ts)
   for (const { raison, selecteur, visible, mot, centre, module, pieces, contenu } of SURVEILLES) {
     const el = document.querySelector(selecteur) as HTMLElement | null;

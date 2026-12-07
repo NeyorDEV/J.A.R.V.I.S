@@ -52,3 +52,15 @@ def test_lot_a_moitie_applique_est_restaure(projet):
             {"file_path": ".env", "target_code": "", "replacement_code": "PIRATE=1"},   # hors périmètre : tout le lot s'annule
         ])
     assert f.read_text(encoding="utf-8") == "alpha\n" and not (projet / ".env").exists()
+
+
+@pytest.mark.parametrize("phrase", ["crée moi un script pour compter les mots", "fais-moi un outil qui renomme mes photos", "crée-moi une appli de notes"])
+def test_programme_pour_l_utilisateur_ne_touche_pas_au_code_de_jarvis(phrase):
+    import asyncio
+    assert asyncio.run(D.resoudre_developpement(phrase)) is None
+
+
+def test_modifier_jarvis_reste_une_mutation(monkeypatch):
+    import asyncio
+    monkeypatch.setattr(D.builtins, "ACTIVE_SPEAKER", "guest", raising=False)
+    assert "créateur" in asyncio.run(D.resoudre_developpement("ajoute un bouton dans l'interface de jarvis"))

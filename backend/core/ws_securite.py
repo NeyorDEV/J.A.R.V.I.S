@@ -3,6 +3,7 @@
 import builtins
 import json
 import os
+import re
 import threading
 
 import core.shared as shared
@@ -43,40 +44,39 @@ async def ws_block_ip(websocket, data):
     from core.confirmation import demander_confirmation
     if not await demander_confirmation(websocket, f"Bloquer {_ip} dans le pare-feu (entrant et sortant) ?"):
         return
-    if True:
-        _rule = f"JARVIS_BLOCK_{_ip.replace('.', '_')}"
-        try:
-            echecs = []
-            for _dir in ("out", "in"):
-                _res = _sp.run([
-                    "netsh", "advfirewall", "firewall", "add", "rule",
-                    f"name={_rule}_{_dir.upper()}", f"dir={_dir}",
-                    "action=block", f"remoteip={_ip}", "enable=yes"
-                ], capture_output=True, timeout=5)
-                if _res.returncode != 0:
-                    echecs.append(_dir)
-            if echecs:
-                # Sans droits administrateur, netsh refuse d'ajouter la règle : on ne
-                # l'annonce plus comme bloquée (avant : carte « IP bloquée » quand même).
-                print(f"[RADAR] Blocage de {_ip} refusé par netsh (droits administrateur requis ?)")
-                await websocket.send(json.dumps({
-                    "action": "ctx_card", "type": "alert", "icon": "⚠",
-                    "title": "Blocage impossible",
-                    "text": f"Windows a refusé d'ajouter la règle pour {_ip} : lancez JARVIS en administrateur."
-                }))
-                if hasattr(builtins, 'parler'):
-                    builtins.parler(f"Je n'ai pas pu bloquer {_ip} : il faut lancer JARVIS en administrateur.")
-                return
+    _rule = f"JARVIS_BLOCK_{_ip.replace('.', '_')}"
+    try:
+        echecs = []
+        for _dir in ("out", "in"):
+            _res = _sp.run([
+                "netsh", "advfirewall", "firewall", "add", "rule",
+                f"name={_rule}_{_dir.upper()}", f"dir={_dir}",
+                "action=block", f"remoteip={_ip}", "enable=yes"
+            ], capture_output=True, timeout=5)
+            if _res.returncode != 0:
+                echecs.append(_dir)
+        if echecs:
+            # Sans droits administrateur, netsh refuse d'ajouter la règle : on ne
+            # l'annonce plus comme bloquée (avant : carte « IP bloquée » quand même).
+            print(f"[RADAR] Blocage de {_ip} refusé par netsh (droits administrateur requis ?)")
             await websocket.send(json.dumps({
-                "action": "ctx_card", "type": "alert", "icon": "⊘",
-                "title": "IP Bloquée",
-                "text": f"Règles pare-feu ajoutées pour {_ip} (entrant + sortant)."
+                "action": "ctx_card", "type": "alert", "icon": "⚠",
+                "title": "Blocage impossible",
+                "text": f"Windows a refusé d'ajouter la règle pour {_ip} : lancez JARVIS en administrateur."
             }))
             if hasattr(builtins, 'parler'):
-                builtins.parler(f"IP {_ip} bloquée via le pare-feu Windows{nom_virgule()}.")
-            print(f"[RADAR] IP bloquée : {_ip}")
-        except Exception as _e:
-            print(f"[RADAR] Erreur blocage IP : {_e}")
+                builtins.parler(f"Je n'ai pas pu bloquer {_ip} : il faut lancer JARVIS en administrateur.")
+            return
+        await websocket.send(json.dumps({
+            "action": "ctx_card", "type": "alert", "icon": "⊘",
+            "title": "IP Bloquée",
+            "text": f"Règles pare-feu ajoutées pour {_ip} (entrant + sortant)."
+        }))
+        if hasattr(builtins, 'parler'):
+            builtins.parler(f"IP {_ip} bloquée via le pare-feu Windows{nom_virgule()}.")
+        print(f"[RADAR] IP bloquée : {_ip}")
+    except Exception as _e:
+        print(f"[RADAR] Erreur blocage IP : {_e}")
 
 
 async def ws_get_blocked_ips(websocket, data):
@@ -168,6 +168,36 @@ async def ws_clear_cache(websocket, data):
         threading.Thread(target=_recharger_fenetre_sans_cache, daemon=True).start()
 
 
+def _terminer_processus(target, arrete, inactif, invalide):
+    """(succès, message) : termine le processus désigné par « PID n » dans la cible. Les gabarits de message reçoivent {pid} / {target}."""
+    match = re.search(r"PID\s+(\d+)", target)
+    if not match:
+        return False, invalide.format(target=target)
+    pid = int(match.group(1))
+    if shared.psutil.pid_exists(pid):
+        shared.psutil.Process(pid).terminate()
+        return True, arrete.format(pid=pid)
+    return True, inactif.format(pid=pid)
+
+
+def _retirer_valeur_run(threat, fait, erreur):
+    """(succès, message) : supprime la valeur de démarrage automatique (clé Run) de la menace ; `fait` : participe passé du message."""
+    import winreg
+    t_name = threat.get("name")
+    is_hklm = "HKLM" in threat.get("desc", "")
+    root_key = winreg.HKEY_LOCAL_MACHINE if is_hklm else winreg.HKEY_CURRENT_USER
+    sub_key = r"Software\Microsoft\Windows\CurrentVersion\Run"
+    try:
+        key = winreg.OpenKey(root_key, sub_key, 0, winreg.KEY_SET_VALUE)
+        winreg.DeleteValue(key, t_name)
+        winreg.CloseKey(key)
+        return True, f"Entrée de registre '{t_name}' {fait}."
+    except FileNotFoundError:
+        return True, f"Entrée de registre '{t_name}' déjà absente."
+    except Exception as re_err:
+        return False, f"{erreur} : {re_err}"
+
+
 async def ws_av_threat_action(websocket, data):
     """Message WS « av_threat_action » : autorise / supprime / nettoie / met en quarantaine une menace."""
     action = data.get("action")
@@ -209,37 +239,9 @@ async def ws_av_threat_action(websocket, data):
                     success = True
                     msg = "Fichier déjà supprimé."
             elif t_type == "process":
-                import re
-                match = re.search(r"PID\s+(\d+)", target)
-                if match:
-                    pid = int(match.group(1))
-                    if shared.psutil.pid_exists(pid):
-                        p = shared.psutil.Process(pid)
-                        p.terminate()
-                        success = True
-                        msg = f"Processus arrêté (PID {pid})."
-                    else:
-                        success = True
-                        msg = f"Le processus PID {pid} n'est plus actif."
-                else:
-                    msg = f"Cible incorrecte pour le processus : {target}"
+                success, msg = _terminer_processus(target, "Processus arrêté (PID {pid}).", "Le processus PID {pid} n'est plus actif.", "Cible incorrecte pour le processus : {target}")
             elif t_type == "registry":
-                import winreg
-                t_name = threat.get("name")
-                is_hklm = "HKLM" in threat.get("desc", "")
-                root_key = winreg.HKEY_LOCAL_MACHINE if is_hklm else winreg.HKEY_CURRENT_USER
-                sub_key = r"Software\Microsoft\Windows\CurrentVersion\Run"
-                try:
-                    key = winreg.OpenKey(root_key, sub_key, 0, winreg.KEY_SET_VALUE)
-                    winreg.DeleteValue(key, t_name)
-                    winreg.CloseKey(key)
-                    success = True
-                    msg = f"Entrée de registre '{t_name}' supprimée."
-                except FileNotFoundError:
-                    success = True
-                    msg = f"Entrée de registre '{t_name}' déjà absente."
-                except Exception as re_err:
-                    msg = f"Erreur suppression registre : {re_err}"
+                success, msg = _retirer_valeur_run(threat, "supprimée", "Erreur suppression registre")
         elif action == "clean":
             if t_type == "file":
                 if os.path.exists(target):
@@ -250,37 +252,9 @@ async def ws_av_threat_action(websocket, data):
                 else:
                     msg = f"Fichier introuvable : {target}"
             elif t_type == "process":
-                import re
-                match = re.search(r"PID\s+(\d+)", target)
-                if match:
-                    pid = int(match.group(1))
-                    if shared.psutil.pid_exists(pid):
-                        p = shared.psutil.Process(pid)
-                        p.terminate()
-                        success = True
-                        msg = f"Processus stoppé (PID {pid})."
-                    else:
-                        success = True
-                        msg = f"Processus déjà inactif (PID {pid})."
-                else:
-                    msg = f"Cible invalide : {target}"
+                success, msg = _terminer_processus(target, "Processus stoppé (PID {pid}).", "Processus déjà inactif (PID {pid}).", "Cible invalide : {target}")
             elif t_type == "registry":
-                import winreg
-                t_name = threat.get("name")
-                is_hklm = "HKLM" in threat.get("desc", "")
-                root_key = winreg.HKEY_LOCAL_MACHINE if is_hklm else winreg.HKEY_CURRENT_USER
-                sub_key = r"Software\Microsoft\Windows\CurrentVersion\Run"
-                try:
-                    key = winreg.OpenKey(root_key, sub_key, 0, winreg.KEY_SET_VALUE)
-                    winreg.DeleteValue(key, t_name)
-                    winreg.CloseKey(key)
-                    success = True
-                    msg = f"Entrée de registre '{t_name}' nettoyée."
-                except FileNotFoundError:
-                    success = True
-                    msg = f"Entrée de registre '{t_name}' déjà absente."
-                except Exception as re_err:
-                    msg = f"Erreur nettoyage registre : {re_err}"
+                success, msg = _retirer_valeur_run(threat, "nettoyée", "Erreur nettoyage registre")
         elif action == "quarantine":
             if t_type == "file":
                 if os.path.exists(target):
@@ -297,37 +271,9 @@ async def ws_av_threat_action(websocket, data):
                 else:
                     msg = f"Fichier introuvable : {target}"
             elif t_type == "process":
-                import re
-                match = re.search(r"PID\s+(\d+)", target)
-                if match:
-                    pid = int(match.group(1))
-                    if shared.psutil.pid_exists(pid):
-                        p = shared.psutil.Process(pid)
-                        p.terminate()
-                        success = True
-                        msg = f"Processus neutralisé (PID {pid})."
-                    else:
-                        success = True
-                        msg = f"Le processus PID {pid} n'était plus actif."
-                else:
-                    msg = f"Cible de processus invalide : {target}"
+                success, msg = _terminer_processus(target, "Processus neutralisé (PID {pid}).", "Le processus PID {pid} n'était plus actif.", "Cible de processus invalide : {target}")
             elif t_type == "registry":
-                import winreg
-                t_name = threat.get("name")
-                is_hklm = "HKLM" in threat.get("desc", "")
-                root_key = winreg.HKEY_LOCAL_MACHINE if is_hklm else winreg.HKEY_CURRENT_USER
-                sub_key = r"Software\Microsoft\Windows\CurrentVersion\Run"
-                try:
-                    key = winreg.OpenKey(root_key, sub_key, 0, winreg.KEY_SET_VALUE)
-                    winreg.DeleteValue(key, t_name)
-                    winreg.CloseKey(key)
-                    success = True
-                    msg = f"Entrée de registre '{t_name}' désactivée."
-                except FileNotFoundError:
-                    success = True
-                    msg = f"Entrée de registre '{t_name}' déjà absente."
-                except Exception as re_err:
-                    msg = f"Erreur : {re_err}"
+                success, msg = _retirer_valeur_run(threat, "désactivée", "Erreur")
     except Exception as e:
         msg = f"Échec de l'action {action} : {e}"
         print(f"[AV] Échec action {action} : {e}")

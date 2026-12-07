@@ -15,3 +15,13 @@ def _langue_francaise_isolee(monkeypatch, tmp_path):
     monkeypatch.setattr(i18n, "_langue", "fr")
     monkeypatch.setattr(i18n, "_CONFIG", str(tmp_path / "jarvis_config.json"))
     monkeypatch.setattr(i18n, "_console_memo", {})
+
+
+@pytest.fixture(autouse=True)
+def _pas_de_bandeau_a_l_ecran(monkeypatch):
+    """Les demandes d'accord testées ne s'affichent jamais sur le vrai écran."""
+    try:
+        from core import confirmation
+    except ImportError:
+        return
+    monkeypatch.setattr(confirmation, "_bandeau", lambda message: None, raising=False)

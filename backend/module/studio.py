@@ -6,14 +6,13 @@ exécution confinée : studio_execution.py. Conception : docs/superpowers/specs/
 import asyncio
 import os
 import time
-from datetime import datetime
 
+from module.agent_boucle import appeler, appels_de, contenus_tours, jetons_de, resumer
 from module.studio_gabarit import CONVENTIONS, creer_gabarit
 
 MAX_ETAPES = 60
 MAX_DUREE_S = 1200
 MAX_JETONS = 1_500_000
-VUES_COMPLETES = 2
 
 _SYSTEME = """Tu es l'agent développeur de JARVIS (le studio de création). À partir d'une demande en français, tu construis ou modifies un projet logiciel (site, script, outil, appli, bot…) dans son dossier, puis tu rends compte en français.
 
@@ -141,29 +140,13 @@ class AgentDev:
                 pass
 
     def _contenus(self, demande: str, tours: list):
-        from google.genai import types
-        debut = f"Nous sommes le {datetime.now().strftime('%A %d/%m/%Y')}, il est {datetime.now().strftime('%H:%M')}.\nDemande de l'utilisateur : {demande}"
-        contenus = [types.Content(role="user", parts=[types.Part(text=debut)])]
-        for k, (reponse_modele, resultats) in enumerate(tours):
-            contenus.append(reponse_modele)
-            recent = k >= len(tours) - VUES_COMPLETES
-            parts = [types.Part.from_function_response(name=n, response={"resultat": r, "vue": v if recent else "(vue supprimée : trop ancienne)"}) for n, r, v in resultats]
-            if self._image and k == len(tours) - 1:
-                parts.append(types.Part.from_bytes(data=self._image, mime_type="image/jpeg"))
-            contenus.append(types.Content(role="user", parts=parts))
-        return contenus
+        return contenus_tours("Demande", demande, tours, self._image)
 
     async def _appeler(self, contenus):
         from google.genai import types
         config = types.GenerateContentConfig(system_instruction=_SYSTEME, tools=_declarations(self._docker() == "pret"), temperature=0.2,
                                              automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
-        derniere = None
-        for modele in self._modeles:
-            try:
-                return await asyncio.wait_for(self._client.aio.models.generate_content(model=modele, contents=contenus, config=config), 90)
-            except Exception as e:  # noqa: BLE001
-                derniere = e
-        raise derniere or RuntimeError("aucun modèle disponible")
+        return await appeler(self._client, self._modeles, contenus, config)
 
     async def _conclure(self, demande_complete: str, tours: list, raison: str) -> str:
         from google.genai import types
@@ -172,13 +155,9 @@ class AgentDev:
             contenus.append(types.Content(role="user", parts=[types.Part(text=(
                 f"Tu dois t'arrêter ({raison}). Sans appeler d'outil, résume en 2 à 4 phrases pour l'utilisateur ce qui existe dans le projet et ce qui reste à faire. Notes :\n" + "\n".join(self.notes)))]))
             config = types.GenerateContentConfig(system_instruction=_SYSTEME, temperature=0.2)
-            for modele in self._modeles:
-                try:
-                    r = await asyncio.wait_for(self._client.aio.models.generate_content(model=modele, contents=contenus, config=config), 60)
-                    if (r.text or "").strip():
-                        return f"Je m'arrête ({raison}). " + r.text.strip() + " " + self.outils.bilan()
-                except Exception:  # noqa: BLE001
-                    continue
+            texte = await resumer(self._client, self._modeles, contenus, config)
+            if texte:
+                return f"Je m'arrête ({raison}). " + texte + " " + self.outils.bilan()
         except Exception:  # noqa: BLE001
             pass
         return f"Je m'arrête : {raison}, sans résultat concluant."
@@ -204,12 +183,9 @@ class AgentDev:
             if self.jetons > MAX_JETONS:
                 return "Je m'arrête : la demande consomme trop de ressources."
             reponse = await self._appeler(self._contenus(demande_complete, tours))
-            try:
-                self.jetons += int(getattr(reponse.usage_metadata, "prompt_token_count", 0) or 0)
-            except (TypeError, ValueError):
-                pass
+            self.jetons += jetons_de(reponse)
             contenu = reponse.candidates[0].content
-            appels = [p.function_call for p in (contenu.parts or []) if getattr(p, "function_call", None)]
+            appels = appels_de(contenu)
             if not appels:
                 return (reponse.text or "").strip() or "L'agent n'a pas rendu de compte rendu."
             resultats = []
@@ -319,13 +295,6 @@ async def lancer(demande: str, projet: "str | None" = None) -> "str | None":
     async def confirmer(question):
         return await demander_confirmation(None, question, timeout=60.0)
 
-    def rapport(texte):
-        try:
-            from core.web_bridge import diffuser_web_sync
-            diffuser_web_sync({"action": "ctx_card", "title": "Studio", "text": texte, "type": "info", "icon": "◈", "duration": 6000})
-        except Exception:  # noqa: BLE001
-            pass
-
     def panneau(etat_hud):
         try:
             from core.web_bridge import diffuser_web_sync
@@ -335,7 +304,7 @@ async def lancer(demande: str, projet: "str | None" = None) -> "str | None":
 
     modeles = [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m]
     outils = OutilsDev(projets, nom, confirmer, audit_log.consigner, executeur=ExecuteurDocker(), ctx_docker=etat_docker)
-    agent = AgentDev(outils, shared.client, modeles, rapport, panneau)
+    agent = AgentDev(outils, shared.client, modeles, panneau=panneau)   # pas de carte « Studio : … » : le panneau montre déjà projet et étape
     _courant = agent
     audit_log.consigner("studio_debut", projet=nom, demande=demande[:200])
     try:

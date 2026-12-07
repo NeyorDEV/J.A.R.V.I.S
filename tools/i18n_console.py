@@ -8,10 +8,12 @@ import ast
 import json
 import os
 import re
+import sys
 
 RACINE = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n_lots import traduire_manquants  # noqa: E402
 SORTIE = os.path.join(RACINE, "backend", "core", "console_fr_en.json")
-MARQUEUR = re.compile(r"\{\d+\}")
 TAG = re.compile(r"^\s*(?:[✔⚠❌⚡]️?\s*)*\[[^\]]{1,40}\]\s*")
 CONSIGNE = ("You translate console log messages of JARVIS (a voice assistant) from French to concise, natural English. Input: a JSON array of French strings. Output: a JSON array of the same length, "
             "same order. Keep {0}, {1}... placeholders exactly and in a position that keeps the sentence natural; keep technical names, file names, numbers, units, emoji and punctuation; "
@@ -55,11 +57,6 @@ def modeles() -> list:
 
 
 def main():
-    from dotenv import load_dotenv
-    load_dotenv(os.path.join(RACINE, ".env"))
-    from google import genai
-    from google.genai import types
-    client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
     try:
         dico = json.load(open(SORTIE, encoding="utf-8"))
     except Exception:
@@ -68,33 +65,7 @@ def main():
     manquants = [t for t in tous if t not in dico]
     print(len(tous), "messages,", len(manquants), "à traduire")
 
-    def traduire(lot):
-        r = client.models.generate_content(model="gemini-3.8-flash", contents=json.dumps(lot, ensure_ascii=False),
-                                           config=types.GenerateContentConfig(system_instruction=CONSIGNE, temperature=0.2, response_mime_type="application/json"))
-        sortie = json.loads(r.text)
-        if not isinstance(sortie, list) or len(sortie) != len(lot):
-            raise ValueError(f"{len(sortie)} réponses pour {len(lot)} messages")
-        return sortie
-
-    for i in range(0, len(manquants), 60):
-        lot = manquants[i:i + 60]
-        try:
-            sortie = traduire(lot)
-        except Exception as e:
-            print("lot en échec, ligne par ligne :", e)
-            sortie = []
-            for t in lot:
-                try:
-                    sortie.append(traduire([t])[0])
-                except Exception:
-                    sortie.append(t)
-        for fr, en in zip(lot, sortie):
-            if sorted(MARQUEUR.findall(fr)) != sorted(MARQUEUR.findall(en)):
-                print("marqueurs perdus, ligne ignorée :", fr, "->", en)
-                continue
-            dico[fr] = en
-        json.dump(dico, open(SORTIE, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
-        print(i + len(lot), "/", len(manquants))
+    traduire_manquants(RACINE, CONSIGNE, manquants, dico, SORTIE, 0)
 
 
 if __name__ == "__main__":

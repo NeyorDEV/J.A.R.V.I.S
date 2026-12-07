@@ -104,23 +104,6 @@ def _get_deezer_pids():
     _cached_deezer_pids = deezer_pids
     return deezer_pids
 
-def _attendre_deezer_prete(timeout=8.0):
-    """Attend dynamiquement que le contrôle principal de Deezer soit accessible."""
-    t0 = time.time()
-    while time.time() - t0 < timeout:
-        ctrl = get_deezer_main_control()
-        if ctrl:
-            try:
-                children = ctrl.GetChildren()
-                if children:
-                    print(f"[DEEZER] Prêt détecté après {time.time() - t0:.2f}s.")
-                    return ctrl
-            except:
-                pass
-        time.sleep(0.15)
-    print(f"[DEEZER] Timeout attente prête après {timeout}s.")
-    return get_deezer_main_control()
-
 def get_deezer_main_control():
     """Trouve le DocumentControl (Chrome_RenderWidgetHostHWND) principal de Deezer."""
     if not auto:
@@ -561,21 +544,6 @@ def _verifier_lecture(titre=None, artiste=None, timeout=8):
             pass
         time.sleep(0.4)
     print(f"[DEEZER] Lecture non confirmée (attendu : {titre or '-'} / {artiste or '-'} ; fenêtre : {fenetre})")
-    return False
-
-def _uia_clic_bouton(noms_boutons):
-    """Recherche le bouton dans le lecteur et clique dessus."""
-    if not auto:
-        return False
-    try:
-        deezer_ctrl = get_deezer_main_control()
-        if not deezer_ctrl:
-            return False
-        btn = find_player_button(deezer_ctrl, noms_boutons)
-        if btn:
-            return _clic_control(btn)
-    except Exception as e:
-        print(f"[DEEZER UIA] Échec clic bouton {noms_boutons} : {e}")
     return False
 
 def _uia_clic_bouton_page_dynamique(noms_boutons, timeout=12, wait_for_title=None):

@@ -7,12 +7,12 @@ Conception : docs/superpowers/specs/2026-12-02-agent-pc-design.md.
 """
 import asyncio
 import time
-from datetime import datetime
+
+from module.agent_boucle import appeler, appels_de, contenus_tours, jetons_de, resumer
 
 MAX_ETAPES = 40
 MAX_DUREE_S = 480
 MAX_JETONS = 1_500_000
-VUES_COMPLETES = 2   # seules les 2 dernières vues restent entières dans la conversation
 
 _SYSTEME = """Tu es l'agent PC de JARVIS. Tu pilotes l'ordinateur Windows de l'utilisateur, par outils, pour accomplir la tâche demandée, puis tu rends compte en français.
 
@@ -97,7 +97,9 @@ class AgentPC:
         self._debut = time.monotonic()
         self.fenetre_rect = None     # (x, y, largeur, hauteur) en pixels écran de la fenêtre au premier plan, pour les repères du HUD
         self.curseur = None          # (x, y) : centre du dernier contrôle visé
+        self.cible = None            # (x, y, largeur, hauteur) de ce contrôle, entouré à l'écran
         self.question = ""           # non vide tant qu'une autorisation est attendue
+        self.rapide = False          # fenêtre déjà désignée : lue d'avance, réflexion courte
         self._image = None           # capture jointe à la dernière vue (étage vision)
         self.outils.sur_attente = self._sur_attente
 
@@ -135,7 +137,8 @@ class AgentPC:
         return {"actif": actif, "tache": self.tache, "etape": self.etape, "max_etapes": self.max_etapes, "duree_s": round(time.monotonic() - self._debut), "jetons": self.jetons,
                 "texte": texte, "attente": bool(self.question), "question": self.question, "historique": self.historique[-6:],
                 "fenetre": {"x": r[0], "y": r[1], "l": r[2], "h": r[3]} if r else None,
-                "curseur": {"x": self.curseur[0], "y": self.curseur[1]} if self.curseur else None}
+                "curseur": {"x": self.curseur[0], "y": self.curseur[1]} if self.curseur else None,
+                "cible": dict(zip(("x", "y", "l", "h"), self.cible)) if self.cible else None}
 
     def _emettre(self, texte: str, actif: bool = True) -> None:
         if self._panneau:
@@ -154,34 +157,20 @@ class AgentPC:
             if e and e.get("rect"):
                 x, y, l, h = e["rect"]
                 self.curseur = (int(x + l / 2), int(y + h / 2))
+                self.cible = (int(x), int(y), int(l), int(h))
         except Exception:  # noqa: BLE001
             pass
 
     # ── boucle ──────────────────────────────────────────────────────────────────
     def _contenus(self, tache: str, tours: list):
-        from google.genai import types
-        debut = f"Nous sommes le {datetime.now().strftime('%A %d/%m/%Y')}, il est {datetime.now().strftime('%H:%M')}.\nTâche de l'utilisateur : {tache}"
-        contenus = [types.Content(role="user", parts=[types.Part(text=debut)])]
-        for k, (reponse_modele, resultats) in enumerate(tours):
-            contenus.append(reponse_modele)
-            recent = k >= len(tours) - VUES_COMPLETES
-            parts = [types.Part.from_function_response(name=n, response={"resultat": r, "vue": v if recent else "(vue supprimée : trop ancienne)"}) for n, r, v in resultats]
-            if self._image and k == len(tours) - 1:   # la capture ne concerne que la dernière vue
-                parts.append(types.Part.from_bytes(data=self._image, mime_type="image/jpeg"))
-            contenus.append(types.Content(role="user", parts=parts))
-        return contenus
+        return contenus_tours("Tâche", tache, tours, self._image)
 
     async def _appeler(self, contenus):
         from google.genai import types
         config = types.GenerateContentConfig(system_instruction=_SYSTEME, tools=_declarations(self.outils.uia is not None, self.outils.vision is not None), temperature=0.2,
-                                             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
-        derniere = None
-        for modele in self._modeles:
-            try:
-                return await asyncio.wait_for(self._client.aio.models.generate_content(model=modele, contents=contenus, config=config), 90)
-            except Exception as e:  # noqa: BLE001
-                derniere = e
-        raise derniere or RuntimeError("aucun modèle disponible")
+                                             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+                                             thinking_config=types.ThinkingConfig(thinking_level="low") if self.rapide else None)
+        return await appeler(self._client, self._modeles, contenus, config)
 
     async def _conclure(self, tache_complete: str, tours: list, raison: str) -> str:
         """Budget épuisé : un dernier appel SANS outil demande au modèle de résumer ce qui a été fait."""
@@ -191,13 +180,9 @@ class AgentPC:
             contenus.append(types.Content(role="user", parts=[types.Part(text=(
                 f"Tu dois t'arrêter ({raison}). Sans appeler d'outil, résume en 2 à 4 phrases pour l'utilisateur ce que tu as fait et ce qui n'a pas pu être fait. Notes :\n" + "\n".join(self.notes)))]))
             config = types.GenerateContentConfig(system_instruction=_SYSTEME, temperature=0.2)
-            for modele in self._modeles:
-                try:
-                    r = await asyncio.wait_for(self._client.aio.models.generate_content(model=modele, contents=contenus, config=config), 60)
-                    if (r.text or "").strip():
-                        return f"Je m'arrête ({raison}). " + r.text.strip()
-                except Exception:  # noqa: BLE001
-                    continue
+            texte = await resumer(self._client, self._modeles, contenus, config)
+            if texte:
+                return f"Je m'arrête ({raison}). " + texte
         except Exception:  # noqa: BLE001
             pass
         return f"Je m'arrête : {raison}, sans résultat concluant."
@@ -211,6 +196,8 @@ class AgentPC:
     async def _executer(self, tache: str) -> str:
         debut = self._debut = time.monotonic()
         self.tache = tache[:200]
+        if self.rapide and self.outils.uia is not None:
+            self.outils.titre_vue = ""   # la fenêtre au premier plan est dans la première vue : un appel de moins
         vue_txt, premier = await self.vue()
         if self._sensible(premier):
             return "Je m'arrête : la fenêtre au premier plan est sensible (banque, coffre-fort ou mots de passe). Faites-le vous-même."
@@ -226,12 +213,9 @@ class AgentPC:
             if self.jetons > MAX_JETONS:
                 return "Je m'arrête : la tâche consomme trop de ressources."
             reponse = await self._appeler(self._contenus(tache_complete, tours))
-            try:
-                self.jetons += int(getattr(reponse.usage_metadata, "prompt_token_count", 0) or 0)
-            except (TypeError, ValueError):
-                pass
+            self.jetons += jetons_de(reponse)
             contenu = reponse.candidates[0].content
-            appels = [p.function_call for p in (contenu.parts or []) if getattr(p, "function_call", None)]
+            appels = appels_de(contenu)
             if not appels:
                 return (reponse.text or "").strip() or "L'agent n'a pas rendu de compte rendu."
             resultats = []
@@ -310,7 +294,7 @@ async def lancer(tache: str) -> "str | None":
     from core import audit_log
     from core.confirmation import demander_confirmation
     from core.interlocuteur import nom_virgule
-    from module import agent_web, mv_sources
+    from module import agent_web, ecran_contexte, mv_sources
     from module import studio
     if _courant is not None or agent_web._courant is not None or studio._courant is not None:
         return "Un agent est déjà en cours. Dites « arrête l'agent » pour l'interrompre."
@@ -323,26 +307,26 @@ async def lancer(tache: str) -> "str | None":
     async def confirmer(question):
         return await demander_confirmation(None, question, timeout=60.0)   # 60 s : la réponse peut venir du téléphone
 
-    def rapport(texte):
-        try:
-            from core.web_bridge import diffuser_web_sync
-            diffuser_web_sync({"action": "ctx_card", "title": "Agent PC", "text": texte, "type": "info", "icon": "◈", "duration": 6000})
-        except Exception:  # noqa: BLE001
-            pass
-
     def panneau(etat_hud):
         try:
             from core.web_bridge import diffuser_web_sync
             diffuser_web_sync({"action": "agent_pc_etat", **etat_hud})
         except Exception:  # noqa: BLE001
             pass
+        try:
+            from module import agent_pc_repere
+            agent_pc_repere.montrer(etat_hud)
+        except Exception as e:  # noqa: BLE001
+            print(f"[AGENT PC] Repère à l'écran impossible ({type(e).__name__})")
 
     modeles = [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m]
-    agent = AgentPC(OutilsPC(_fabrique_systeme(), confirmer, audit_log.consigner, uia=UIAReel(), vision=VisionReelle()), shared.client, modeles, rapport, panneau)
+    agent = AgentPC(OutilsPC(_fabrique_systeme(), confirmer, audit_log.consigner, uia=UIAReel(), vision=VisionReelle()), shared.client, modeles, panneau=panneau)   # pas de carte « Agent PC : … » : le panneau montre déjà la tâche et l'étape
     _courant = agent
     audit_log.consigner("agent_pc_debut", tache=tache[:200])
     try:
-        resultat = await agent.executer(tache)
+        visee = await asyncio.to_thread(ecran_contexte.viser, tache)
+        agent.rapide = visee != tache
+        resultat = await agent.executer(visee)
     except Exception as e:  # noqa: BLE001
         print(f"[AGENT PC] Erreur {type(e).__name__} : {e}")
         audit_log.consigner("agent_pc_erreur", erreur=type(e).__name__)

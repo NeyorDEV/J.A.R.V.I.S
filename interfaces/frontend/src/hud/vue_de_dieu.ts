@@ -41,8 +41,6 @@ function attendreServeur(url: string, ce: number): void {
   void essai();
 }
 
-export function vueDeDieuOuverte(): boolean { return ouverte; }
-
 export function ouvrirVueDeDieu(url: string, installation = false): void {
   if (!racine || !cadre) return;
   if (ouverte) return;
