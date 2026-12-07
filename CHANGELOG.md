@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- **Nouvel écran de chargement** : des données montent vers le cylindre, qui les envoie par des faisceaux de fibres vers les modules éloignés ; chaque nom s'allume lettre après lettre.
+- **Style du HUD** : plus de règles graduées sous les titres ni de repère blanc dans le coin en haut à gauche (chargement, widgets, fenêtres, paramètres, pages téléphone) ; un trait fin reste. Les deux grands ronds tournants de l'écran de chargement sont retirés.
 - **Cadres qui clignotent** : la capture de suivi voyait les cadres eux-mêmes ; le suivi capture maintenant la fenêtre seule (sans les cadres, même recouverte) et cache un cadre dont l'endroit passe sous une autre fenêtre. Sur un écran entier (« écran de gauche »), les cadres restent fixes. Les cadres « court » restent 30 s au lieu de 8.
 - **Cadres effacés au bout d'une demi-seconde** : ils tenaient au premier plan de Windows. Ils tiennent maintenant à la fenêtre regardée : on peut cliquer dans le HUD ou sur un autre écran.
 - **Pages qui parlent de JARVIS** : un onglet GitHub « …/J.A.R.V.I.S » ou le dossier JARVIS dans l'explorateur étaient pris pour JARVIS lui-même (introuvables pour « regarde la fenêtre… », ignorés par les agents). Seuls le HUD et la console le sont désormais.

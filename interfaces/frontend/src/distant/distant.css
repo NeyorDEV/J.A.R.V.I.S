@@ -88,18 +88,16 @@ body.tableau main { display: grid; grid-template-columns: repeat(auto-fit, minma
 .journal time { color: var(--doux); margin-right: 8px; font-size: 11px; }
 .large { grid-column: 1 / -1; }
 
-/* ── Style casque d'Iron Man (même langage que le HUD : css/21_flottant.css) : plus de cartes arrondies, un repère blanc en angle, des titres sur un trait gradué ── */
+/* ── Style casque d'Iron Man (même langage que le HUD : css/21_flottant.css) : plus de cartes arrondies, des titres sur un trait fin ── */
 .verre {
   position: relative; border: 0; border-radius: 0; padding: 14px 16px;
   background: linear-gradient(135deg, rgba(53, 216, 255, 0.08), rgba(53, 216, 255, 0.015) 65%);
 }
-.verre::before { content: ""; position: absolute; left: 0; top: 0; width: 14px; height: 14px; border: 0 solid #fff; border-width: 2px 0 0 2px; filter: drop-shadow(0 0 4px var(--cyan)); }
 .verre::after { content: ""; position: absolute; right: 0; bottom: 0; width: 9px; height: 9px; border: 0 solid rgba(53, 216, 255, 0.5); border-width: 0 1px 1px 0; }
 .entete {
   position: relative; padding-bottom: 10px; color: var(--cyan);
   background:
-    linear-gradient(rgba(53, 216, 255, 0.45), rgba(53, 216, 255, 0.45)) 0 100% / 100% 1px no-repeat,
-    repeating-linear-gradient(90deg, rgba(53, 216, 255, 0.6) 0 1px, transparent 1px 12px) 0 100% / 100% 5px no-repeat;
+    linear-gradient(rgba(53, 216, 255, 0.45), rgba(53, 216, 255, 0.45)) 0 100% / 100% 1px no-repeat;
 }
 button { border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px var(--trait); clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); }
 button.primaire { box-shadow: inset 0 0 0 1px var(--cyan); }
