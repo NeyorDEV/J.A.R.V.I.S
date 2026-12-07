@@ -138,7 +138,7 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
 
     // ── flux, en pixels écran. Mesures du cylindre de l'orbe : rayon et hauteur de la bande à l'échelle s
     g.globalCompositeOperation = "lighter";
-    const cx = w / 2, rx = 115 * s, bas = baseY - 15 * s, haut = bas - HB * s * lvl, milieu = (bas + haut) / 2;
+    const cx = w / 2, rx = 115 * s, bas = baseY - 15 * s, haut = bas - HB * s * lvl;
     const px = cl(Math.min(w / 80, h / 48), 11, 20);
 
     // les données montent du sol et des bords vers le cylindre
