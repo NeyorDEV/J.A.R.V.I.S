@@ -1,13 +1,14 @@
-// Séquence d'initialisation (écran de chargement), en lignes fines comme le reste du HUD : les modules se connectent
-// un à un autour de l'anneau de progression. Le cylindre n'est pas redessiné ici : c'est celui de l'orbe lui-même (son
-// canvas, visible sous cet écran) : une bande monte avec la progression, à 100 % il se dresse tout entier, reste allumé
-// un instant, puis se referme en disque de veille ; le HUD réel prend alors le relais en fondu.
+// Séquence d'initialisation (écran de chargement) : des données montent vers le cylindre, qui les redistribue par des
+// faisceaux de fibres vers les modules éloignés ; chaque nom s'allume lettre après lettre. Le cylindre n'est pas redessiné
+// ici : c'est celui de l'orbe lui-même (son canvas, visible sous cet écran) : une bande monte avec la progression, à 100 %
+// il se dresse tout entier, reste allumé un instant, puis se referme en disque de veille ; le HUD réel prend le relais.
 // Le temps de la séquence (« t », en secondes de conception) avance plus vite que le temps réel ; il s'arrête à
 // PORTE (100 %) tant que le serveur n'a pas répondu, puis la séquence se termine d'elle-même (rappel `fini`).
 
 import { orb } from "./orb_state";
+import { t as traduit } from "../i18n/i18n";
 
-const TAU = Math.PI * 2, K = 0.22;
+const TAU = Math.PI * 2;
 const VITESSE = 9.2 / 5;         // secondes de conception par seconde réelle (5 s en tout)
 const PORTE = 4.4;               // la séquence attend ici (100 %) la connexion au serveur
 const REVELE = 8.5;              // le HUD réel apparaît en fondu (rappel `fini`) alors que le disque de veille se dessine
@@ -15,12 +16,29 @@ const FIN = 9.2;
 const HF = 345, HB = 58;   // hauteur du cylindre de l'orbe ouvert, et de la bande pendant le chargement
 const C = "80,165,255", GR = "120,255,190", WH = "235,248,255", BL = "70,150,255";
 const MODULES = ["VOIX", "VISION", "MÉMOIRE", "CERVEAU", "DOMOTIQUE", "RÉSEAU", "MUSIQUE"];
+// angle de chaque module sur le sol, autour du cylindre (0° à droite, 90° devant, 270° derrière)
+const ANGLES = [152, 188, 226, 270, 314, 352, 28].map((d) => d * Math.PI / 180);
+const BRINS = 9;
 const FONT = `"Orbitron",system-ui,sans-serif`;
 
 const cl = (x: number, a = 0, b = 1): number => Math.max(a, Math.min(b, x));
 const seg = (t: number, a: number, b: number): number => cl((t - a) / (b - a));
 const eio = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const eo = (x: number): number => 1 - Math.pow(1 - x, 3);
+const hasard = (n: number): number => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+type Pt = [number, number];
+const bez = (p: Pt[], u: number): Pt => {
+  const m = 1 - u, a = m * m * m, b = 3 * m * m * u, c = 3 * m * u * u, d = u * u * u;
+  return [a * p[0][0] + b * p[1][0] + c * p[2][0] + d * p[3][0], a * p[0][1] + b * p[1][1] + c * p[2][1] + d * p[3][1]];
+};
+// halo dessiné une fois puis recopié : bien moins coûteux qu'un dégradé par particule
+function halo(col: string): HTMLCanvasElement {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const x = c.getContext("2d")!, q = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  q.addColorStop(0, "rgba(255,255,255,1)"); q.addColorStop(0.18, `rgba(${col},0.75)`); q.addColorStop(1, `rgba(${col},0)`);
+  x.fillStyle = q; x.fillRect(0, 0, 64, 64);
+  return c;
+}
 
 export interface BootAnim {
   /** Le serveur a répondu : la séquence reprend et se termine. */
@@ -56,17 +74,45 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
     g.fillText(s, x, y);
     if ("letterSpacing" in g) lettres.letterSpacing = "0px";
   };
-  const lueur = (x: number, y: number, r: number, col: string, a: number): void => {
-    if (a <= 0.005) return;
-    const q = g.createRadialGradient(x, y, 0, x, y, r);
-    q.addColorStop(0, `rgba(255,255,255,${a})`); q.addColorStop(0.3, `rgba(${col},${a * 0.5})`); q.addColorStop(1, `rgba(${col},0)`);
-    g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2);
+  const HALO_C = halo(C), HALO_GR = halo(GR);
+  const lueur = (img: HTMLCanvasElement, x: number, y: number, r: number, a: number): void => {
+    if (a <= 0.01) return;
+    const avant = g.globalAlpha;
+    g.globalAlpha = avant * cl(a); g.drawImage(img, x - r, y - r, r * 2, r * 2); g.globalAlpha = avant;
   };
-  // arc d'ellipse (centre à l'origine, aplatie par K) du sommet, sur la fraction f du tour
-  const ell = (rx: number, f: number, col: string, a: number, lw: number, dec = 0): void => {
-    if (f <= 0 || a <= 0.005) return;
-    g.beginPath(); g.ellipse(0, 0, rx, rx * K, 0, -Math.PI / 2 + dec, -Math.PI / 2 + dec + TAU * f);
-    g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = lw; g.stroke();
+  // portion [a, b] d'une courbe, éventuellement ondulée (dec) : un seul tracé
+  const courbe = (p: Pt[], a: number, b: number, col: string, alpha: number, lw: number, dec?: (u: number) => Pt): void => {
+    if (b <= a || alpha <= 0.005) return;
+    const n = Math.max(3, Math.ceil((b - a) * 42));
+    g.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const u = a + (b - a) * i / n, q = bez(p, u), d = dec ? dec(u) : [0, 0];
+      if (i) g.lineTo(q[0] + d[0], q[1] + d[1]); else g.moveTo(q[0] + d[0], q[1] + d[1]);
+    }
+    g.strokeStyle = `rgba(${col},${alpha})`; g.lineWidth = lw; g.stroke();
+  };
+  // grain lumineux qui file sur une courbe : traînée qui s'efface, tête brillante
+  const grain = (p: Pt[], u: number, long: number, img: HTMLCanvasElement, col: string, alpha: number, dec?: (u: number) => Pt): void => {
+    if (u <= 0 || u >= 1) return;
+    courbe(p, Math.max(0, u - long), u, col, alpha * 0.3, 2.2, dec);
+    courbe(p, Math.max(0, u - long * 0.4), u, WH, alpha * 0.85, 1.4, dec);
+    const q = bez(p, u), d = dec ? dec(u) : [0, 0];
+    lueur(img, q[0] + d[0], q[1] + d[1], 7, alpha);
+  };
+  // nom d'un module : chaque lettre s'allume à son tour dans la lueur que le flux dépose
+  const nomModule = (nom: string, x: number, y: number, px: number, rempli: number, col: string, a: number): void => {
+    const lettresNom = [...traduit(nom)], ls = px * 0.28;
+    g.font = `400 ${px}px ${FONT}`; g.textAlign = "left"; g.textBaseline = "middle";
+    const larg = lettresNom.map((c) => g.measureText(c).width + ls);
+    let cx = x - (larg.reduce((s2, v) => s2 + v, 0) - ls) / 2;
+    g.save();
+    g.shadowColor = `rgb(${col})`;
+    lettresNom.forEach((c, k) => {
+      const allume = cl(rempli * (lettresNom.length + 1) - k);
+      g.shadowBlur = 16 * allume; g.fillStyle = `rgba(${WH},${a * (0.2 + 0.8 * allume)})`;
+      g.fillText(c, cx, y); cx += larg[k];
+    });
+    g.restore();
   };
 
   function dessiner(): void {
@@ -82,7 +128,7 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
 
     // ── phases
     const lp = seg(t, 1.3, 4.4), pr = eio(lp) * 0.3 + lp * 0.7, fait = t >= 4.4;
-    const progA = 1 - seg(t, 4.6, 5.6), cardsA = 1 - seg(t, 4.4, 5.0);
+    const progA = 1 - seg(t, 4.6, 5.6), reseauA = 1 - seg(t, 4.8, 5.6);
     const lvl = fait ? 1 : pr;
 
     // ── le vrai cylindre de l'orbe : bande qui monte avec la progression, dressé à 100 %, puis refermé en disque de veille
@@ -90,76 +136,68 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
     orb?.setMenuHauteur(t >= 7.4 ? 0 : fait && t >= 4.7 ? 1 : (HB / HF) * lvl);
     if (!orbeFerme && t >= 7.4) { orbeFerme = true; orb?.setMenu(false); }
 
-    // ── monde : origine au centre du socle, échelle de l'orbe
-    g.setTransform(dpr * s, 0, 0, dpr * s, dpr * w / 2, dpr * baseY);
+    // ── flux, en pixels écran. Mesures du cylindre de l'orbe : rayon et hauteur de la bande à l'échelle s
     g.globalCompositeOperation = "lighter";
+    const cx = w / 2, rx = 115 * s, bas = baseY - 15 * s, haut = bas - HB * s * lvl, milieu = (bas + haut) / 2;
+    const px = cl(Math.min(w / 80, h / 48), 11, 20);
 
-    // anneau de progression
-    if (progA > 0.01) {
-      ell(190, 1, C, 0.1 * progA, 0.6);
-      ell(190, lp > 0 ? pr : 0, GR, 0.8 * progA, 1);
-      if (lp > 0 && !fait) { const ha = -Math.PI / 2 + TAU * pr; lueur(Math.cos(ha) * 190, Math.sin(ha) * 190 * K, 14, GR, 0.8); }
+    // les données montent du sol et des bords vers le cylindre
+    const entreeA = eo(seg(t, 0.2, 1.4)) * reseauA;
+    if (entreeA > 0.01) for (let i = 0; i < 45; i++) {
+      const x0 = cx + (hasard(i + 1) - 0.5) * rx * 3;
+      const p: Pt[] = [[x0, h + 20], [x0, h * 0.86], [cx + (hasard(i + 2) - 0.5) * rx * 2.2, bas + 100], [cx + (hasard(i + 4) - 0.5) * rx * 1.8, bas + 6]];
+      const u = (ta * (0.1 + 0.12 * hasard(i)) + hasard(i + 9)) % 1;
+      grain(p, u, 0.12, HALO_C, C, entreeA * (0.25 + 0.55 * hasard(i + 5)) * cl(u * 5));
     }
 
-    // ── modules : cartes de verre reliées à un nœud de l'anneau
-    if (cardsA > 0.01) MODULES.forEach((m, i) => {
-      const th = i / MODULES.length * TAU + 0.55, cx = 310 * Math.cos(th), cy = 105 * Math.sin(th) - 28;
-      const nx = 190 * Math.cos(th), ny = 190 * K * Math.sin(th);
-      const t0 = 1.3 + i * 0.4, ap = eo(seg(t, t0 - 0.4, t0 + 0.1)) * cardsA, ok = t > t0 + 0.5;
-      if (ap <= 0.01) return;
-      const mx = (cx + nx) / 2, my = Math.min(cy, ny) - 14;
-      g.beginPath(); g.moveTo(cx, cy + (cy < ny ? 15 : -15)); g.quadraticCurveTo(mx, my, nx, ny);
-      g.strokeStyle = `rgba(${ok ? GR : C},${0.35 * ap})`; g.lineWidth = 0.6; g.stroke();
-      const on = seg(t, t0, t0 + 0.5);
-      g.beginPath(); g.arc(nx, ny, 2.2, 0, TAU); g.fillStyle = `rgba(${ok ? GR : C},${(0.3 + 0.7 * on) * ap})`; g.fill();
-      if (t > t0 && t < t0 + 0.9) { const q = seg(t, t0, t0 + 0.9); g.beginPath(); g.ellipse(nx, ny, 3 + q * 16, (3 + q * 16) * K * 2, 0, 0, TAU); g.strokeStyle = `rgba(${GR},${0.7 * (1 - q) * ap})`; g.lineWidth = 0.6; g.stroke(); }
-      // plus de carte : un repère blanc en angle et un trait gradué sous le nom du module (style des widgets)
-      g.strokeStyle = `rgba(255,255,255,${0.9 * ap})`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx - 46, cy - 6); g.lineTo(cx - 46, cy - 15); g.lineTo(cx - 36, cy - 15); g.stroke();
-      g.strokeStyle = `rgba(${ok ? GR : C},${(ok ? 0.6 : 0.35) * ap})`; g.lineWidth = 0.6; g.beginPath(); g.moveTo(cx - 46, cy + 15); g.lineTo(cx + 46, cy + 15);
-      for (let k = 0; k <= 8; k++) { g.moveTo(cx - 46 + k * 11.5, cy + 15); g.lineTo(cx - 46 + k * 11.5, cy + (k % 4 ? 17.5 : 20)); }
-      g.stroke();
-      txt(m, cx, cy - 3.5, 8.5, ok ? WH : C, (ok ? 0.95 : 0.6) * ap, "center", 1.2);
-      txt(ok ? "EN LIGNE" : t > t0 ? "INITIALISATION" : "EN ATTENTE", cx, cy + 8, 5.5, ok ? GR : C, (ok ? 0.9 : 0.55) * ap, "center", 1.2);
-    });
+    // le cylindre alimente les modules posés au sol, un à un, par un faisceau de brins tressés
+    const solX = Math.min(w * 0.4, 640 * s), solY = solX * 0.3;
+    const sol = (r: number, a: number): Pt => [cx + r * solX * Math.cos(a), bas + r * solY * Math.sin(a)];
+    if (reseauA > 0.01) {
+      g.save();
+      // le cylindre masque ce qui passe derrière lui
+      g.beginPath(); g.rect(0, 0, w, h); g.moveTo(cx - rx, haut);   // sinon un trait part du coin (0,0) et coupe les fibres de gauche
+      g.ellipse(cx, haut, rx, rx * 0.22, 0, Math.PI, TAU); g.ellipse(cx, bas, rx, rx * 0.22, 0, 0, Math.PI); g.closePath();
+      g.clip("evenodd");
+      MODULES.forEach((m, i) => {
+        const a = ANGLES[i], prof = 1 + 0.18 * Math.sin(a);   // plus petit au fond, plus grand devant
+        const [x0, y] = sol(1, a), x = cl(x0, 100, w - 100);
+        const t0 = 1.3 + i * 0.4, pousse = eo(seg(t, t0 - 0.5, t0 + 0.2)), rempli = seg(t, t0, t0 + 0.65), ok = rempli >= 1;
+        const col = ok ? GR : C, img = ok ? HALO_GR : HALO_C;
+        const depart = sol(rx / solX, a);
+        const p: Pt[] = [depart, sol(0.5, a + 0.32), sol(0.78, a - 0.2), [x, y]];
+        // flaque de lumière écrasée sur le sol : c'est elle qui pose le module par terre
+        const flaque = (r: number, alpha: number): void => { g.save(); g.translate(x, y); g.scale(1, 0.26); lueur(img, 0, 0, r, alpha); g.restore(); };
+        if (pousse > 0) {
+          courbe(p, 0, pousse, col, 0.05 * reseauA, 9);
+          for (let f = 0; f < BRINS; f++) {
+            const dec = (u: number): Pt => { const o = Math.sin(u * 9 + f * 0.7 - ta * 1.3) * 30 * s * Math.sin(u * Math.PI); return [-Math.sin(a) * o, Math.cos(a) * o * 0.3]; };
+            courbe(p, 0, pousse, col, (0.16 + 0.2 * hasard(f + i * 11)) * reseauA, 0.8, dec);
+            const u = (ta * (0.2 + 0.03 * f) + f * 0.37 + i * 0.2) % 1;
+            if (u < pousse) grain(p, u, 0.09, img, col, 0.9 * reseauA, dec);
+          }
+          const tete = bez(p, pousse);
+          lueur(img, tete[0], tete[1], 14, reseauA * (ok ? 0.6 + 0.2 * Math.sin(ta * 3 + i) : 1));
+          lueur(img, depart[0], depart[1], 12, 0.7 * reseauA);
+        }
+        const apparait = eo(seg(t, 0.3 + i * 0.08, 1.2 + i * 0.08)) * reseauA, taillePx = px * prof;
+        flaque(70 * prof, (0.12 + 0.6 * rempli) * apparait);
+        if (ok) flaque((70 + 90 * seg(t, t0 + 0.65, t0 + 1.2)) * prof, 0.6 * (1 - seg(t, t0 + 0.65, t0 + 1.2)) * reseauA);   // éclat à la mise en ligne
+        nomModule(m, x, y - taillePx * 2.3, taillePx, rempli, col, apparait);
+        txt(ok ? "EN LIGNE" : rempli > 0 ? "INITIALISATION" : "EN ATTENTE", x, y - taillePx * 1.1, taillePx * 0.52, col, 0.85 * apparait, "center", 1.4);
+      });
+      g.restore();
+    }
 
-    // pourcentage au-dessus de la bande
+    // ── titre, ligne d'état, pourcentage
     g.globalCompositeOperation = "source-over";
-    txt(Math.round(pr * 100) + " %", 0, -HB - 50 * 1, 16, WH, 0.9 * progA * eo(seg(t, 1.2, 1.8)), "center", 4);
-
-    // ── repères à l'écran : équerres, titre, barre, ligne d'état
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const cn = eo(seg(t, 0.1, 1.2)), L = 26 * cn, cA = 0.4 * (1 - seg(t, 7.4, 8.6));
-    g.strokeStyle = `rgba(${C},${cA})`; g.lineWidth = 0.8;
-    for (const [x, y, sx, sy] of [[22, 22, 1, 1], [w - 22, 22, -1, 1], [22, h - 22, 1, -1], [w - 22, h - 22, -1, -1]]) {
-      g.beginPath(); g.moveTo(x, y + sy * L); g.lineTo(x, y); g.lineTo(x + sx * L, y); g.stroke();
-    }
-    // grands arcs gradués de chaque côté, qui se tracent en début de séquence, puis tournent doucement ; règles de bord qui se remplissent
-    const ra = Math.min(300, h * 0.43), cyA = h * 0.5, trace = eo(seg(t, 0.2, 2.4)), arcA = (1 - seg(t, 7.4, 8.6));
-    for (const [k, x0] of [0, w].entries()) {
-      const sens = k ? -1 : 1, depart = k ? Math.PI : 0;
-      g.strokeStyle = `rgba(${C},${0.28 * arcA})`; g.lineWidth = 0.8; g.beginPath(); g.arc(x0, cyA, ra, depart, depart + TAU * trace); g.stroke();
-      g.strokeStyle = `rgba(${C},${0.45 * arcA})`; g.lineWidth = 0.7; g.beginPath();
-      const n = Math.floor(150 * trace);
-      for (let i = 0; i < n; i++) { const an = depart + (i / 150) * TAU + sens * ta * 0.03, l = i % 6 === 0 ? 7 : 3; g.moveTo(x0 + Math.cos(an) * ra, cyA + Math.sin(an) * ra); g.lineTo(x0 + Math.cos(an) * (ra - l), cyA + Math.sin(an) * (ra - l)); }
-      g.stroke();
-      g.save(); g.shadowColor = `rgb(${C})`; g.shadowBlur = 6; g.strokeStyle = `rgba(255,255,255,${0.9 * arcA * trace})`; g.lineWidth = 1.8; g.lineCap = "round"; g.beginPath();
-      const rep = depart - sens * ta * 0.55; g.arc(x0, cyA, ra, rep, rep + 0.7); g.stroke(); g.restore();
-    }
-    g.strokeStyle = `rgba(${C},${0.45 * arcA})`; g.lineWidth = 0.7; g.beginPath();
-    for (const [k, x] of [[0, 14], [1, w - 14]]) for (let i = 0; i < Math.floor(trace * (h - 120) / 9); i++) { const y = 60 + i * 9, l = i % 8 === 0 ? 11 : i % 4 === 0 ? 7 : 3; g.moveTo(x, y); g.lineTo(k ? x - l : x + l, y); }
-    g.stroke();
     const tA = eo(seg(t, 0.3, 1.2)) * (1 - seg(t, 7, 8));
     txt("J.A.R.V.I.S", w / 2 + 7, 96, 28, WH, tA, "center", 14);
-    const bA = eo(seg(t, 1, 1.6)) * progA;
-    if (bA > 0.01) {
-      const bw = 420, x0 = w / 2 - bw / 2, y = h - 100;
-      g.fillStyle = `rgba(${C},${0.15 * bA})`; g.fillRect(x0, y, bw, 1);
-      g.fillStyle = `rgba(${GR},${0.9 * bA})`; g.fillRect(x0, y, bw * pr, 1);
-    }
     const attendu = !connecte && fait && attenteDepuis >= 0 && ta - attenteDepuis > 1.5;
     const etat = msg ? msg : attendu ? "CONNEXION AU SERVEUR…" : t < 1.3 ? "ALIMENTATION" : t < 4.4 ? "CONNEXION DES MODULES" : t < 7.4 ? "SYSTÈMES EN LIGNE" : "MISE EN VEILLE";
     const ecol = msg ? "255,170,110" : t >= 7.4 ? BL : fait ? GR : C;
     txt(etat, w / 2 + 3, h - 70, 13, ecol, 0.85 * eo(seg(t, 0.3, 1)), "center", 6);
+    txt(Math.round(pr * 100) + " %", w / 2 + 2, h - 44, 13, WH, 0.8 * progA * eo(seg(t, 1.2, 1.8)), "center", 4);
   }
 
   // setInterval plutôt que requestAnimationFrame : l'écran de démarrage doit continuer d'avancer même si la
