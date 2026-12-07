@@ -29,6 +29,11 @@ def _noter(modele, reponse):
         pass
 
 
+def _echec(e):
+    from core import credit_gemini
+    credit_gemini.noter(e)
+
+
 def _modele(args, kwargs):
     return kwargs.get("model") or (args[0] if args and isinstance(args[0], str) else "")
 
@@ -46,7 +51,11 @@ def installer() -> bool:
     def sync(orig):
         @functools.wraps(orig)
         def f(self, *args, **kwargs):
-            r = orig(self, *args, **kwargs)
+            try:
+                r = orig(self, *args, **kwargs)
+            except Exception as e:
+                _echec(e)
+                raise
             _noter(_modele(args, kwargs), r)
             return r
         return f
@@ -54,7 +63,11 @@ def installer() -> bool:
     def asynchrone(orig):
         @functools.wraps(orig)
         async def f(self, *args, **kwargs):
-            r = await orig(self, *args, **kwargs)
+            try:
+                r = await orig(self, *args, **kwargs)
+            except Exception as e:
+                _echec(e)
+                raise
             _noter(_modele(args, kwargs), r)
             return r
         return f
@@ -68,6 +81,9 @@ def installer() -> bool:
                     if getattr(morceau, "usage_metadata", None) is not None:
                         derniere = morceau   # l'usage est cumulé : le dernier morceau qui en porte fait foi
                     yield morceau
+            except Exception as e:
+                _echec(e)
+                raise
             finally:
                 if derniere is not None:
                     _noter(_modele(args, kwargs), derniere)
@@ -76,7 +92,11 @@ def installer() -> bool:
     def flux_asynchrone(orig):
         @functools.wraps(orig)
         async def f(self, *args, **kwargs):
-            source = await orig(self, *args, **kwargs)
+            try:
+                source = await orig(self, *args, **kwargs)
+            except Exception as e:
+                _echec(e)
+                raise
 
             async def suivre():
                 derniere = None
@@ -85,6 +105,9 @@ def installer() -> bool:
                         if getattr(morceau, "usage_metadata", None) is not None:
                             derniere = morceau
                         yield morceau
+                except Exception as e:
+                    _echec(e)
+                    raise
                 finally:
                     if derniere is not None:
                         _noter(_modele(args, kwargs), derniere)
