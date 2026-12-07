@@ -40,6 +40,52 @@ def extraire_personnes_proactif(texte):
         return mots_nombres.get(valeur)
     return None
 
+async def _generer_recette(nom_recette, nb_personnes):
+    """Gemini écrit la recette dosée pour `nb_personnes` ; elle est affichée sur le HUD et la phrase à dire est rendue."""
+    prompt = (
+        f"Génère une recette de cuisine pour \"{nom_recette}\", spécifiquement adaptée et dosée pour {nb_personnes} personnes. "
+        "Le résultat doit être un objet JSON STRICTEMENT du format suivant :\n"
+        "```json\n{\n  \"recipe_title\": \"Nom de la recette\",\n  \"ingredients\": [\"Ingrédient 1\", \"Ingrédient 2\"],\n  \"instructions\": [\"Étape 1\", \"Étape 2\"]\n}\n```\n"
+        "Assure-toi que les valeurs des tableaux `ingredients` et `instructions` sont des chaînes de caractères simples avec les proportions exactes recalculées pour "
+        f"{nb_personnes} personnes. Ne rajoute aucun texte avant ou après le JSON. Si tu ne trouves pas la recette, réponds avec un JSON vide comme ceci : {{}}."
+    )
+    try:
+        print("[Recipe Resolver] Appel à Gemini pour générer la recette adaptée...")
+
+        def call_gemini():
+            return builtins.client.models.generate_content(
+                model=builtins.CHOSEN_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(response_mime_type="application/json")
+            )
+
+        response = await asyncio.to_thread(call_gemini)
+        recipe_data = json.loads(response.text)
+        if not (recipe_data and isinstance(recipe_data, dict) and recipe_data.get("recipe_title")):
+            print("[Recipe Resolver] Aucune recette valide générée.")
+            return "Désolé, je n'ai pas pu trouver de recette pour cela."
+        title = recipe_data.get("recipe_title", "")
+        ingredients = recipe_data.get("ingredients", [])
+        instructions = recipe_data.get("instructions", [])
+        print(f"[Recipe Resolver] Recette générée : {title}")
+        await builtins.send_action_to_frontend({
+            "type": "show_recipe",
+            "recipe_title": title,
+            "ingredients": ingredients,
+            "instructions": instructions,
+        })
+        ingredients_text = ", ".join(ingredients)
+        instructions_text = " ".join([f"Étape {i+1} : {inst}" for i, inst in enumerate(instructions)])
+        return (
+            f"J'ai affiché la recette de {title} sur l'hud{nom_virgule()}. "
+            f"Voici la liste des ingrédients requis : {ingredients_text}. "
+            f"Concernant les étapes de préparation : {instructions_text}. Bon appétit !"
+        )
+    except Exception as e:
+        print(f"[Recipe Resolver] Erreur de traitement : {e}")
+        return "Désolé, une erreur est survenue lors de la recherche de la recette."
+
+
 async def resoudre_recipe(cmd):
     t = nettoyer_accent(cmd.lower().strip())
 
@@ -79,62 +125,7 @@ async def resoudre_recipe(cmd):
             # Réinitialiser le contexte immédiatement
             builtins.recipe_context = None
             
-            # Appel à Gemini pour générer la recette adaptée
-            prompt = (
-                f"Génère une recette de cuisine pour \"{recipe_name}\", spécifiquement adaptée et dosée pour {nb_personnes} personnes. "
-                "Le résultat doit être un objet JSON STRICTEMENT du format suivant :\n"
-                "```json\n{\n  \"recipe_title\": \"Nom de la recette\",\n  \"ingredients\": [\"Ingrédient 1\", \"Ingrédient 2\"],\n  \"instructions\": [\"Étape 1\", \"Étape 2\"]\n}\n```\n"
-                "Assure-toi que les valeurs des tableaux `ingredients` et `instructions` sont des chaînes de caractères simples avec les proportions exactes recalculées pour "
-                f"{nb_personnes} personnes. Ne rajoute aucun texte avant ou après le JSON. Si tu ne trouves pas la recette, réponds avec un JSON vide comme ceci : {{}}."
-            )
-            
-            try:
-                print("[Recipe Resolver] Appel à Gemini pour générer la recette adaptée...")
-                def call_gemini():
-                    return builtins.client.models.generate_content(
-                        model=builtins.CHOSEN_MODEL,
-                        contents=prompt,
-                        config=types.GenerateContentConfig(
-                            response_mime_type="application/json"
-                        )
-                    )
-                
-                response = await asyncio.to_thread(call_gemini)
-                recipe_data = json.loads(response.text)
-                
-                if recipe_data and isinstance(recipe_data, dict) and recipe_data.get("recipe_title"):
-                    title = recipe_data.get("recipe_title", "")
-                    ingredients = recipe_data.get("ingredients", [])
-                    instructions = recipe_data.get("instructions", [])
-                    
-                    print(f"[Recipe Resolver] Recette générée : {title}")
-                    
-                    # Envoi au HUD
-                    await builtins.send_action_to_frontend({
-                        "type": "show_recipe",
-                        "recipe_title": title,
-                        "ingredients": ingredients,
-                        "instructions": instructions,
-                    })
-                    
-                    # Construction de la lecture complète
-                    ingredients_text = ", ".join(ingredients)
-                    instructions_text = " ".join([f"Étape {i+1} : {inst}" for i, inst in enumerate(instructions)])
-                    
-                    # Correction de répétition dans le titre
-                    vocal_response = (
-                        f"J'ai affiché la recette de {title} sur l'hud{nom_virgule()}. "
-                        f"Voici la liste des ingrédients requis : {ingredients_text}. "
-                        f"Concernant les étapes de préparation : {instructions_text}. Bon appétit !"
-                    )
-                    return vocal_response
-                else:
-                    print("[Recipe Resolver] Aucune recette valide générée.")
-                    return "Désolé, je n'ai pas pu trouver de recette pour cela."
-                    
-            except Exception as e:
-                print(f"[Recipe Resolver] Erreur de traitement : {e}")
-                return "Désolé, une erreur est survenue lors de la recherche de la recette."
+            return await _generer_recette(recipe_name, nb_personnes)
 
     # 2. PREMIÈRE DEMANDE DE RECETTE (DETECTION PAR MOTS CLÉS)
     recipe_patterns = [
@@ -177,57 +168,7 @@ async def resoudre_recipe(cmd):
             if not recipe_name_clean:
                 recipe_name_clean = recipe_name
 
-            prompt = (
-                f"Génère une recette de cuisine pour \"{recipe_name_clean}\", spécifiquement adaptée et dosée pour {nb_personnes} personnes. "
-                "Le résultat doit être un objet JSON STRICTEMENT du format suivant :\n"
-                "```json\n{\n  \"recipe_title\": \"Nom de la recette\",\n  \"ingredients\": [\"Ingrédient 1\", \"Ingrédient 2\"],\n  \"instructions\": [\"Étape 1\", \"Étape 2\"]\n}\n```\n"
-                "Assure-toi que les valeurs des tableaux `ingredients` et `instructions` sont des chaînes de caractères simples avec les proportions exactes recalculées pour "
-                f"{nb_personnes} personnes. Ne rajoute aucun texte avant ou après le JSON. Si tu ne trouves pas la recette, réponds avec un JSON vide comme ceci : {{}}."
-            )
-            
-            try:
-                print("[Recipe Resolver] Appel à Gemini pour générer la recette adaptée...")
-                def call_gemini():
-                    return builtins.client.models.generate_content(
-                        model=builtins.CHOSEN_MODEL,
-                        contents=prompt,
-                        config=types.GenerateContentConfig(
-                            response_mime_type="application/json"
-                        )
-                    )
-                
-                response = await asyncio.to_thread(call_gemini)
-                recipe_data = json.loads(response.text)
-                
-                if recipe_data and isinstance(recipe_data, dict) and recipe_data.get("recipe_title"):
-                    title = recipe_data.get("recipe_title", "")
-                    ingredients = recipe_data.get("ingredients", [])
-                    instructions = recipe_data.get("instructions", [])
-                    
-                    print(f"[Recipe Resolver] Recette générée : {title}")
-                    
-                    # Envoi au HUD
-                    await builtins.send_action_to_frontend({
-                        "type": "show_recipe",
-                        "recipe_title": title,
-                        "ingredients": ingredients,
-                        "instructions": instructions,
-                    })
-                    
-                    ingredients_text = ", ".join(ingredients)
-                    instructions_text = " ".join([f"Étape {i+1} : {inst}" for i, inst in enumerate(instructions)])
-                    
-                    # Correction de répétition dans le titre
-                    return (
-                        f"J'ai affiché la recette de {title} sur l'hud{nom_virgule()}. "
-                        f"Voici la liste des ingrédients requis : {ingredients_text}. "
-                        f"Concernant les étapes de préparation : {instructions_text}. Bon appétit !"
-                    )
-                else:
-                    return "Désolé, je n'ai pas pu trouver de recette pour cela."
-            except Exception as e:
-                print(f"[Recipe Resolver] Erreur de traitement : {e}")
-                return "Désolé, une erreur est survenue lors de la recherche de la recette."
+            return await _generer_recette(recipe_name_clean, nb_personnes)
 
         # SINON : Enregistrer le contexte et poser la question du nombre de personnes
         import time as _t_ctx

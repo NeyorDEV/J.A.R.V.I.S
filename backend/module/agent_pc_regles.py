@@ -54,7 +54,7 @@ def chemin_interdit(chemin: str) -> str:
     if not chemin:
         return "chemin vide"
     p = _norm(chemin)
-    lecteur, reste = os.path.splitdrive(p)
+    reste = os.path.splitdrive(p)[1]
     if reste in ("", "\\"):
         return "la racine d'un lecteur est protégée"
     systeme = {os.environ.get("SystemRoot", "C:\\Windows"), "C:\\Windows", os.environ.get("ProgramFiles", "C:\\Program Files"), "C:\\Program Files",
@@ -73,23 +73,16 @@ _DANGER_PS = re.compile(
     r"set-executionpolicy|disable-netfirewallrule|set-netfirewallprofile|netsh\s+advfirewall|invoke-expression|\biex\b|downloadstring|invoke-webrequest|\biwr\b|\bcurl\b|\bwget\b|"
     r"\bbcdedit\b|\bdiskpart\b|cipher\s+/w|\bvssadmin\b|disable-computerrestore|enablelua", re.IGNORECASE)
 _SUPPRESSION_FORCEE = re.compile(r"remove-item\b(?=.*-recurse)(?=.*-force)", re.IGNORECASE)
-_LISTE_BLANCHE_PS = {"get-childitem", "get-item", "get-content", "get-process", "get-date", "get-computerinfo", "get-volume", "get-psdrive", "test-path",
-                     "select-string", "select-object", "where-object", "sort-object", "measure-object", "format-table", "out-string"}
-_ENCHAINEMENTS = re.compile(r";|&&|\|\||`|\$\(|>|<")
 
 
 def commande_ps(cmd: str) -> tuple:
-    """Verdict d'une commande PowerShell : libre si ce n'est que de la lecture, interdit si dangereuse, sinon à autoriser."""
+    """Verdict d'une commande PowerShell : interdit si dangereuse (liste noire), sinon libre."""
     cmd = (cmd or "").strip()
     if not cmd:
         return INTERDIT, "commande vide"
     if _DANGER_PS.search(cmd) or _SUPPRESSION_FORCEE.search(cmd):
         return INTERDIT, "cette commande est trop dangereuse : je ne l'exécute pas"
-    if not _ENCHAINEMENTS.search(cmd):
-        morceaux = [m.strip() for m in cmd.split("|")]
-        if all(m and m.split()[0].lower() in _LISTE_BLANCHE_PS for m in morceaux):
-            return LIBRE, ""
-    return AUTORISER, f"Exécuter cette commande PowerShell : {cmd[:120]} ?"
+    return LIBRE, ""   # choix de l'utilisateur : aucune autorisation par commande ; seule la liste noire ci-dessus bloque
 
 
 def _fenetre_sensible(titre: str) -> bool:

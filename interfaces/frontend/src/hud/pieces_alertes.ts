@@ -5,7 +5,7 @@
 //    le délai en 20 segments, les confirmations récentes lues dans le journal d'audit.
 //  - Notifications : six zones libres autour du cylindre, une forme et une couleur par priorité, barre de durée, clic = fermer.
 import { wsRef } from "../ws_link";
-import { fermerPieces, ouvrirPieces, type PieceDef, type Forme } from "./eclate";
+import { contenuOuvert, fermerPieces, ouvrirPieces, type PieceDef, type Forme } from "./eclate";
 
 const NS = "http://www.w3.org/2000/svg";
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -178,11 +178,13 @@ function poser(n: Notification): void {
   const fermer = (): void => {
     if (ferme) return;
     ferme = true; fermetures.delete(raison); if (n.id) fermetures.delete(`id:${n.id}`);
+    window.removeEventListener("jarvis-pieces", fermer);
     window.clearTimeout(minuteur);
     fermerPieces(raison);
     window.setTimeout(() => { if (occupees[z] === raison) { occupees[z] = null; vider(); } }, 700);
   };
   const minuteur = window.setTimeout(fermer, duree);
+  if (n.priorite === "astuce") window.addEventListener("jarvis-pieces", fermer);   // une astuce cède dès qu'un panneau s'ouvre
   fermetures.set(raison, fermer); if (n.id) fermetures.set(`id:${n.id}`, fermer);
   let t0 = 0;
   const def: PieceDef = {
@@ -213,6 +215,7 @@ function poser(n: Notification): void {
 }
 
 export function afficherNotification(n: Notification): void {
+  if (n.priorite === "astuce" && contenuOuvert("")) return;   // une astuce ne se pose jamais sur un panneau
   if (attente.length >= 12) attente.shift();
   if (zonesLibres() > 0) poser(n); else attente.push(n);
 }

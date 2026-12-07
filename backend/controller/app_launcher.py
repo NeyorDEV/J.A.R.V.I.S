@@ -438,6 +438,35 @@ _APPS_CATALOGUE["ubisoft connect"] = _APPS_CATALOGUE["ubisoft"]
 _APPS_CATALOGUE["uplay"]          = _APPS_CATALOGUE["ubisoft"]
 _APPS_CATALOGUE["gog galaxy"]     = _APPS_CATALOGUE["gog"]
 _APPS_CATALOGUE["visual studio code"] = _APPS_CATALOGUE["vscode"]
+
+
+_CLES_PERSO = set()   # clés du catalogue venant des Paramètres (retirées puis relues à chaque rechargement)
+
+
+def _charger_custom_apps():
+    """Ajoute au catalogue les applications saisies dans les Paramètres (clé `custom_apps` de jarvis_config.json : label + exe_path).
+    Une application intégrée de même nom reste prioritaire."""
+    import json
+    for cle in _CLES_PERSO:
+        _APPS_CATALOGUE.pop(cle, None)
+    _CLES_PERSO.clear()
+    try:
+        chemin = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "jarvis_config.json")
+        with open(chemin, "r", encoding="utf-8") as f:
+            apps = json.load(f).get("custom_apps") or []
+    except (OSError, ValueError):
+        return
+    for app in apps:
+        label = str(app.get("label", "")).strip()
+        exe = str(app.get("exe_path", "")).strip().strip('"')
+        cle = label.lower()
+        if not cle or not exe or cle in _APPS_CATALOGUE:
+            continue
+        _APPS_CATALOGUE[cle] = {"label": label, "noms": [os.path.basename(exe)], "hints": [exe]}
+        _CLES_PERSO.add(cle)
+
+
+_charger_custom_apps()
 _APPS_CATALOGUE["vs code"]        = _APPS_CATALOGUE["vscode"]
 _APPS_CATALOGUE["code"]           = _APPS_CATALOGUE["vscode"]
 _APPS_CATALOGUE["premiere pro"]   = _APPS_CATALOGUE["premiere"]

@@ -77,6 +77,7 @@ def _nom_moteur(brut):
     return brut
 
 
+TITRE_FENETRE = "J.A.R.V.I.S - console"   # « regarde mon écran » et les agents sautent la console grâce à ce titre
 _FOND = "#050b12"
 _NEON = {"cyan": "#00e5ff", "green": "#3ddc97", "yellow": "#ffb020", "red": "#ff5a5f", "steel_blue": "#3d8bff"}
 
@@ -98,6 +99,12 @@ def _barre(valeur, largeur=12, couleur="#00e5ff", suffixe=None):
     t.append("▱" * (largeur - pleins), style="#1c3140")
     t.append(suffixe if suffixe is not None else f" {valeur:>3.0f} %", style="grey62")
     return t
+
+
+def _parle(speech):
+    # getattr : le fil d'affichage peut voir core.speech à moitié importé ; une exception le tuerait (console figée)
+    file = getattr(speech, "parole_queue", None)
+    return bool(getattr(speech, "is_speaking", False) or (file and not file.empty()))
 
 
 def _duree(s):
@@ -159,7 +166,7 @@ class _Console:
     # ── Classement ──────────────────────────────────────────────────────────
     def _traiter(self, brut, source):
         m = _RE_TAG.match(brut)
-        symbole, tag, reste = (m.group(1).strip(), m.group(2).strip(), m.group(3).strip()) if m else ("", "", brut.strip())
+        tag, reste = (m.group(2).strip(), m.group(3).strip()) if m else ("", brut.strip())
         TAG = tag.upper()
         bas = brut.lower()
 
@@ -370,7 +377,11 @@ class _Console:
                 return self._tableau_de_bord()
         except Exception:
             pass
-        return self._bandeau_compact()
+        try:
+            return self._bandeau_compact()
+        except Exception as e:   # jamais d'exception vers le fil de rich : il ne repartirait pas
+            from rich.text import Text
+            return Text(f"J.A.R.V.I.S · {e}")
 
     def _composants(self):
         """Pièces du tableau de bord : en-tête, panneaux moteurs / voix / ressources, état du micro."""
@@ -381,7 +392,7 @@ class _Console:
 
         cy, bl, am, ve, gr = "#00e5ff", "#3d8bff", "#ffb020", "#3ddc97", "grey50"
         speech = sys.modules.get("core.speech")
-        parle = bool(speech and (speech.is_speaking or not speech.parole_queue.empty()))
+        parle = _parle(speech)
         if not self.pret:
             micro = (T("démarrage"), gr)
         elif getattr(shared, "MIC_MUTED", False):
@@ -612,7 +623,7 @@ class _Console:
             t.append("    ")
 
         speech = sys.modules.get("core.speech")
-        parle = bool(speech and (speech.is_speaking or not speech.parole_queue.empty()))
+        parle = _parle(speech)
         l1, l2, l3 = Text(), Text(), Text()
 
         if not self.pret:
@@ -876,6 +887,11 @@ def installer_console():
                        "stderr" if file in (sys.stderr, sys.__stderr__) else "stdout")
 
     builtins.print = _print
+    try:
+        import ctypes
+        ctypes.windll.kernel32.SetConsoleTitleW(TITRE_FENETRE)
+    except Exception:  # hors Windows
+        pass
     sys.stdout = _Flux(_CONSOLE, "stdout")
     sys.stderr = _Flux(_CONSOLE, "stderr")
     _CONSOLE.console.print()

@@ -36,7 +36,6 @@ jarvis_actif = False
 dernier_message = 0
 dernier_parle_time = 0
 STOP_PARLER = False
-is_listening = False
 is_speaking = False
 MIC_MUTED = False
 MIC_NEED_RELOAD = False
@@ -48,7 +47,6 @@ VOICE_BIOMETRICS = None
 ACTIVE_SPEAKER = "neyor"
 # Globe 3D affiché ? (signalé par le frontend, message « globe_state ») — sert au zoom vocal
 GLOBE_VISIBLE = False
-SPEAKER_ANNOUNCED = None
 LOCUTEUR_PRECEDENT = None   # profil de la voix de la phrase d'avant, invités compris (core/nommer.py)
 NOMME_LE = {}               # profil -> date (AAAA-MM-JJ) où JARVIS l'a nommé dans une réponse
 NOM_A_DIRE = None           # (prénom, profil, instant) armé pour la prochaine phrase de JARVIS
@@ -59,7 +57,6 @@ ENROLEMENT_CLAVIER = False  # « enregistre ma voix » tapé au clavier du HUD �
 
 # ── Clés API et clients des moteurs IA (affectés par core/ai_clients.py) ─────
 GEMINI_API_KEY = None
-YOUTUBE_API_KEY = None
 XAI_API_KEY = None
 SERPAPI_API_KEY = None
 GROQ_API_KEY = None

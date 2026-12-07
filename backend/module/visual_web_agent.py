@@ -353,13 +353,7 @@ class VisualWebAgent:
             return None
         
         # Obtenir les dimensions réelles de la page
-        try:
-            viewport = await self.page.evaluate("() => ({ width: window.innerWidth, height: window.innerHeight })")
-            width = viewport["width"]
-            height = viewport["height"]
-        except Exception:
-            width = SCREENSHOT_W
-            height = SCREENSHOT_H
+        width, height = await self._taille_viewport()
 
         try:
             raw, b64 = await self._screenshot_b64()
@@ -508,18 +502,20 @@ class VisualWebAgent:
         except Exception:
             pass
 
+    async def _taille_viewport(self):
+        """(largeur, hauteur) réelles du viewport à l'instant T ; à défaut, la taille des captures."""
+        try:
+            viewport = await self.page.evaluate("() => ({ width: window.innerWidth, height: window.innerHeight })")
+            return viewport["width"], viewport["height"]
+        except Exception:
+            return SCREENSHOT_W, SCREENSHOT_H
+
     async def _click_at_box(self, box: list):
         """Clique au centre d'une bounding box normalisée [ymin, xmin, ymax, xmax]."""
         ymin, xmin, ymax, xmax = box
         
         # Récupérer la taille réelle du viewport à l'instant T
-        try:
-            viewport = await self.page.evaluate("() => ({ width: window.innerWidth, height: window.innerHeight })")
-            width = viewport["width"]
-            height = viewport["height"]
-        except Exception:
-            width = SCREENSHOT_W
-            height = SCREENSHOT_H
+        width, height = await self._taille_viewport()
             
         cx = int(((xmin + xmax) / 2 / 1000) * width)
         cy = int(((ymin + ymax) / 2 / 1000) * height)
@@ -537,13 +533,7 @@ class VisualWebAgent:
         """Clique dans un champ et tape du texte."""
         ymin, xmin, ymax, xmax = box
         
-        try:
-            viewport = await self.page.evaluate("() => ({ width: window.innerWidth, height: window.innerHeight })")
-            width = viewport["width"]
-            height = viewport["height"]
-        except Exception:
-            width = SCREENSHOT_W
-            height = SCREENSHOT_H
+        width, height = await self._taille_viewport()
             
         cx = int(((xmin + xmax) / 2 / 1000) * width)
         cy = int(((ymin + ymax) / 2 / 1000) * height)
@@ -1336,13 +1326,7 @@ class VisualWebAgent:
                         box = data["box"]
                         ymin, xmin, ymax, xmax = box
                         
-                        try:
-                            viewport = await self.page.evaluate("() => ({ width: window.innerWidth, height: window.innerHeight })")
-                            width = viewport["width"]
-                            height = viewport["height"]
-                        except Exception:
-                            width = SCREENSHOT_W
-                            height = SCREENSHOT_H
+                        width, height = await self._taille_viewport()
                             
                         cx = int(((xmin + xmax) / 2 / 1000) * width)
                         cy = int(((ymin + ymax) / 2 / 1000) * height)

@@ -15,8 +15,9 @@ import ipaddress
 import json
 import re
 import time
-from datetime import datetime
 from urllib.parse import urlsplit
+
+from module.agent_boucle import appeler, appels_de, contenus_tours, jetons_de, resumer
 
 MAX_ETAPES = 40
 MAX_DUREE_S = 480
@@ -24,7 +25,6 @@ MAX_JETONS = 1_500_000
 MAX_ELEMENTS = 120
 _ECHECS = ("Refusé", "La page a changé", "Erreur", "Impossible", "Aucun")
 DELAI_CURSEUR = 0.3   # secondes : le curseur de JARVIS voyage jusqu'à l'élément avant l'action (0 = pas d'attente, pour les tests)
-VUES_COMPLETES = 2   # seules les 2 dernières vues de page restent entières dans la conversation (les anciennes sont résumées par « supprimée »)
 
 _ENGAGE = re.compile(r"\b(r[ée]serv\w*|confirm\w*|valid\w*|pay\w*|command\w*|achet\w*|envoy\w*|soumett\w*|supprim\w*|annul\w*|publi\w*|abonn\w*|book\w*|buy|order\w*|submit|delete|send|checkout)\b", re.IGNORECASE)
 _INOFFENSIF = re.compile(r"^\s*(confirmer|appliquer)\s*$", re.IGNORECASE)   # « Confirmer » seul : bouton d'un calendrier ou d'un filtre ; hors page de paiement il n'engage rien
@@ -459,17 +459,7 @@ class AgentWeb:
 
     # ── boucle ────────────────────────────────────────────────────────────────────────────────────────────
     def _contenus(self, tache: str, tours: list):
-        from google.genai import types
-        debut = f"Nous sommes le {datetime.now().strftime('%A %d/%m/%Y')}, il est {datetime.now().strftime('%H:%M')}.\nTâche de l'utilisateur : {tache}"
-        contenus = [types.Content(role="user", parts=[types.Part(text=debut)])]
-        for k, (reponse_modele, resultats) in enumerate(tours):
-            contenus.append(reponse_modele)
-            recent = k >= len(tours) - VUES_COMPLETES
-            parts = [types.Part.from_function_response(name=n, response={"resultat": r, "vue": v if recent else "(vue supprimée : trop ancienne)"}) for n, r, v in resultats]
-            if self._image and k == len(tours) - 1:   # la capture ne concerne que la dernière vue
-                parts.append(types.Part.from_bytes(data=self._image, mime_type="image/jpeg"))
-            contenus.append(types.Content(role="user", parts=parts))
-        return contenus
+        return contenus_tours("Tâche", tache, tours, self._image)
 
     async def _capturer(self) -> bytes | None:
         try:
@@ -481,13 +471,7 @@ class AgentWeb:
         from google.genai import types
         config = types.GenerateContentConfig(system_instruction=_SYSTEME, tools=_declarations(), temperature=0.2,
                                              automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
-        derniere = None
-        for modele in self._modeles:
-            try:
-                return await asyncio.wait_for(self._client.aio.models.generate_content(model=modele, contents=contenus, config=config), 90)
-            except Exception as e:
-                derniere = e
-        raise derniere or RuntimeError("aucun modèle disponible")
+        return await appeler(self._client, self._modeles, contenus, config)
 
     async def _conclure(self, tache_complete: str, tours: list, raison: str) -> str:
         """Budget épuisé : un dernier appel SANS outil demande au modèle de résumer ce qu'il a appris (jamais une adresse à lire à voix haute)."""
@@ -498,13 +482,9 @@ class AgentWeb:
                 f"Tu dois t'arrêter ({raison}). Sans appeler d'outil, résume en 2 à 4 phrases pour l'utilisateur ce que tu as trouvé (résultats précis, horaires) et ce qui n'a pas pu être fait. "
                 "Ne cite aucune adresse web. Notes :\n" + "\n".join(self.notes)))]))
             config = types.GenerateContentConfig(system_instruction=_SYSTEME, temperature=0.2)
-            for modele in self._modeles:
-                try:
-                    r = await asyncio.wait_for(self._client.aio.models.generate_content(model=modele, contents=contenus, config=config), 60)
-                    if (r.text or "").strip():
-                        return f"Je m'arrête ({raison}). " + r.text.strip()
-                except Exception:
-                    continue
+            texte = await resumer(self._client, self._modeles, contenus, config)
+            if texte:
+                return f"Je m'arrête ({raison}). " + texte
         except Exception:
             pass
         return f"Je m'arrête : {raison}, sans résultat concluant."
@@ -546,12 +526,9 @@ class AgentWeb:
             _t0 = time.monotonic()
             reponse = await self._appeler(self._contenus(tache_complete, tours))
             _t_modele = time.monotonic() - _t0
-            try:
-                self.jetons += int(getattr(reponse.usage_metadata, "prompt_token_count", 0) or 0)
-            except (TypeError, ValueError):
-                pass
+            self.jetons += jetons_de(reponse)
             contenu = reponse.candidates[0].content
-            appels = [p.function_call for p in (contenu.parts or []) if getattr(p, "function_call", None)]
+            appels = appels_de(contenu)
             if not appels:
                 return (reponse.text or "").strip() or "L'agent n'a pas rendu de compte rendu."
             resultats = []

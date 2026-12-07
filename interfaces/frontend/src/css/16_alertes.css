@@ -61,3 +61,7 @@ body.hud-alerte-ok .ec-piece[data-raison="confirmation"] { --al: #39ff88; --al-t
 .al-tip .ec-in { border: 1px dashed rgba(127, 220, 255, 0.45); border-top-color: rgba(127, 220, 255, 0.45); background: rgba(10, 16, 26, 0.7); }
 .al-tip .ec-val { color: #00e5ff; }
 .ec-piece[data-raison="confirmation"] svg text { fill: #ffd0d8; }
+
+/* Jamais deux jeux de pièces l'un sur l'autre : confirmation, question et notifications passent devant, le reste se cache (hud/eclate.ts, majCede) */
+#eclate-couche.ec-cede .ec-piece:not([data-raison="confirmation"]):not([data-raison="question"]):not([data-raison^="notif-"]) { visibility: hidden !important; }
+#eclate-couche.ec-cede-fort .ec-piece[data-raison^="notif-"] { visibility: hidden !important; }

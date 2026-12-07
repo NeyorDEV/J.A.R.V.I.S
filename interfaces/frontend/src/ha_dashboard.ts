@@ -510,10 +510,6 @@ function showError(msg: string): void {
   }
 }
 
-export function updateHAWS(_ws_inutile: WebSocket | null): void {
-  // La connexion courante est lue dans wsRef à chaque envoi (voir _ws)
-}
-
 // ── Pinned Widgets Logic ─────────────────────────────────────────────────────
 
 function getPinnedPositions(): PinnedPositionsMap {

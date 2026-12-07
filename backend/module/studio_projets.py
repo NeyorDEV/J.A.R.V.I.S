@@ -66,7 +66,8 @@ class Projets:
         base = slugifier(nom)
         n, k = base, 2
         while os.path.exists(os.path.join(self.racine, n)):
-            n, k = f"{base[:36]}-{k}", k + 1
+            suffixe = f"-{k}"
+            n, k = base[:40 - len(suffixe)].rstrip("-") + suffixe, k + 1   # 40 caractères au plus, sans couper le nom plus que nécessaire
         os.makedirs(os.path.join(self.racine, n))
         self._demarrer_suivi(n, "création")
         return n

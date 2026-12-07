@@ -1,7 +1,7 @@
 import { wsRef } from "../ws_link";
-import { apiKeysButtonEl, apiKeysCloseBtn, apiKeysSaveBtn, haPanel, jarvisMenuBtn, jarvisMenuDropdown, keyboardHudEl, keyboardToggleButtonEl, settingsCameraSelect, settingsModalEl, subtitleToggleButtonEl } from "./dom_refs";
+import { apiKeysButtonEl, apiKeysCloseBtn, apiKeysSaveBtn, haPanel, jarvisMenuBtn, jarvisMenuDropdown, keyboardHudEl, keyboardToggleButtonEl, settingsModalEl, subtitleToggleButtonEl } from "./dom_refs";
 import { showHelpHUD } from "./help_hud";
-import { closeSettingsModal, openSettingsModal } from "./settings";
+import { closeSettingsModal, openSettingsModal, remplirListeCameras } from "./settings";
 import { hudState } from "./state";
 import { closeUninstallerPanel, openUninstallerPanel } from "../panels/uninstaller_panel";
 
@@ -115,27 +115,7 @@ export function initMenu(): void {
         wsRef.current.send(JSON.stringify({ type: "get_settings" }));
       }
 
-      // Énumération autonome des caméras
-      if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
-        navigator.mediaDevices.enumerateDevices()
-          .then(devices => {
-            const cameras = devices.filter(d => d.kind === "videoinput");
-            if (settingsCameraSelect) {
-              settingsCameraSelect.innerHTML = '<option value="">-- Détection automatique --</option>';
-              cameras.forEach((cam, index) => {
-                const opt = document.createElement("option");
-                opt.value = cam.deviceId;
-                opt.textContent = cam.label || `Caméra ${index + 1} (${cam.deviceId.substring(0, 5)}...)`;
-                settingsCameraSelect.appendChild(opt);
-              });
-                            const savedCam = localStorage.getItem("jarvis-camera-id") || "";
-              settingsCameraSelect.value = savedCam;
-            }
-          })
-          .catch(err => {
-            console.error("Erreur lors de l'énumération des caméras:", err);
-          });
-      }
+      remplirListeCameras();
     });
   }
 

@@ -9,6 +9,29 @@ import os
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# Sous-dossiers à supprimer (cache pur, pas les données utilisateur critiques)
+_DOSSIERS_CACHE = ("Cache", "Code Cache", "Service Worker", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache", "blob_storage", "Session Storage")
+
+
+def _supprimer_caches():
+    """Supprime les sous-dossiers de cache de %APPDATA%\\pywebview\\EBWebView\\Default\\.
+    Rend None si ce dossier n'existe pas (premier démarrage), sinon la liste de (nom, erreur ou None) pour chaque cache présent."""
+    import shutil
+    dossier = os.path.join(os.environ.get("APPDATA", ""), "pywebview", "EBWebView", "Default")
+    if not os.path.isdir(dossier):
+        return None
+    resultats = []
+    for nom in _DOSSIERS_CACHE:
+        cible = os.path.join(dossier, nom)
+        if os.path.isdir(cible):
+            try:
+                shutil.rmtree(cible)
+                resultats.append((nom, None))
+            except Exception as e:
+                resultats.append((nom, e))
+    return resultats
+
+
 # ── NETTOYAGE CACHE WEBVIEW (anti-cache après mise à jour) ─────────────────
 def purger_cache_webview_si_mise_a_jour(CURRENT_VERSION):
     """
@@ -16,7 +39,6 @@ def purger_cache_webview_si_mise_a_jour(CURRENT_VERSION):
     notée dans le fichier marqueur diffère de CURRENT_VERSION.
     L'interface est ainsi rechargée à neuf après une mise à jour.
     """
-    import shutil
     app_dir = _BASE_DIR
     marker_file = os.path.join(app_dir, ".jarvis_cache_version")
 
@@ -42,38 +64,10 @@ def purger_cache_webview_si_mise_a_jour(CURRENT_VERSION):
     except Exception:
         pass
 
-    # Libérer les verrous en fermant les processus WebView2 résiduels
-    import subprocess
-    try:
-        subprocess.run(["taskkill", "/F", "/IM", "msedgewebview2.exe"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except Exception:
-        pass
-
-    # Le cache pywebview est dans %APPDATA%\pywebview\EBWebView\Default\
-    appdata = os.environ.get("APPDATA", "")
-    webview_data_dir = os.path.join(appdata, "pywebview", "EBWebView", "Default")
-
-    # Sous-dossiers à supprimer (cache pur, pas les données utilisateur critiques)
-    cache_folders = [
-        "Cache",
-        "Code Cache",
-        "Service Worker",
-        "GPUCache",
-        "DawnGraphiteCache",
-        "DawnWebGPUCache",
-        "blob_storage",
-        "Session Storage",
-    ]
-
-    if os.path.isdir(webview_data_dir):
-        for folder in cache_folders:
-            target = os.path.join(webview_data_dir, folder)
-            if os.path.isdir(target):
-                try:
-                    shutil.rmtree(target)
-                    print(f"[CACHE]   ✓ Supprimé : {folder}")
-                except Exception as e:
-                    print(f"[CACHE]   ✗ Erreur sur {folder} : {e}")
+    resultats = _supprimer_caches()
+    if resultats is not None:
+        for nom, erreur in resultats:
+            print(f"[CACHE]   ✓ Supprimé : {nom}" if erreur is None else f"[CACHE]   ✗ Erreur sur {nom} : {erreur}")
         print("[CACHE] Cache WebView2 vidé.")
     else:
         print("[CACHE] Pas de dossier WebView2 : sans doute un premier démarrage.")
@@ -92,30 +86,13 @@ def purger_cache_webview():
     Sans tuer les processus actifs pour éviter tout écran noir ou crash de fenêtre.
     Retourne True si succès, False sinon.
     """
-    import shutil
-    appdata = os.environ.get("APPDATA", "")
-    webview_data_dir = os.path.join(appdata, "pywebview", "EBWebView", "Default")
-    cache_folders = [
-        "Cache",
-        "Code Cache",
-        "Service Worker",
-        "GPUCache",
-        "DawnGraphiteCache",
-        "DawnWebGPUCache",
-        "blob_storage",
-        "Session Storage",
-    ]
     success = True
-    if os.path.isdir(webview_data_dir):
-        for folder in cache_folders:
-            target = os.path.join(webview_data_dir, folder)
-            if os.path.isdir(target):
-                try:
-                    shutil.rmtree(target)
-                    print(f"[CACHE] Manuel — Supprimé : {folder}")
-                except Exception as e:
-                    print(f"[CACHE] Manuel — Erreur : {folder} : {e}")
-                    success = False
+    for nom, erreur in _supprimer_caches() or []:
+        if erreur is None:
+            print(f"[CACHE] Manuel — Supprimé : {nom}")
+        else:
+            print(f"[CACHE] Manuel — Erreur : {nom} : {erreur}")
+            success = False
     # Réinitialiser le marqueur pour forcer un rechargement au prochain lancement
     app_dir = _BASE_DIR
     marker_file = os.path.join(app_dir, ".jarvis_cache_version")

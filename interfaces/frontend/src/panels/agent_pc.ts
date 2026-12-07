@@ -6,7 +6,7 @@
 // Repères blancs aux quatre coins de la fenêtre pilotée et curseur bleu de JARVIS : calque `#agent-pc-cadre` (css/22_agent_pc.css).
 // Maquette validée : scratch/maquette_agent_pc.html.
 import { wsRef } from "../ws_link";
-import { fermerPieces, ouvrirPieces, piecesOuvertes, rafraichirPieces, type PieceDef } from "../hud/eclate";
+import { contenuOuvert, fermerPieces, ouvrirPieces, piecesOuvertes, rafraichirPieces, type PieceDef } from "../hud/eclate";
 import { esc } from "./pm_utils";
 
 export interface EtatAgentPC {
@@ -19,6 +19,9 @@ export interface EtatAgentPC {
 const RAISON = "agent-pc";
 let etat: EtatAgentPC | null = null;
 let fermeture = 0;
+let effacee = false;   // pièces enfoncées pendant une demande d'autorisation
+// Un autre panneau ou écran de résultats s'ouvre : celui-ci lui cède la place et ne revient qu'à la mise à jour suivante, une fois l'autre refermé
+window.addEventListener("jarvis-pieces", (e) => { if ((e as CustomEvent).detail !== RAISON && piecesOuvertes(RAISON)) fermerPieces(RAISON); });
 let cadre: HTMLElement | null = null;
 
 const duree = (s: number): string => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`);
@@ -97,7 +100,11 @@ export function majAgentPC(e: EtatAgentPC): void {
     fermeture = window.setTimeout(() => { fermerPieces(RAISON); etat = null; }, 6000);
     return;
   }
-  if (e.attente) { if (piecesOuvertes(RAISON)) fermerPieces(RAISON); return; }   // la confirmation (OUI / NON) occupe l'écran
-  if (!piecesOuvertes(RAISON)) ouvrirPieces(RAISON, pieces(), undefined, true);
+  if (e.attente) {   // la confirmation (OUI / NON) occupe l'écran ; une seule fermeture (chaque appel relancerait l'animation d'enfoncement)
+    if (!effacee && piecesOuvertes(RAISON)) { fermerPieces(RAISON); effacee = true; }
+    return;
+  }
+  if (contenuOuvert(RAISON, ["studio", "agent-pc"])) return;   // un agent qui démarre remplace le compte rendu de l'autre ; le reste (panneau, écran de résultats) garde l'écran
+  if (effacee || !piecesOuvertes(RAISON)) { effacee = false; ouvrirPieces(RAISON, pieces()); }   // pas « direct » : les fiches de la roue (analyse des flux…) s'effacent au lieu de se superposer
   else rafraichirPieces(RAISON);
 }

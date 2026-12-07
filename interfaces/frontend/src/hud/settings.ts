@@ -211,27 +211,30 @@ export function openSettingsModal(tab?: string) {
     wsRef.current.send(JSON.stringify({ type: "get_settings" }));
   }
 
-  // Énumération des caméras détectées
-  if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
-    navigator.mediaDevices.enumerateDevices()
-      .then(devices => {
-        const cameras = devices.filter(d => d.kind === "videoinput");
-        if (settingsCameraSelect) {
-          settingsCameraSelect.innerHTML = '<option value="">-- Détection automatique --</option>';
-          cameras.forEach((cam, index) => {
-            const opt = document.createElement("option");
-            opt.value = cam.deviceId;
-            opt.textContent = cam.label || `Caméra ${index + 1} (${cam.deviceId.substring(0, 5)}...)`;
-            settingsCameraSelect.appendChild(opt);
-          });
-          const savedCam = localStorage.getItem("jarvis-camera-id") || "";
-          settingsCameraSelect.value = savedCam;
-        }
-      })
-      .catch(err => {
-        console.error("Erreur lors de l'énumération des caméras:", err);
-      });
-  }
+  remplirListeCameras();
+}
+
+/** Remplit la liste des caméras des Paramètres (détection automatique + caméras vues par le navigateur) et sélectionne celle mémorisée. */
+export function remplirListeCameras() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  navigator.mediaDevices.enumerateDevices()
+    .then(devices => {
+      const cameras = devices.filter(d => d.kind === "videoinput");
+      if (settingsCameraSelect) {
+        settingsCameraSelect.innerHTML = '<option value="">-- Détection automatique --</option>';
+        cameras.forEach((cam, index) => {
+          const opt = document.createElement("option");
+          opt.value = cam.deviceId;
+          opt.textContent = cam.label || `Caméra ${index + 1} (${cam.deviceId.substring(0, 5)}...)`;
+          settingsCameraSelect.appendChild(opt);
+        });
+        const savedCam = localStorage.getItem("jarvis-camera-id") || "";
+        settingsCameraSelect.value = savedCam;
+      }
+    })
+    .catch(err => {
+      console.error("Erreur lors de l'énumération des caméras:", err);
+    });
 }
 
 export function closeSettingsModal() {
