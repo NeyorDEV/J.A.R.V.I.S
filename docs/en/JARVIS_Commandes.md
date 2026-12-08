@@ -1,8 +1,13 @@
+[Français](../fr/JARVIS_Commandes.md) | **English**
+
+# Voice commands
+
+```text
 +----------------------------------------------------------+
           J.A.R.V.I.S - Complete Commands Guide
 +----------------------------------------------------------+
 
-The commands below are given in English (translated from the French reference, docs/fr/JARVIS_Commandes.txt). JARVIS understands them in English mode: see the "LANGUAGE" section at the end of the document
+The commands below are given in English (translated from the French reference, docs/fr/JARVIS_Commandes.md). JARVIS understands them in English mode: see the "LANGUAGE" section at the end of the document
 ("switch to English" / "passe en français" to go back). Square brackets [ ] indicate a variable part of the phrase.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -474,3 +479,4 @@ The commands below are given in English (translated from the French reference, d
 [ Local mode (offline) ]
   - Enable / Switch to local mode (or "offline mode") -> Switches to the local Ollama model (qwen3:4b-instruct, ~4 GB of VRAM): JARVIS responds without internet
   - Disable local mode -> Switches back to Gemini
+```
