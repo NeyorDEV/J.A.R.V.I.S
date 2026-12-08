@@ -1,5 +1,8 @@
 """Applications personnalisées des Paramètres (custom_apps) : ajoutées au catalogue de lancement, retirées au rechargement."""
 import json
+import os
+
+import pytest
 
 from controller import app_launcher as L
 
@@ -11,6 +14,7 @@ def _config(monkeypatch, tmp_path, apps):
     monkeypatch.setattr("builtins.open", lambda p, *a, **k: vrai_open(f if str(p).endswith("jarvis_config.json") else p, *a, **k))
 
 
+@pytest.mark.skipif(os.name != "nt", reason="chemins Windows")
 def test_app_perso_ajoutee_puis_retiree(monkeypatch, tmp_path):
     _config(monkeypatch, tmp_path, [{"id": "monjeu", "label": "Mon Jeu", "exe_path": r"D:\Jeux\monjeu.exe"}])
     L._charger_custom_apps()
