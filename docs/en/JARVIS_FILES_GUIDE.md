@@ -1,3 +1,5 @@
+[Français](../fr/JARVIS_FILES_GUIDE.md) | **English**
+
 # J.A.R.V.I.S — Architecture and File Guide (v11)
 
 Folder-by-folder inventory of the **J.A.R.V.I.S** project: what each file does. Designed to be read at the start of a new conversation (human or AI) to quickly get your bearings. Development conventions are in [CLAUDE.md](../../CLAUDE.md), detailed history in [CHANGELOG.md](../../CHANGELOG.md).
@@ -23,7 +25,7 @@ Paths relative to the project root. Updated on 11/25/2026.
 
 ### `docs/` (two-language documentation)
 *   **[docs/README.md](../README.md)**: documentation index (French). **[docs/en/README.md](../en/README.md)**: same index in English.
-*   **`docs/fr/`** (reference) and **`docs/en/`** (translation) contain the same documents: **[JARVIS_Commandes.txt](JARVIS_Commandes.txt)** (voice commands by category), **[jarvis_fonctionnalites.txt](jarvis_fonctionnalites.txt)** (concise feature inventory), **[VUE_DE_DIEU.md](VUE_DE_DIEU.md)** (installation, France layers, and God's Eye commands), and this guide. After modifying the French version, running `tools/docs_traduire.py <fichier>` updates the English version.
+*   **`docs/fr/`** (reference) and **`docs/en/`** (translation) contain the same documents: **[JARVIS_Commandes.md](JARVIS_Commandes.md)** (voice commands by category), **[jarvis_fonctionnalites.md](jarvis_fonctionnalites.md)** (concise feature inventory), **[VUE_DE_DIEU.md](VUE_DE_DIEU.md)** (installation, France layers, and God's Eye commands), and this guide. After modifying the French version, running `tools/docs_traduire.py <fichier>` updates the English version.
 *   **`docs/images/`**: documentation images (`apercu.webp`: HUD preview displayed at the top of the README).
 *   `docs/AUDIT_BUGS.md`: full audit (local, excluded from git, never pushed).
 

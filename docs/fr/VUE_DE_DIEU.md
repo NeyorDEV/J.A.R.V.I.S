@@ -1,3 +1,5 @@
+**Français** | [English](../en/VUE_DE_DIEU.md)
+
 # Vue de Dieu (God's Eye View)
 
 [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view) (licence MIT pour le code ; données et modèles 3D tiers sous leurs propres
