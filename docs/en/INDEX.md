@@ -1,8 +1,8 @@
-[Français](../README.md) | **English**
+[Français](../fr/INDEX.md) | **English**
 
 # J.A.R.V.I.S documentation
 
-The documentation exists in **two languages**: French (`docs/fr/`, the reference) and English (`docs/en/`, a translation of the same documents). For the project itself (installation, features, license), see the [main README](../../README.md) (in English) and the [CHANGELOG](../../CHANGELOG.md) (in French).
+The documentation exists in **two languages**: French (`docs/fr/`, the reference) and English (`docs/en/`, a translation of the same documents). For the project itself (installation, features, license), see the [main README](../../README.md) and the [CHANGELOG](../../CHANGELOG.md) (in French).
 
 ## The documents
 
@@ -29,6 +29,6 @@ French is the reference. After changing a document in `docs/fr/`, regenerate its
 venv\Scripts\python.exe tools\docs_traduire.py JARVIS_Commandes.md
 ```
 
-With no argument the tool retranslates every document of `docs/fr/`. It checks each line (links, code spans between backticks, bullets, headings) and reports any line it could not translate cleanly. This `README.md` and its French counterpart (`../README.md`) are written by hand.
+With no argument the tool retranslates every document of `docs/fr/`. It checks each line (links, code spans between backticks, bullets, headings) and reports any line it could not translate cleanly. This `INDEX.md` and its French counterpart (`docs/fr/INDEX.md`) are written by hand.
 
 Voice command phrases in `docs/en/JARVIS_Commandes.md` are natural English translations of the French ones: in English mode JARVIS understands English by mapping it to the matching French command, so an approximate translation of a command may not be recognized as written.
