@@ -1,3 +1,8 @@
+**Français** | [English](../en/JARVIS_Commandes.md)
+
+# Commandes vocales
+
+```text
 +----------------------------------------------------------+
           J.A.R.V.I.S - Guide Complet des Commandes
 +----------------------------------------------------------+
@@ -474,3 +479,4 @@ Les commandes ci-dessous sont écrites en français. JARVIS comprend aussi l'ang
 [ Mode local (hors ligne) ]
   - Active / Passe en mode local (ou « mode hors ligne ») -> Bascule sur le modèle Ollama local (qwen3:4b-instruct, ~4 Go de VRAM) : JARVIS répond sans internet
   - Désactive le mode local -> Retour à Gemini
+```

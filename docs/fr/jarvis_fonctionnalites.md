@@ -1,3 +1,8 @@
+**Français** | [English](../en/jarvis_fonctionnalites.md)
+
+# Fonctionnalités
+
+```text
 ================================================================================
            J.A.R.V.I.S — INVENTAIRE CONCIS DES FONCTIONNALITÉS CODÉES
 ================================================================================
@@ -226,3 +231,4 @@ programmée dans le système J.A.R.V.I.S.
 * Rapports : « fais-moi un rapport sur … » (dans Documents\Rapports JARVIS). Pièces jointes Gmail : « lis la pièce jointe ».
 * Diagnostic : « pourquoi ça a planté », puis « corrige la panne ». Le mode développeur lit le code, lance les tests, fait relire par un second modèle et montre l'étape en cours.
 * Serveurs MCP ajoutés sans code (`mcp_serveurs` dans jarvis_config.json), « demande à <serveur> de … » après confirmation.
+```
