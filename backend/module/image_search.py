@@ -29,7 +29,7 @@ def images_par_gemini(query, nb_images=6):
             f"Pas de phrase avant ou après, pas de balise ```json : le tableau brut seulement."
         )
         
-        model_name = getattr(builtins, "CHOSEN_MODEL", "gemini-2.5-flash")
+        model_name = getattr(builtins, "CHOSEN_MODEL", "gemini-3.5-flash-lite")
         
         response = builtins.client.models.generate_content(
             model=model_name,

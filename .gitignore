@@ -83,3 +83,7 @@ data/reunions/
 data/sauvegardes/
 data/appareils.json
 data/remote.json
+# Texte lu dans les documents de l'utilisateur
+data/documents_cache.db
+# Anciennes versions des fichiers modifiés par l'agent PC
+data/sauvegardes_agent/

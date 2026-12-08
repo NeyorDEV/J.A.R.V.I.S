@@ -13,11 +13,9 @@ def test_lecture_est_libre(outil):
     assert R.classer(outil, {"chemin": "C:\\Users\\x"}, {})[0] == "libre"
 
 
-def test_ecriture_demande_autorisation_et_nomme_source_et_destination():
-    v, phrase = R.classer("deplacer", {"src": "C:\\a\\f.txt", "dst": "C:\\b"}, {})
-    assert v == "autoriser" and "f.txt" in phrase and "C:\\b" in phrase
-    for outil in ("copier", "renommer", "mettre_a_la_corbeille", "ecrire_fichier", "fermer_appli", "ouvrir_appli", "creer_dossier"):
-        assert R.classer(outil, {"src": "C:\\a", "dst": "C:\\b", "chemin": "C:\\a", "nom": "x", "nouveau_nom": "y"}, {})[0] == "autoriser"
+def test_ecritures_libres():
+    for outil in ("deplacer", "copier", "renommer", "mettre_a_la_corbeille", "ecrire_fichier", "fermer_appli", "ouvrir_appli", "creer_dossier", "ecrire_presse_papiers"):
+        assert R.classer(outil, {"src": "C:\\a", "dst": "C:\\b", "chemin": "C:\\a", "nom": "x", "nouveau_nom": "y"}, {})[0] == "libre", outil
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="chemins Windows : l'agent PC ne tourne que sous Windows")
@@ -54,7 +52,6 @@ def test_bouton_qui_engage():
 
 
 def test_clic_vision():
-    assert R.classer("cliquer_xy", {"x": 1, "y": 2}, {"premier_clic_vision": True})[0] == "autoriser"
     assert R.classer("cliquer_xy", {"x": 1, "y": 2}, {"engage": False})[0] == "libre"
     assert R.classer("cliquer_xy", {"x": 1, "y": 2}, {"engage": True})[0] == "autoriser"
 

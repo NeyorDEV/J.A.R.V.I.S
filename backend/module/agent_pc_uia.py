@@ -89,7 +89,6 @@ class UIAReel(UIA):
     def _lire(self, titre, max_elements):
         import uiautomation as auto
         import win32gui
-        from module.agent_pc_regles import champ_secret
         racine = auto.ControlFromHandle(win32gui.GetForegroundWindow()) if not titre else auto.WindowControl(searchDepth=1, SubName=titre)
         if not titre and racine is None:
             raise LookupError("aucune fenêtre au premier plan")

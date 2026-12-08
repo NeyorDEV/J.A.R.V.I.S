@@ -11,7 +11,7 @@ VUES_COMPLETES = 2   # seules les 2 dernières vues restent entières dans la co
 
 def contenus_tours(libelle: str, demande: str, tours: list, image: bytes | None = None) -> list:
     """Conversation à envoyer : la date et la demande, puis chaque tour (réponse du modèle + résultats des outils).
-    `libelle` : « Tâche » ou « Demande » (texte de l'en-tête) ; `image` : capture jointe au dernier tour seulement."""
+    `libelle` : « Tâche » ou « Demande » (texte de l'en-tête) ; `image` : capture (JPEG) ou (octets, type MIME), jointe au dernier tour seulement."""
     from google.genai import types
     debut = f"Nous sommes le {datetime.now().strftime('%A %d/%m/%Y')}, il est {datetime.now().strftime('%H:%M')}.\n{libelle} de l'utilisateur : {demande}"
     contenus = [types.Content(role="user", parts=[types.Part(text=debut)])]
@@ -20,7 +20,8 @@ def contenus_tours(libelle: str, demande: str, tours: list, image: bytes | None 
         recent = k >= len(tours) - VUES_COMPLETES
         parts = [types.Part.from_function_response(name=n, response={"resultat": r, "vue": v if recent else "(vue supprimée : trop ancienne)"}) for n, r, v in resultats]
         if image and k == len(tours) - 1:   # la capture ne concerne que la dernière vue
-            parts.append(types.Part.from_bytes(data=image, mime_type="image/jpeg"))
+            data, mime = image if isinstance(image, tuple) else (image, "image/jpeg")
+            parts.append(types.Part.from_bytes(data=data, mime_type=mime))
         contenus.append(types.Content(role="user", parts=parts))
     return contenus
 

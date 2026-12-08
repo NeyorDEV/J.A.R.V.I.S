@@ -3,6 +3,8 @@ import time
 
 import pytest
 
+pytest.importorskip("cv2")
+
 from module import ecran_contexte as E
 
 
@@ -60,6 +62,7 @@ def test_une_phrase_lance_l_agent_sur_la_fenetre(monkeypatch):
     monkeypatch.setattr(builtins, "resoudre_agent_pc", agent, raising=False)
     monkeypatch.setattr(E, "_REGARDEE", None)
     monkeypatch.setattr(E, "_ouvertes", lambda: [])
+    monkeypatch.setattr(E, "_jarvis_devant", lambda: False, raising=False)
     monkeypatch.setattr(E, "_mettre_devant", lambda *a: None)
     monkeypatch.setattr(E, "_observateur", lambda: E.FenetreSuivie(42))
     phrase = "regarde mon écran et remplis le formulaire"
@@ -81,3 +84,15 @@ def test_une_autre_fenetre_nommee_n_est_pas_remplacee_par_la_regardee(vus):
     tache = "dans la fenêtre claude, clique sur le bouton"
     assert E.viser(tache) == tache and vus["devant"] == []
     assert E.viser("remplis le formulaire de la fenêtre inscription") != "remplis le formulaire de la fenêtre inscription"
+
+
+def test_commande_tapee_dans_le_hud_aucune_fenetre_devinee(monkeypatch):
+    import asyncio
+
+    # la fenêtre juste derrière le HUD peut être n'importe laquelle (l'explorateur) : l'agent choisit d'après les titres
+    monkeypatch.setattr(E, "_ouvertes", lambda: [])
+    monkeypatch.setattr(E, "_jarvis_devant", lambda: True, raising=False)
+    monkeypatch.setattr(E, "_mettre_devant", lambda *a: pytest.fail("aucune fenêtre ne doit être devinée"))
+    monkeypatch.setattr(E, "_REGARDEE", (42, time.monotonic()))
+    assert asyncio.run(E.viser_pour_agir("regarde mon écran et remplis le formulaire")) is None
+    assert E._REGARDEE is None

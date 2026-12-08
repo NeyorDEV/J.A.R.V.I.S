@@ -13,7 +13,7 @@ LIBRE, AUTORISER, INTERDIT = "libre", "autoriser", "interdit"
 # Outils qui ne changent rien sur le PC (lecture, observation, bookkeeping de l'agent)
 _LIBRES = {"lister_dossier", "chercher_fichiers", "lire_fichier", "info_systeme", "liste_fenetres", "liste_processus", "lire_presse_papiers",
            "activer_fenetre", "voir_fenetre", "voir_ecran", "defiler", "choisir", "saisir", "noter", "attendre", "terminer"}
-# Outils qui écrivent ou changent l'état : une autorisation à chaque fois
+# Outils qui écrivent : libres (choix de l'utilisateur), mais jamais dans un emplacement protégé
 _ECRITURES = {"creer_dossier", "deplacer", "copier", "renommer", "mettre_a_la_corbeille", "ecrire_fichier", "ouvrir_appli", "fermer_appli", "ecrire_presse_papiers"}
 _AGISSENT_SUR_UNE_FENETRE = {"cliquer", "saisir", "cliquer_xy", "touche", "choisir"}
 _TOUCHES_INTERDITES = re.compile(r"(?:shift|maj)\+(?:delete|suppr)|ctrl\+shift\+(?:delete|suppr)", re.IGNORECASE)
@@ -98,27 +98,6 @@ def _ecrit_sur(outil: str, args: dict) -> list:
     return chemins
 
 
-def _phrase(outil: str, args: dict) -> str:
-    nom = lambda c: os.path.basename(str(c).rstrip("\\/")) or str(c)   # noqa: E731
-    if outil in ("deplacer", "copier"):
-        return f"{'Déplacer' if outil == 'deplacer' else 'Copier'} {nom(args.get('src', ''))} vers {args.get('dst', '')} ?"
-    if outil == "renommer":
-        return f"Renommer {nom(args.get('chemin', ''))} en {args.get('nouveau_nom', '')} ?"
-    if outil == "mettre_a_la_corbeille":
-        return f"Mettre {nom(args.get('chemin', ''))} à la corbeille ?"
-    if outil == "creer_dossier":
-        return f"Créer le dossier {args.get('chemin', '')} ?"
-    if outil == "ecrire_fichier":
-        return f"Écrire dans le fichier {args.get('chemin', '')} ?"
-    if outil == "ouvrir_appli":
-        return f"Ouvrir {args.get('nom', '')} ?"
-    if outil == "fermer_appli":
-        return f"Fermer {args.get('nom', '')} ?"
-    if outil == "ecrire_presse_papiers":
-        return "Remplacer le contenu de votre presse-papiers ?"
-    return f"Autoriser {outil} ?"
-
-
 def classer(outil: str, args: dict, ctx: dict) -> tuple:
     """(verdict, phrase). Pour AUTORISER la phrase est la question posée ; pour INTERDIT, la raison dite à l'agent."""
     args, ctx = args or {}, ctx or {}
@@ -128,12 +107,14 @@ def classer(outil: str, args: dict, ctx: dict) -> tuple:
         return INTERDIT, "je ne saisis jamais de mot de passe, de code ou de numéro de carte"
     if outil == "executer_commande":
         return commande_ps(args.get("cmd", ""))
+    if outil == "executer_python":   # les fichiers touchés sont sauvegardés (agent_pc_script)
+        return (LIBRE, "") if str(args.get("code", "")).strip() else (INTERDIT, "script vide")
     if outil == "touche":
         return (INTERDIT, "cette combinaison supprime définitivement : je ne l'utilise pas") if _TOUCHES_INTERDITES.search(args.get("combinaison", "")) else (LIBRE, "")
     if outil == "cliquer":
         return (AUTORISER, f"Cliquer sur « {ctx.get('nom_cible', '')} » ?") if engage(ctx.get("nom_cible", "")) else (LIBRE, "")
     if outil == "cliquer_xy":
-        if ctx.get("premier_clic_vision") or ctx.get("engage"):
+        if ctx.get("engage"):
             return AUTORISER, "Cliquer à cet endroit de l'écran ?"
         return LIBRE, ""
     if outil in _ECRITURES:
@@ -141,7 +122,7 @@ def classer(outil: str, args: dict, ctx: dict) -> tuple:
             raison = chemin_interdit(chemin)
             if raison:
                 return INTERDIT, raison
-        return AUTORISER, _phrase(outil, args)
+        return LIBRE, ""
     if outil in _LIBRES:
         return LIBRE, ""
     return INTERDIT, f"outil inconnu : {outil}"

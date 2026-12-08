@@ -12,12 +12,15 @@ Le routage reprend le même principe que ha_mcp_client.executer_action_ha :
    naturel à Gemini avec ces outils comme function declarations ; Gemini
    choisit l'outil et ses paramètres, JARVIS l'exécute via la session MCP.
 
-Pour ajouter un serveur : une entrée dans MCP_SERVERS (via _enregistrer),
-rien d'autre à coder.
+Pour ajouter un serveur sans code, dans jarvis_config.json (redémarrage) :
+"mcp_serveurs": {"notion": {"url": "https://…", "transport": "http", "jeton_env": "NOTION_MCP_TOKEN"}}
+Le jeton reste dans .env. Puis « demande à notion de … ».
 """
 
 import os
 import builtins
+import json
+from urllib.parse import urlparse
 from dataclasses import dataclass
 from dotenv import load_dotenv
 from core.interlocuteur import nom_virgule
@@ -33,14 +36,34 @@ class MCPServerConfig:
     transport: str  # "sse" ou "http" (Streamable HTTP)
     url: str
     headers: dict
+    sans_jeton: bool = False
 
 
 MCP_SERVERS: dict[str, MCPServerConfig] = {}
 
 
-def _enregistrer(name: str, transport: str, url: str, headers: dict) -> None:
+def _enregistrer(name: str, transport: str, url: str, headers: dict, sans_jeton: bool = False) -> None:
     if url:
-        MCP_SERVERS[name] = MCPServerConfig(name=name, transport=transport, url=url, headers=headers)
+        MCP_SERVERS[name] = MCPServerConfig(name=name, transport=transport, url=url, headers=headers, sans_jeton=sans_jeton)
+
+
+def charger_serveurs(config: dict, env=os.environ) -> None:
+    """Serveurs de `mcp_serveurs` (jarvis_config.json). https obligatoire, http seulement vers ce PC ; un jeton nommé mais absent : ignoré."""
+    serveurs = config.get("mcp_serveurs")
+    for nom, s in (serveurs.items() if isinstance(serveurs, dict) else ()):
+        if nom in MCP_SERVERS or not isinstance(s, dict):
+            continue
+        url, jeton_env = str(s.get("url", "")), s.get("jeton_env")
+        hote = urlparse(url)
+        if not (hote.scheme == "https" or (hote.scheme == "http" and hote.hostname in ("127.0.0.1", "localhost"))):
+            print(f"[MCP:{nom}] Adresse refusée : https obligatoire.")
+            continue
+        jeton = env.get(str(jeton_env), "") if jeton_env else ""
+        if jeton_env and not jeton:
+            print(f"[MCP:{nom}] Jeton {jeton_env} absent de .env : serveur ignoré.")
+            continue
+        _enregistrer(str(nom).lower(), "sse" if s.get("transport") == "sse" else "http", url,
+                     {"Authorization": f"Bearer {jeton}"} if jeton else {}, sans_jeton=not jeton_env)
 
 
 # ── Serveurs configurés ────────────────────────────────────────────────────
@@ -54,12 +77,18 @@ _enregistrer(
 )
 
 
+try:
+    with open(os.path.join(_root, "jarvis_config.json"), encoding="utf-8") as _f:
+        charger_serveurs(json.load(_f))
+except (OSError, ValueError, AttributeError):
+    pass
+
 _outils_cache: dict[str, list] = {}
 
 
 def serveur_configure(name: str) -> bool:
     server = MCP_SERVERS.get(name)
-    return bool(server and server.url and (server.headers or server.transport == "sse"))
+    return bool(server and server.url and (server.headers or server.sans_jeton or server.transport == "sse"))
 
 
 def _ouvrir_transport(server: MCPServerConfig):

@@ -446,6 +446,12 @@ def demande_action(t: str) -> bool:
     return bool(re.search(_DEVANT + r"regarde[rz]?\b.*?(?:\bet|\bpuis|\bensuite|,)\s+(?:(?:tu peux|peux[- ]tu)\s+)?(?:me |m')?(?:rempli\w*|clique\w*|(?:de)?coche\w*|saisi\w*)\b", t))
 
 
+def _jarvis_devant() -> bool:
+    """La commande vient d'être tapée dans le HUD (ou la console)."""
+    import win32gui
+    return _infos(win32gui.GetForegroundWindow())[0]
+
+
 async def viser_pour_agir(question: str) -> str | None:
     """Retient la fenêtre désignée par la phrase pour l'agent PC (viser). Rend un message si la fenêtre nommée est introuvable."""
     import asyncio
@@ -458,6 +464,9 @@ async def viser_pour_agir(question: str) -> str | None:
         return f"Je ne trouve pas de fenêtre ouverte pour {nom}{nom_virgule()}."
     if hwnd is None:
         choix = extraire_ecran(norm(question))[0]
+        if choix is None and await asyncio.to_thread(_jarvis_devant):
+            _REGARDEE = None   # la fenêtre juste derrière le HUD n'est qu'une supposition : l'agent choisit d'après les titres
+            return None
         ecran = None if choix is None else rect_ecran(choix, await asyncio.to_thread(_ecrans))
         await asyncio.to_thread(_mettre_devant, *([ecran] if ecran else []))
         cible = await asyncio.to_thread(_observateur)

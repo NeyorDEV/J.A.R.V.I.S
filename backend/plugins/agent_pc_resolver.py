@@ -4,17 +4,27 @@
 import asyncio
 import builtins
 import re
+import sys
 
 from core.interlocuteur import nom_virgule
 from module import agent_pc
+from module.agent_pc_script import annuler, dernier_lot_a
+from module.ecran_contexte import norm
 
 _TACHE = re.compile(r"^\s*agent pc\s*:\s*(.+)$", re.I | re.S)
 _en_cours: set = set()
+# « dans le fichier budget ajoute… », « modifie mon excel… », « ouvre le word lettre et corrige… » (texte sans accents)
+_FICHIER = r"(?:le |mon |ce )(?:fichier|document|word|excel|classeur|tableur|pdf)"
+_VERBES = r"(?:ajoute|remplace|modifie|supprime|change|corrige|mets|complete|retire|ecris|renomme|trie|calcule)"
+_MODIF = re.compile(rf"^(?:jarvis[, ]+)?(?:dans {_FICHIER}\b.+?\b{_VERBES}\b|(?:modifie|corrige|complete) {_FICHIER}\b|ouvre {_FICHIER}\b.+? et {_VERBES}\b)")
+_ANNULE = re.compile(r"(?:jarvis[, ]+)?annule la derniere modification")
+# « non, fais-le autrement », « refais-le en bleu », « reprends la tâche : … » : seulement dans les 15 minutes après une tâche de l'agent PC
+_REPRISE = re.compile(r"(?:jarvis[, ]+)?(?:non[, ]+)?(?:(?:reprends|continue) (?:la|ta) (?:derniere )?tache|(?:re)?fais[- ]le autrement|refais[- ]le)\b[ ,:]*(.*)")
 
 
-async def _executer(tache: str):
+async def _executer(tache: str, origine: str = ""):
     try:
-        texte = None if agent_pc.ancien_actif() else await agent_pc.lancer(tache)
+        texte = None if agent_pc.ancien_actif() else await agent_pc.lancer(tache, **({"origine": origine} if origine else {}))
         if texte is None:   # réglage « ancien », ou Gemini inactif : l'ancien autopilote (liste d'actions générée d'un coup)
             from module.os_autopilot_agent import lancer_autopilote
             texte = await lancer_autopilote(tache)
@@ -25,12 +35,21 @@ async def _executer(tache: str):
 
 
 async def resoudre_agent_pc(cmd: str):
+    t = norm(cmd).strip(" .!?")
+    if _ANNULE.fullmatch(t):
+        dev = sys.modules.get("plugins.developer_resolver")
+        if dev and dev.derniere_modification() > dernier_lot_a():
+            return None   # le code de JARVIS a changé après : c'est au mode développeur d'annuler
+        return await asyncio.to_thread(annuler)
     m = _TACHE.match(cmd)
-    if not m:
+    r = _REPRISE.fullmatch(t)
+    reprise = agent_pc.reprise(r.group(1).strip()) if r and not m else None
+    if not m and not reprise and not _MODIF.match(t):
         return None
+    demande = m.group(1).strip() if m else reprise[0] if reprise else cmd.strip()
     from core import module_catalogue
     module_catalogue.annoncer("SYSTÈME", "Applications")
-    tache = asyncio.create_task(_executer(m.group(1).strip()))   # en arrière-plan : le verrou de traitement est libéré pour « arrête l'agent » et pour la confirmation
+    tache = asyncio.create_task(_executer(demande, reprise[1]) if reprise else _executer(demande))   # en arrière-plan : le verrou de traitement est libéré pour « arrête l'agent » et pour la confirmation
     _en_cours.add(tache)
     tache.add_done_callback(_en_cours.discard)
     return f"Très bien{nom_virgule()}, je m'en occupe."

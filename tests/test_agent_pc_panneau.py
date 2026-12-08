@@ -36,7 +36,7 @@ def montage(scenario, confirmer=True, uia=None, fenetres=None, **options):
 def test_etats_emis_du_debut_a_la_fin():
     agent, etats = montage([("lister_dossier", {"chemin": DL}), ("deplacer", {"src": DL + "\\a.pdf", "dst": DOCS}), ("terminer", {"resume": "ok"})])
     run(agent.executer("range mes téléchargements"))
-    assert etats[0]["actif"] is True and etats[0]["tache"] == "range mes téléchargements" and etats[0]["max_etapes"] == 40 and etats[0]["etape"] == 0
+    assert etats[0]["actif"] is True and etats[0]["tache"] == "range mes téléchargements" and etats[0]["max_etapes"] == 100 and etats[0]["etape"] == 0
     assert [e["etape"] for e in etats if e["actif"]] == sorted(e["etape"] for e in etats if e["actif"])   # les étapes ne reculent jamais
     assert etats[-1]["actif"] is False and etats[-1]["etape"] == 3
     milieu = next(e for e in etats if e["texte"].startswith("deplacer"))
@@ -50,10 +50,12 @@ def test_l_historique_garde_les_dernieres_actions():
 
 
 def test_attente_d_autorisation_signalee_puis_levee():
-    agent, etats = montage([("deplacer", {"src": DL + "\\a.pdf", "dst": DOCS}), ("terminer", {"resume": "ok"})])
+    uia = FauxUIA({BLOC: [{"nom": "Envoyer"}]})
+    agent, etats = montage([("voir_fenetre", {"titre": "Bloc"}), ("cliquer", {"ref": 1}), ("terminer", {"resume": "ok"})], uia=uia,
+                           fenetres=[{"titre": BLOC, "processus": "notepad.exe", "premier_plan": True}])
     run(agent.executer("tâche"))
     attentes = [e for e in etats if e.get("attente")]
-    assert attentes and "a.pdf" in attentes[0]["question"]
+    assert attentes and "Envoyer" in attentes[0]["question"]
     i = etats.index(attentes[0])
     assert any(not e.get("attente") for e in etats[i + 1:])   # l'attente est levée juste après la réponse
 

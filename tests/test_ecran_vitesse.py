@@ -1,4 +1,8 @@
 """Annotation d'écran : image réduite et réflexion courte pour Gemini ; les autres analyses d'écran restent inchangées."""
+import pytest
+
+pytest.importorskip("PIL")
+
 import asyncio
 
 from PIL import Image

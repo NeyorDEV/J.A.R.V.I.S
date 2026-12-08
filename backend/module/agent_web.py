@@ -677,7 +677,7 @@ async def lancer(tache: str) -> str | None:
         return "Un agent web est déjà en cours. Dites « arrête l'agent » pour l'interrompre."
     import core.shared as shared
     from core import audit_log
-    from core.confirmation import demander_confirmation
+    from core.confirmation import a_son_tour, demander_confirmation
     from core.interlocuteur import nom_virgule
     if not shared.gemini_actif or shared.client is None:
         return None
@@ -701,7 +701,7 @@ async def lancer(tache: str) -> str | None:
             pass
 
     async def confirmer(question):
-        return await demander_confirmation(None, question, timeout=60.0)   # 60 s : la réponse peut venir du téléphone
+        return await a_son_tour(lambda: demander_confirmation(None, f"Agent web. {question}", timeout=60.0))   # 60 s : la réponse peut venir du téléphone
 
     modeles = [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m]
     agent = AgentWeb(page, confirmer, rapport, client=shared.client, modeles=modeles)
@@ -745,17 +745,8 @@ def etat() -> str:
 
 
 async def tache_complete(tache: str) -> str:
-    """Tâche web demandée par l'utilisateur : autorisation de lancer, nouvel agent, ancien agent en secours. Rend la phrase à dire.
-    Commun à l'action `web_agent_task` de l'IA et à la phrase canonique du routeur d'intentions (« agent web : … »)."""
-    from core.confirmation import demander_confirmation
-    from core.interlocuteur import nom_virgule
-    try:
-        from module.visual_web_agent import _opera_ouvert
-        ou = "dans votre navigateur ; Opera GX étant ouvert, je le ferme puis le rouvre pour utiliser vos connexions, vos onglets reviendront" if _opera_ouvert() else "dans votre navigateur Opera GX, avec vos connexions"
-    except Exception:
-        ou = "dans un navigateur"
-    if not await demander_confirmation(None, f"Je lance l'agent web {ou}, pour : {tache[:140]}. Il vous demandera votre accord avant toute réservation ou validation."):
-        return f"Agent annulé{nom_virgule()}."
+    """Tâche web demandée par l'utilisateur : nouvel agent, ancien agent en secours. Rend la phrase à dire. Démarre sans demander (choix de l'utilisateur, 08/12/2026) :
+    seuls les boutons qui engagent demandent l'accord. Commun à l'action `web_agent_task` de l'IA et à la phrase canonique « agent web : … »."""
     resultat = None if ancien_actif() else await lancer(tache)   # None = le nouvel agent ne peut pas démarrer
     if resultat is None:
         from module.visual_web_agent import run_visual_agent

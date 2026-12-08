@@ -16,7 +16,11 @@ from datetime import datetime
 RACINE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 FICHIER = os.path.join(RACINE, "data", "usage_llm.json")
 # $ / million de jetons : (entrée, sortie, entrée en cache). gemini-3.8-flash : 0,75 / 3,75 jusqu'au 31/12/2026, puis probablement 1,50 / 7,50 selon certaines sources.
-PRIX_DEFAUT = {"gemini-3.5-flash-lite": (0.30, 2.50, 0.03), "gemini-3.8-flash": (0.75, 3.75, 0.075)}
+PRIX_DEFAUT = {"gemini-3.5-flash-lite": (0.30, 2.50, 0.03), "gemini-3.8-flash": (0.75, 3.75, 0.075),
+               "gemini-4-hydrogen": (1.50, 7.50, 0.075),
+               "gemini-3.1-flash-lite": (0.25, 1.50, 0.025), "gemini-3.1-flash-lite-image": (0.25, 30.0, 0.025)}   # page tarifs Google, 08/12/2026
+if time.time() >= datetime(2027, 1, 1).timestamp():   # Google double le prix de 3.8 Flash
+    PRIX_DEFAUT["gemini-3.8-flash"] = (1.50, 7.50, 0.15)
 PLAFOND_EUR_JOUR = 5.0
 USD_EN_EUR = 0.92
 GARDER_JOURS = 62
