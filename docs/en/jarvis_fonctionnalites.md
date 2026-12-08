@@ -1,3 +1,8 @@
+[Français](../fr/jarvis_fonctionnalites.md) | **English**
+
+# Features
+
+```text
 ================================================================================
            J.A.R.V.I.S — CONCISE INVENTORY OF CODED FEATURES
 ================================================================================
@@ -226,3 +231,4 @@ programmed in the J.A.R.V.I.S. system.
 * Reports: "write me a report on ..." (saved in Documents\Rapports JARVIS). Gmail attachments: "read the attachment".
 * Diagnostics: "why did it crash", then "fix the crash". Developer mode reads the code, runs the tests, gets a second-model review and shows the current step.
 * MCP servers added without code (`mcp_serveurs` in jarvis_config.json), "ask <server> to ..." after confirmation.
+```

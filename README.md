@@ -1,3 +1,5 @@
+<p align="right"><b>English</b> | <a href="docs/README.md">Français</a></p>
+
 <div align="center">
   <img src="interfaces/frontend/public/assets/favicon.png" alt="J.A.R.V.I.S" width="160" />
 
@@ -32,7 +34,7 @@ Python backend (WebSocket) + TypeScript/Three.js frontend (Vite).
 - Speech-to-text in three tiers: local Whisper on the GPU (faster-whisper), then Groq Whisper, then Google STT; filter for the phrases Whisper invents on silence
 - Streaming generative answers (Gemini as the main model, automatic failover to Groq / Claude / Mistral / Grok / local Ollama depending on availability)
 - Text-to-speech (edge-tts, French and British English voices; ElevenLabs optional) with a speech queue and interruption ("stop", "silence", "shut up")
-- **French and English**: say "passe en anglais" / "switch to English" (or use Settings, or the first-launch assistant). Recognition, voice, answers, HUD and console follow; English commands are understood by mapping them to the French command engine. A notice offers a **Restart now** button because the console and logs only follow after a restart. See [docs](docs/en/JARVIS_Commandes.txt) for the commands
+- **French and English**: say "passe en anglais" / "switch to English" (or use Settings, or the first-launch assistant). Recognition, voice, answers, HUD and console follow; English commands are understood by mapping them to the French command engine. A notice offers a **Restart now** button because the console and logs only follow after a restart. See [docs](docs/en/JARVIS_Commandes.md) for the commands
 - Iron Man-style JARVIS personality: composed, loyal, dry humour — answers are generated on the fly, never canned phrases
 - **Speaker biometrics**: identifies who is speaking from their voiceprint (CAM++ / sherpa-onnx) and adapts permissions (guest vs authenticated user)
 - Two-level memory: persistent key-value facts + vector memory (ChromaDB) of past conversations
@@ -161,7 +163,7 @@ Developer checks: `venv\Scripts\python.exe -m pytest tests`, `venv\Scripts\ruff.
 
 <div align="center">
 
-[Documentation index](docs/en/README.md) · [Files guide](docs/en/JARVIS_FILES_GUIDE.md) · [Features](docs/en/jarvis_fonctionnalites.txt) · [Voice commands](docs/en/JARVIS_Commandes.txt) · [Documentation en français](docs/README.md) · [Changelog](CHANGELOG.md) *(in French)*
+[Documentation index](docs/en/README.md) · [Files guide](docs/en/JARVIS_FILES_GUIDE.md) · [Features](docs/en/jarvis_fonctionnalites.md) · [Voice commands](docs/en/JARVIS_Commandes.md) · [Documentation en français](docs/README.md) · [Changelog](CHANGELOG.md) *(in French)*
 
 Personal project, developed and maintained by [@NeyorDEV](https://github.com/NeyorDEV).
 

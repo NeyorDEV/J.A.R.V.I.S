@@ -27,9 +27,9 @@ LIEN = re.compile(r"\]\(([^)]*)\)")
 CODE = re.compile(r"`([^`]*)`")
 # Phrases qui parlent de LA langue du document lui-même : une traduction littérale serait fausse, on impose le texte anglais (clé : début de la ligne française).
 SURCHARGES = {
-    "JARVIS_Commandes.txt": [
+    "JARVIS_Commandes.md": [
         ("Les commandes ci-dessous sont écrites en français.",
-         "The commands below are given in English (translated from the French reference, docs/fr/JARVIS_Commandes.txt). JARVIS understands them in English mode: see the \"LANGUAGE\" section at the end of the document"),
+         "The commands below are given in English (translated from the French reference, docs/fr/JARVIS_Commandes.md). JARVIS understands them in English mode: see the \"LANGUAGE\" section at the end of the document"),
         ("(« passe en anglais »", "(\"switch to English\" / \"passe en français\" to go back). Square brackets [ ] indicate a variable part of the phrase."),
     ],
 }
@@ -101,6 +101,8 @@ def main():
             for i, l in enumerate(lignes):
                 if l.startswith(prefixe):
                     sortie[i] = texte
+        if lignes[0].startswith("**Français** |"):
+            sortie[0] = f"[Français](../fr/{nom}) | **English**"
         with open(os.path.join(EN, nom), "wb") as f:
             f.write(eol.join(sortie).encode("utf-8"))
         print("->", os.path.join("docs", "en", nom), flush=True)
