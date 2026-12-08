@@ -1,5 +1,5 @@
 // Séquence d'initialisation (écran de chargement) : des données montent vers le cylindre, qui les redistribue par des
-// faisceaux de fibres vers les modules éloignés ; chaque nom s'allume lettre après lettre. Le cylindre n'est pas redessiné
+// conduits holographiques (boot_conduits.ts) vers les modules éloignés ; chaque nom s'allume lettre après lettre. Le cylindre n'est pas redessiné
 // ici : c'est celui de l'orbe lui-même (son canvas, visible sous cet écran) : une bande monte avec la progression, à 100 %
 // il se dresse tout entier, reste allumé un instant, puis se referme en disque de veille ; le HUD réel prend le relais.
 // Le temps de la séquence (« t », en secondes de conception) avance plus vite que le temps réel ; il s'arrête à
@@ -7,6 +7,7 @@
 
 import { orb } from "./orb_state";
 import { t as traduit } from "../i18n/i18n";
+import { bez, cl, conduit, lueur, socle, type Pt } from "./boot_conduits";
 
 const TAU = Math.PI * 2;
 const VITESSE = 9.2 / 5;         // secondes de conception par seconde réelle (5 s en tout)
@@ -18,19 +19,11 @@ const C = "80,165,255", GR = "120,255,190", WH = "235,248,255", BL = "70,150,255
 const MODULES = ["VOIX", "VISION", "MÉMOIRE", "CERVEAU", "DOMOTIQUE", "RÉSEAU", "MUSIQUE"];
 // angle de chaque module sur le sol, autour du cylindre (0° à droite, 90° devant, 270° derrière)
 const ANGLES = [152, 188, 226, 270, 314, 352, 28].map((d) => d * Math.PI / 180);
-const BRINS = 9;
 const FONT = `"Orbitron",system-ui,sans-serif`;
 
-const cl = (x: number, a = 0, b = 1): number => Math.max(a, Math.min(b, x));
 const seg = (t: number, a: number, b: number): number => cl((t - a) / (b - a));
 const eio = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const eo = (x: number): number => 1 - Math.pow(1 - x, 3);
-const hasard = (n: number): number => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
-type Pt = [number, number];
-const bez = (p: Pt[], u: number): Pt => {
-  const m = 1 - u, a = m * m * m, b = 3 * m * m * u, c = 3 * m * u * u, d = u * u * u;
-  return [a * p[0][0] + b * p[1][0] + c * p[2][0] + d * p[3][0], a * p[0][1] + b * p[1][1] + c * p[2][1] + d * p[3][1]];
-};
 // halo dessiné une fois puis recopié : bien moins coûteux qu'un dégradé par particule
 function halo(col: string): HTMLCanvasElement {
   const c = document.createElement("canvas"); c.width = c.height = 64;
@@ -75,30 +68,6 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
     if ("letterSpacing" in g) lettres.letterSpacing = "0px";
   };
   const HALO_C = halo(C), HALO_GR = halo(GR);
-  const lueur = (img: HTMLCanvasElement, x: number, y: number, r: number, a: number): void => {
-    if (a <= 0.01) return;
-    const avant = g.globalAlpha;
-    g.globalAlpha = avant * cl(a); g.drawImage(img, x - r, y - r, r * 2, r * 2); g.globalAlpha = avant;
-  };
-  // portion [a, b] d'une courbe, éventuellement ondulée (dec) : un seul tracé
-  const courbe = (p: Pt[], a: number, b: number, col: string, alpha: number, lw: number, dec?: (u: number) => Pt): void => {
-    if (b <= a || alpha <= 0.005) return;
-    const n = Math.max(3, Math.ceil((b - a) * 42));
-    g.beginPath();
-    for (let i = 0; i <= n; i++) {
-      const u = a + (b - a) * i / n, q = bez(p, u), d = dec ? dec(u) : [0, 0];
-      if (i) g.lineTo(q[0] + d[0], q[1] + d[1]); else g.moveTo(q[0] + d[0], q[1] + d[1]);
-    }
-    g.strokeStyle = `rgba(${col},${alpha})`; g.lineWidth = lw; g.stroke();
-  };
-  // grain lumineux qui file sur une courbe : traînée qui s'efface, tête brillante
-  const grain = (p: Pt[], u: number, long: number, img: HTMLCanvasElement, col: string, alpha: number, dec?: (u: number) => Pt): void => {
-    if (u <= 0 || u >= 1) return;
-    courbe(p, Math.max(0, u - long), u, col, alpha * 0.3, 2.2, dec);
-    courbe(p, Math.max(0, u - long * 0.4), u, WH, alpha * 0.85, 1.4, dec);
-    const q = bez(p, u), d = dec ? dec(u) : [0, 0];
-    lueur(img, q[0] + d[0], q[1] + d[1], 7, alpha);
-  };
   // nom d'un module : chaque lettre s'allume à son tour dans la lueur que le flux dépose
   const nomModule = (nom: string, x: number, y: number, px: number, rempli: number, col: string, a: number): void => {
     const lettresNom = [...traduit(nom)], ls = px * 0.28;
@@ -132,7 +101,7 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
     const lvl = fait ? 1 : pr;
 
     // ── le vrai cylindre de l'orbe : bande qui monte avec la progression, dressé à 100 %, puis refermé en disque de veille
-    if (!orbeOuvert && t < 7.4) { orbeOuvert = true; orb?.setMenu(true); }
+    if (orb && !orbeOuvert && t < 7.4) { orbeOuvert = true; orb.setMenu(true); }
     orb?.setMenuHauteur(t >= 7.4 ? 0 : fait && t >= 4.7 ? 1 : (HB / HF) * lvl);
     if (!orbeFerme && t >= 7.4) { orbeFerme = true; orb?.setMenu(false); }
 
@@ -141,16 +110,17 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
     const cx = w / 2, rx = 115 * s, bas = baseY - 15 * s, haut = bas - HB * s * lvl;
     const px = cl(Math.min(w / 80, h / 48), 11, 20);
 
-    // les données montent du sol et des bords vers le cylindre
+    // les données arrivent par un conduit central qui monte du bas et se branche sous le cylindre ; il s'interrompt derrière la ligne d'état
     const entreeA = eo(seg(t, 0.2, 1.4)) * reseauA;
-    if (entreeA > 0.01) for (let i = 0; i < 45; i++) {
-      const x0 = cx + (hasard(i + 1) - 0.5) * rx * 3;
-      const p: Pt[] = [[x0, h + 20], [x0, h * 0.86], [cx + (hasard(i + 2) - 0.5) * rx * 2.2, bas + 100], [cx + (hasard(i + 4) - 0.5) * rx * 1.8, bas + 6]];
-      const u = (ta * (0.1 + 0.12 * hasard(i)) + hasard(i + 9)) % 1;
-      grain(p, u, 0.12, HALO_C, C, entreeA * (0.25 + 0.55 * hasard(i + 5)) * cl(u * 5));
+    if (entreeA > 0.01) {
+      const dessous = bas + rx * 0.22 + 4 * s;
+      g.save(); g.beginPath(); g.rect(0, 0, w, h); g.rect(cx - 170, h - 88, 340, 58); g.clip("evenodd");
+      conduit(g, [[cx, h + 30], [cx, h - 60], [cx, dessous + 60], [cx, dessous]], eo(seg(t, 0.2, 1.3)), { col: C, halo: HALO_C }, entreeA, 37 * s, 0, ta);
+      socle(g, C, cx, dessous + 5, 64 * s, entreeA);
+      g.restore();
     }
 
-    // le cylindre alimente les modules posés au sol, un à un, par un faisceau de brins tressés
+    // le cylindre alimente les modules posés au sol, un à un, par un conduit
     const solX = Math.min(w * 0.4, 640 * s), solY = solX * 0.3;
     const sol = (r: number, a: number): Pt => [cx + r * solX * Math.cos(a), bas + r * solY * Math.sin(a)];
     if (reseauA > 0.01) {
@@ -167,18 +137,12 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
         const depart = sol(rx / solX, a);
         const p: Pt[] = [depart, sol(0.5, a + 0.32), sol(0.78, a - 0.2), [x, y]];
         // flaque de lumière écrasée sur le sol : c'est elle qui pose le module par terre
-        const flaque = (r: number, alpha: number): void => { g.save(); g.translate(x, y); g.scale(1, 0.26); lueur(img, 0, 0, r, alpha); g.restore(); };
+        const flaque = (r: number, alpha: number): void => { g.save(); g.translate(x, y); g.scale(1, 0.26); lueur(g, img, 0, 0, r, alpha); g.restore(); };
         if (pousse > 0) {
-          courbe(p, 0, pousse, col, 0.05 * reseauA, 9);
-          for (let f = 0; f < BRINS; f++) {
-            const dec = (u: number): Pt => { const o = Math.sin(u * 9 + f * 0.7 - ta * 1.3) * 30 * s * Math.sin(u * Math.PI); return [-Math.sin(a) * o, Math.cos(a) * o * 0.3]; };
-            courbe(p, 0, pousse, col, (0.16 + 0.2 * hasard(f + i * 11)) * reseauA, 0.8, dec);
-            const u = (ta * (0.2 + 0.03 * f) + f * 0.37 + i * 0.2) % 1;
-            if (u < pousse) grain(p, u, 0.09, img, col, 0.9 * reseauA, dec);
-          }
+          conduit(g, p, pousse, { col, halo: img }, reseauA, 16.5 * s * prof, i * 0.13, ta);
           const tete = bez(p, pousse);
-          lueur(img, tete[0], tete[1], 14, reseauA * (ok ? 0.6 + 0.2 * Math.sin(ta * 3 + i) : 1));
-          lueur(img, depart[0], depart[1], 12, 0.7 * reseauA);
+          lueur(g, img, tete[0], tete[1], 14, reseauA * (ok ? 0.6 + 0.2 * Math.sin(ta * 3 + i) : 1));
+          lueur(g, img, depart[0], depart[1], 12, 0.7 * reseauA);
         }
         const apparait = eo(seg(t, 0.3 + i * 0.08, 1.2 + i * 0.08)) * reseauA, taillePx = px * prof;
         flaque(70 * prof, (0.12 + 0.6 * rempli) * apparait);
@@ -194,10 +158,11 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
     const tA = eo(seg(t, 0.3, 1.2)) * (1 - seg(t, 7, 8));
     txt("J.A.R.V.I.S", w / 2 + 7, 96, 28, WH, tA, "center", 14);
     const attendu = !connecte && fait && attenteDepuis >= 0 && ta - attenteDepuis > 1.5;
+    g.shadowColor = "#03050c"; g.shadowBlur = 12;   // la ligne d'état reste lisible devant les câbles
     const etat = msg ? msg : attendu ? "CONNEXION AU SERVEUR…" : t < 1.3 ? "ALIMENTATION" : t < 4.4 ? "CONNEXION DES MODULES" : t < 7.4 ? "SYSTÈMES EN LIGNE" : "MISE EN VEILLE";
     const ecol = msg ? "255,170,110" : t >= 7.4 ? BL : fait ? GR : C;
-    txt(etat, w / 2 + 3, h - 70, 13, ecol, 0.85 * eo(seg(t, 0.3, 1)), "center", 6);
-    txt(Math.round(pr * 100) + " %", w / 2 + 2, h - 44, 13, WH, 0.8 * progA * eo(seg(t, 1.2, 1.8)), "center", 4);
+    for (let n = 0; n < 3; n++) txt(etat, w / 2 + 3, h - 70, 13, ecol, 0.85 * eo(seg(t, 0.3, 1)), "center", 6);
+    txt(Math.round(pr * 100) + " %", w / 2 + 2, h - 44, 13, WH, 0.8 * progA * eo(seg(t, 1.2, 1.8)), "center", 4); g.shadowBlur = 0;
   }
 
   // setInterval plutôt que requestAnimationFrame : l'écran de démarrage doit continuer d'avancer même si la

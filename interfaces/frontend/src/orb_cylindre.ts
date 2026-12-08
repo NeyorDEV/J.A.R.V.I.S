@@ -517,51 +517,49 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     }
   }
 
-  function decorPanneaux(a: number, t: number): void {
-    if (a < 0.02) return;
-    const cy = TOP0 + HF * 0.5, r = 235;
-    g.save();
-    for (const x0 of [0, W]) {
-      g.strokeStyle = A("47,230,255", 0.22 * a); g.lineWidth = 0.7; g.beginPath(); g.arc(x0, cy, r, 0, TAU); g.stroke();
-      const sens = x0 === 0 ? 1 : -1;
-      g.setLineDash([1, 5]); g.lineDashOffset = sens * t * 6; g.strokeStyle = A("47,230,255", 0.4 * a); g.beginPath(); g.arc(x0, cy, r - 9, 0, TAU); g.stroke(); g.setLineDash([]); g.lineDashOffset = 0;
-      g.strokeStyle = A("47,230,255", 0.4 * a); g.beginPath();
-      const rot = sens * t * 0.03;   // graduations : un tour en ~3,5 minutes, sens opposés à gauche et à droite
-      for (let i = 0; i < 150; i++) { const an = (i / 150) * TAU + rot, l = i % 6 === 0 ? 7 : 3; g.moveTo(x0 + Math.cos(an) * r, cy + Math.sin(an) * r); g.lineTo(x0 + Math.cos(an) * (r - l), cy + Math.sin(an) * (r - l)); }
-      g.stroke();
-      const rep = -sens * t * 0.55;   // repère lumineux qui parcourt l'arc
-      g.save(); g.shadowColor = "#2fe6ff"; g.shadowBlur = 6; g.strokeStyle = A("255,255,255", 0.95 * a); g.lineWidth = 1.8; g.lineCap = "round"; g.beginPath(); g.arc(x0, cy, r, rep, rep + 0.7); g.stroke(); g.restore();
-    }
-    g.strokeStyle = A("47,230,255", 0.4 * a); g.beginPath();
-    for (const [k, x] of [[0, 14], [1, W - 14]]) for (let i = 0; i < 40; i++) { const y = 40 + i * 9, l = i % 8 === 0 ? 9 : i % 4 === 0 ? 6 : 3; g.moveTo(x, y); g.lineTo(k ? x - l : x + l, y); }
-    g.stroke(); g.restore();
+  // ── Colonnes d'écoute : deux groupes sans cadres de part et d'autre du cylindre, tenus par un arc qui l'épouse et reliés à lui ──
+  function entete(x: number, y: number, w: number, txt: string, droite: boolean, a: number): void {
+    const trait = g.createLinearGradient(x, 0, x + w, 0);
+    trait.addColorStop(droite ? 0 : 1, "rgba(235,248,255,.95)"); trait.addColorStop(droite ? 0.35 : 0.65, "rgba(47,230,255,.55)"); trait.addColorStop(droite ? 1 : 0, "rgba(47,230,255,0)");
+    g.fillStyle = trait; g.fillRect(x, y + 11, w, 0.8);
+    ls(2.4); g.font = "500 7px Orbitron,Consolas,monospace"; g.fillStyle = A("120,235,255", a); g.textBaseline = "top"; g.textAlign = droite ? "left" : "right"; g.fillText(txt, droite ? x : x + w, y); ls(0);
+  }
+
+  function legende(x: number, y: number, txt: string, a: number): void {
+    ls(1.2); g.font = "4.5px Orbitron,Consolas,monospace"; g.fillStyle = A("110,200,255", 0.75 * a); g.textBaseline = "top"; g.textAlign = "left"; g.fillText(txt, x, y); ls(0);
+  }
+
+  /** Arc d'une colonne (cote -1 : gauche, 1 : droite) et trait d'énergie : à gauche il va vers le cylindre, à droite il en sort. */
+  function epine(cote: number, a: number, t: number): void {
+    const x = (cote < 0 ? 292 : 608) - cote * 6, bord = CX + cote * RX;
+    g.shadowColor = "#00e5ff"; g.shadowBlur = 7; g.strokeStyle = A("120,225,255", 0.8 * a); g.lineWidth = 1.1;
+    g.beginPath(); g.moveTo(x + cote * 10, 135); g.quadraticCurveTo(x - cote * 12, 245, x + cote * 10, 358); g.stroke(); g.shadowBlur = 0;
+    for (const [y, dx] of [[135, 10], [245, -1], [358, 10]]) { g.fillStyle = A("235,248,255", a); g.beginPath(); g.arc(x + cote * dx, y, 1.8, 0, TAU); g.fill(); }
+    const depart = x - cote;
+    g.strokeStyle = A("47,230,255", 0.45 * a); g.lineWidth = 0.7; g.beginPath(); g.moveTo(depart, 245); g.lineTo(bord, 245); g.stroke();
+    const u = (t * 0.5 + (cote < 0 ? 0 : 0.5)) % 1, px = cote < 0 ? depart + (bord - depart) * u : bord + (depart - bord) * u;
+    g.fillStyle = A("235,248,255", a); g.fillRect(px - 3, 244.2, 6, 1.6);
   }
 
   function audioPanel(a: number, t: number): void {
     if (a < 0.02) return;
-    g.save(); const lx = PLX, ly = TOP0 + 34;
-    fr(lx, ly, 215, 215, a); titre(lx, ly, 215, "ENTRÉE AUDIO · MICRO", a); g.globalAlpha = a;
-    const gx = lx + 16, gy = ly + 30, gw = 183, gh = 76, niveau = cl(micNiveau + volume, 0, 1), amp = 2 + 8 * P.spec + 26 * niveau;
-    g.strokeStyle = "rgba(80,170,255,.14)"; g.lineWidth = 0.5;
-    for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(gx, gy + (i / 4) * gh); g.lineTo(gx + gw, gy + (i / 4) * gh); g.stroke(); }
-    for (let i = 0; i <= 10; i++) { g.beginPath(); g.moveTo(gx + (i / 10) * gw, gy); g.lineTo(gx + (i / 10) * gw, gy + gh); g.stroke(); }
-    cadre(gx, gy, gw, gh, a);
+    const x = 88, niveau = cl(micNiveau + volume, 0, 1), amp = 2 + 8 * P.spec + 26 * niveau;
+    g.save(); g.globalAlpha = a;
+    epine(-1, a, t);
+    entete(x - 8, 135, 199, "ENTRÉE AUDIO · MICRO", false, a);
     g.shadowColor = "#00e5ff"; g.shadowBlur = 5; g.strokeStyle = A("0,229,255", a); g.lineWidth = 1; g.beginPath();
-    for (let x = 0; x <= gw; x += 1.5) { const e = Math.sin((x / gw) * Math.PI), y = gy + gh / 2 + Math.sin(x * 0.21 + t * 9) * Math.sin(x * 0.05 - t * 3) * amp * e; if (x === 0) g.moveTo(gx + x, y); else g.lineTo(gx + x, y); }
+    for (let k = 0; k <= 183; k += 1.5) { const u = k / 183, y = 196 + Math.sin(u * 38 + t * 9) * Math.sin(u * 9 - t * 3) * amp * Math.sin(u * Math.PI); if (k) g.lineTo(x + k, y); else g.moveTo(x, y); }
     g.stroke(); g.shadowBlur = 0;
-    const cur = gx + ((t * 46) % gw); g.strokeStyle = A("200,245,255", 0.55 * a); g.lineWidth = 0.6; g.beginPath(); g.moveTo(cur, gy); g.lineTo(cur, gy + gh); g.stroke();
-    const vy = ly + 116, n = 46;
-    for (let i = 0; i < n; i++) {
-      const lv = cl(0.08 + (0.1 + 0.9 * niveau) * hash(i * 3 + Math.floor(t * 8)), 0, 1), bh = lv * 30;
-      g.fillStyle = A(lv > 0.82 ? "255,120,40" : lv > 0.62 ? "255,210,40" : "0,229,255", a * 0.9); g.fillRect(gx + i * 4, vy + 30 - bh, 2.2, bh);
+    for (let i = 0; i < 46; i++) {
+      const lv = cl(0.08 + (0.1 + 0.9 * niveau) * hash(i * 3 + Math.floor(t * 8)), 0, 1);
+      g.fillStyle = A(lv > 0.82 ? "255,120,40" : lv > 0.62 ? "255,210,40" : "0,229,255", a * 0.9); g.fillRect(x + i * 4, 262 - lv * 30, 2.2, lv * 30);
     }
-    g.strokeStyle = A("80,170,255", 0.4 * a); g.lineWidth = 0.5; g.beginPath(); g.moveTo(gx, vy + 31); g.lineTo(gx + gw, vy + 31); g.stroke();
-    const rcx = lx + 46, rcy = ly + 176;
-    g.lineWidth = 0.5; g.strokeStyle = A("90,180,255", 0.55 * a); g.beginPath(); g.arc(rcx, rcy, 20, 0, TAU); g.stroke(); g.beginPath(); g.arc(rcx, rcy, 15, 0, TAU); g.stroke();
-    for (let i = 0; i < 48; i++) { const an = (i / 48) * TAU; g.beginPath(); g.moveTo(rcx + Math.cos(an) * 20, rcy + Math.sin(an) * 20); g.lineTo(rcx + Math.cos(an) * 22.5, rcy + Math.sin(an) * 22.5); g.stroke(); }
-    g.lineWidth = 2.2; g.strokeStyle = A("0,229,255", a * 0.95); g.beginPath(); g.arc(rcx, rcy, 17.5, -1.5708, -1.5708 + TAU * (0.04 + 0.96 * niveau)); g.stroke();
-    ls(0.5); g.font = "600 7px Orbitron,Consolas,monospace"; g.fillStyle = A("200,240,255", a); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(`${Math.round(niveau * 100)}`, rcx, rcy); g.textAlign = "left"; ls(0);
-    matrix(lx + 84, ly + 160, 22, 5, 5, t + 5, "80,255,200", a);
+    const rcx = x + 30, rcy = 310;
+    g.lineWidth = 0.5; g.strokeStyle = A("90,180,255", 0.55 * a); g.beginPath(); g.arc(rcx, rcy, 22, 0, TAU); g.stroke(); g.beginPath(); g.arc(rcx, rcy, 16, 0, TAU); g.stroke();
+    g.lineWidth = 2.4; g.strokeStyle = A("0,229,255", a * 0.95); g.beginPath(); g.arc(rcx, rcy, 19, -1.5708, -1.5708 + TAU * (0.04 + 0.96 * niveau)); g.stroke();
+    g.font = "600 8px Orbitron,Consolas,monospace"; g.fillStyle = A("200,240,255", a); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(`${Math.round(niveau * 100)}`, rcx, rcy); g.textAlign = "left";
+    matrix(x + 70, 297, 22, 5, 5, t + 5, "80,255,200", a);
+    legende(x + 70, 325, "SIGNAL", a);
     g.restore();
   }
 
@@ -599,22 +597,20 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
 
   function rightPanels(a: number, t: number): void {
     if (a < 0.02) return;
-    g.save(); const rx = CX + RX + 95, ry = TOP0 + 4;
-    fr(rx, ry, 270, 160, a, false); titre(rx, ry, 270, "ANALYSE DES FLUX · SYSTÈME", a); g.globalAlpha = a;
-    radar(rx + 56, ry + 66, 34, a, t);
-    for (let i = 0; i < 9; i++) { g.fillStyle = A("0,229,255", 0.85 * a); g.fillRect(rx + 112, ry + 30 + i * 6.2, 14 + hash(i + Math.floor(t * 1.4)) * 52, 1.4); g.fillRect(rx + 188, ry + 30 + i * 6.2, 6 + hash(i * 3 + Math.floor(t * 1.1)) * 40, 1.4); }
+    const x = 620;
+    g.save(); g.globalAlpha = a;
+    epine(1, a, t);
+    entete(x, 135, 262, "ANALYSE DES FLUX · SYSTÈME", true, a);
+    radar(x + 38, 192, 32, a, t);
+    for (let i = 0; i < 9; i++) { g.fillStyle = A("0,229,255", 0.85 * a); g.fillRect(x + 90, 164 + i * 6.2, 14 + hash(i + Math.floor(t * 1.4)) * 52, 1.4); g.fillRect(x + 166, 164 + i * 6.2, 6 + hash(i * 3 + Math.floor(t * 1.1)) * 40, 1.4); }
     g.font = "4.5px Consolas,monospace"; g.fillStyle = A("120,205,255", 0.75 * a); g.textBaseline = "top"; g.textAlign = "left"; ls(0.5);
-    for (let i = 0; i < 4; i++) g.fillText(`0x${Math.floor(hash(i + Math.floor(t * 0.7)) * 65535).toString(16).toUpperCase().padStart(4, "0")}`, rx + 232, ry + 30 + i * 12); ls(0);
-    cadre(rx + 12, ry + 108, 54, 40, a, "MATRICE"); matrix(rx + 15, ry + 111, 10, 7, 5, t, "80,255,200", a);
-    cadre(rx + 72, ry + 108, 54, 40, a, "CHARGE"); barres(rx + 75, ry + 111, 48, 34, 11, t, a);
-    cadre(rx + 132, ry + 108, 64, 40, a, "FLUX"); flux(rx + 136, ry + 113, 56, 30, t, a);
-    cadre(rx + 202, ry + 108, 56, 40, a, "NUAGE"); nuage(rx + 205, ry + 111, 50, 34, t, a);
-    const r2 = ry + 170;
-    fr(rx + 20, r2, 250, 86, a, false); titre(rx + 20, r2, 250, "MODULE DE DONNÉES", a);
-    cadre(rx + 34, r2 + 28, 66, 44, a); matrix(rx + 37, r2 + 31, 12, 7, 5, t + 3, "120,255,90", a);
-    for (let c = 0; c < 4; c++) for (let i = 0; i < 6; i++) { g.fillStyle = A("0,229,255", 0.7 * a); g.fillRect(rx + 112 + c * 20, r2 + 30 + i * 7, 4 + hash(c * 7 + i + Math.floor(t * 0.9)) * 12, 1.4); }
-    cadre(rx + 198, r2 + 28, 64, 44, a); matrix(rx + 201, r2 + 31, 12, 7, 5, t + 8, "0,229,255", a);
-    ls(1); g.font = "5px Orbitron,Consolas,monospace"; g.fillStyle = A("130,215,255", 0.8 * a); g.fillText("SYNC", rx + 34, r2 + 76); ls(0);
+    for (let i = 0; i < 4; i++) g.fillText(`0x${Math.floor(hash(i + Math.floor(t * 0.7)) * 65535).toString(16).toUpperCase().padStart(4, "0")}`, x + 222, 164 + i * 12); ls(0);
+    matrix(x, 238, 10, 7, 5, t, "80,255,200", a); barres(x + 68, 238, 54, 34, 11, t, a); flux(x + 140, 240, 56, 30, t, a); nuage(x + 212, 238, 50, 34, t, a);
+    [["MATRICE", 0], ["CHARGE", 68], ["FLUX", 140], ["NUAGE", 212]].forEach(([nom, dx]) => legende(x + (dx as number), 277, nom as string, a));
+    entete(x, 297, 262, "MODULE DE DONNÉES", true, a);
+    matrix(x, 318, 12, 7, 5, t + 3, "120,255,90", a);
+    for (let c = 0; c < 6; c++) for (let i = 0; i < 6; i++) { g.fillStyle = A("0,229,255", 0.7 * a); g.fillRect(x + 76 + c * 20, 320 + i * 6, 4 + hash(c * 7 + i + Math.floor(t * 0.9)) * 12, 1.4); }
+    matrix(x + 202, 318, 12, 7, 5, t + 8, "0,229,255", a);
     g.restore();
   }
 
@@ -739,7 +735,6 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     }
     const pp = P.panels * (1 - sm(ficheMasquee));   // les pièces éclatées ouvertes occupent la place de ces panneaux latéraux : ils s'effacent
     const vAudio = pp * (1 - P.info), vInfo = P.info * pp;
-    decorPanneaux(pp, t);
     sol(PLX + 107, TOP0 + 34 + 107, vAudio, () => audioPanel(vAudio, t));
     sol(PLX + 107, TOP0 + 34 + 107, vInfo, () => infoPanel(vInfo, t));
     sol(CX + RX + 95 + 135, TOP0 + 4 + 120, pp, () => rightPanels(pp, t));
