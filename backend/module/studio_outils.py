@@ -24,10 +24,11 @@ _RESERVES = {".git", ".versions"}
 
 
 class OutilsDev:
-    def __init__(self, projets: Projets, projet: str, confirmer, journal, executeur=None, ctx_docker=lambda: "absent", preparer=None, capturer=None, dossier_competences=None, generateur=None, essayeur=None):
+    def __init__(self, projets: Projets, projet: str, confirmer, journal, executeur=None, ctx_docker=lambda: "absent", preparer=None, capturer=None, dossier_competences=None, generateur=None, essayeur=None, hote=None):
         """confirmer : coroutine(question) -> bool ; journal : fonction(evenement, **details) ; executeur : ExecuteurDocker (ou faux) ; ctx_docker : fonction -> 'pret'|'arrete'|'absent'."""
         self.projets, self.projet, self._confirmer, self._journal = projets, projet, confirmer, journal
         self.executeur, self.ctx_docker = executeur, ctx_docker
+        self.hote = hote                 # fonction(dossier, commande, delai) -> Resultat : Python sur le PC quand Docker n'est pas prêt
         self.sur_attente = None          # fonction(en_attente: bool, question: str) : prévient le panneau du HUD
         self.reseau_autorise = False     # accord réseau retenu pour la tâche
         self.derniere_sortie = ""
@@ -188,10 +189,14 @@ class OutilsDev:
         return r or "Docker est prêt : les outils d'exécution sont disponibles."
 
     async def _lancer(self, commande: str, reseau: bool, delai: float = 120) -> str:
-        r = await self._docker_pret()
-        if r:
-            return r
-        res = await asyncio.to_thread(self.executeur.executer, self.dossier, commande, bool(reseau), delai)
+        if self.hote is not None and self.ctx_docker() != "pret":
+            res = await asyncio.to_thread(self.hote, self.dossier, commande, delai)
+            reseau = False
+        else:
+            r = await self._docker_pret()
+            if r:
+                return r
+            res = await asyncio.to_thread(self.executeur.executer, self.dossier, commande, bool(reseau), delai)
         self._journal("studio_execution", projet=self.projet, commande=commande[:200], duree=round(res.duree, 1), code=res.code, reseau=bool(reseau))
         self.derniere_sortie = res.sortie
         self.dernier_code = res.code
@@ -453,7 +458,8 @@ class OutilsDev:
                 return f"le site n'est pas fini ({len(p)} problème(s), lance `verifier_site`) : " + " ; ".join(p[:4])
             if not self.essai_indisponible and not self.essai_ok:
                 return "le site n'a pas passé l'essai navigateur depuis sa dernière modification : lance `essai_site` et corrige ses problèmes"
-        if self.a_des_tests() and self.ctx_docker() == "pret" and self.executeur is not None and not self.tests_ok:
+        peut_tester = (self.ctx_docker() == "pret" and self.executeur is not None) or (self.hote is not None and self.langage() == "python")
+        if self.a_des_tests() and peut_tester and not self.tests_ok:
             return "les tests n'ont pas passé depuis la dernière modification : lance `tester` et corrige jusqu'à ce qu'ils passent"
         return None
 

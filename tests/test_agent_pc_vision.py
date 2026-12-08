@@ -47,25 +47,21 @@ def test_clic_xy_sans_voir_ecran_refuse():
     assert run(o.executer("cliquer_xy", {"x": 10, "y": 10, "engage": False})).startswith("Refusé") and v.clics == [] and q == []
 
 
-def test_premier_clic_demande_l_autorisation_puis_engage_decide():
+def test_seul_un_clic_qui_engage_demande_l_autorisation():
     o, v, q = fabrique()
     run(o.executer("voir_ecran", {}))
     run(o.executer("cliquer_xy", {"x": 500, "y": 375, "engage": False}))
-    assert len(q) == 1 and v.clics == [(500, 420)]   # le premier clic par vision est toujours soumis à autorisation
-    run(o.executer("cliquer_xy", {"x": 100, "y": 100, "engage": False}))
-    assert len(q) == 1 and len(v.clics) == 2           # ensuite engage=false : libre
+    assert q == [] and v.clics == [(500, 420)]
     run(o.executer("cliquer_xy", {"x": 100, "y": 100, "engage": True}))
-    assert len(q) == 2 and len(v.clics) == 3           # engage=true : autorisation
+    assert len(q) == 1 and len(v.clics) == 2
     run(o.executer("cliquer_xy", {"x": 100, "y": 100}))
-    assert len(q) == 3                                  # engage absent : par prudence, autorisation
+    assert len(q) == 2   # engage absent : par prudence, autorisation
 
 
-def test_clic_refuse_ne_clique_pas_et_le_prochain_reste_le_premier():
+def test_clic_refuse_ne_clique_pas():
     o, v, q = fabrique(reponse=False)
     run(o.executer("voir_ecran", {}))
-    assert run(o.executer("cliquer_xy", {"x": 5, "y": 5, "engage": False})).startswith("Refusé") and v.clics == []
-    run(o.executer("cliquer_xy", {"x": 5, "y": 5, "engage": False}))
-    assert len(q) == 2   # toujours « premier clic » : l'autorisation est redemandée
+    assert run(o.executer("cliquer_xy", {"x": 5, "y": 5, "engage": True})).startswith("Refusé") and v.clics == []
 
 
 def test_clic_hors_de_l_image():

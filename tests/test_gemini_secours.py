@@ -1,4 +1,8 @@
 """Crédit Gemini épuisé : annonce claire, et l'écran analysé par Groq en secours."""
+import pytest
+
+pytest.importorskip("PIL")
+
 import asyncio
 import json
 

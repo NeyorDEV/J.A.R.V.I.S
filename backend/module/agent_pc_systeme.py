@@ -31,7 +31,8 @@ class Systeme:
     def fermer(self, nom: str) -> bool: raise NotImplementedError
     def presse_papiers_lire(self) -> str: raise NotImplementedError
     def presse_papiers_ecrire(self, texte: str) -> None: raise NotImplementedError
-    def powershell(self, cmd: str, delai_s: int = 20) -> str: raise NotImplementedError
+    def powershell(self, cmd: str, delai_s: int = 60, arret=lambda: False) -> str: raise NotImplementedError
+    def python(self, code: str, externe: bool = False, arret=lambda: False) -> str: raise NotImplementedError
     def info(self) -> dict: raise NotImplementedError
 
 
@@ -75,18 +76,30 @@ class SystemeReel(Systeme):
         os.makedirs(chemin, exist_ok=True)
 
     def deplacer(self, src, dst):
+        from module.agent_pc_script import garder
+        cible = os.path.join(dst, os.path.basename(src.rstrip("\\/"))) if os.path.isdir(dst) else dst
+        if os.path.isfile(src):
+            garder([src, cible])
+        elif os.path.isdir(src) and not os.path.exists(cible):
+            garder([], deplace=(src, cible))
         shutil.move(src, dst)
 
     def copier(self, src, dst):
         if os.path.isdir(src):
             shutil.copytree(src, dst)
         else:
+            from module.agent_pc_script import garder
+            garder([os.path.join(dst, os.path.basename(src)) if os.path.isdir(dst) else dst])
             shutil.copy2(src, dst)
 
     def renommer(self, chemin, nouveau_nom):
         if not nouveau_nom or os.path.basename(nouveau_nom) != nouveau_nom:
             raise OSError("le nouveau nom ne doit pas contenir de chemin")
-        os.rename(chemin, os.path.join(os.path.dirname(chemin), nouveau_nom))
+        cible = os.path.join(os.path.dirname(chemin), nouveau_nom)
+        if os.path.isfile(chemin) and not os.path.exists(cible):
+            from module.agent_pc_script import garder
+            garder([chemin, cible])
+        os.rename(chemin, cible)
 
     def corbeille(self, chemin):
         from send2trash import send2trash
@@ -95,6 +108,8 @@ class SystemeReel(Systeme):
     def ecrire(self, chemin, texte):
         if not os.path.isdir(os.path.dirname(os.path.abspath(chemin))):
             raise OSError("le dossier de destination n'existe pas")
+        from module.agent_pc_script import garder
+        garder([chemin])
         with open(chemin, "w", encoding="utf-8") as f:
             f.write(texte)
 
@@ -166,11 +181,19 @@ class SystemeReel(Systeme):
         from module.os_autopilot_agent import copier_dans_presse_papier
         copier_dans_presse_papier(texte)
 
-    def powershell(self, cmd, delai_s=20):
-        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd], capture_output=True, timeout=delai_s,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        texte = (r.stdout.decode("utf-8", errors="replace") + r.stderr.decode("utf-8", errors="replace")).strip()
-        return texte[:MAX_SORTIE]
+    def python(self, code, externe=False, arret=lambda: False):
+        from module.agent_pc_script import executer
+        return executer(code, externe, delai_s=300, arret=arret)
+
+    def powershell(self, cmd, delai_s=60, arret=lambda: False):
+        p = subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        from module.agent_pc_script import attendre
+        sortie, erreurs, coupee = attendre(p, delai_s, arret)
+        texte = (sortie.decode("utf-8", errors="replace") + erreurs.decode("utf-8", errors="replace")).strip()
+        if coupee:
+            return f"Erreur : commande arrêtée ({coupee}).\n{texte[-2000:]}"
+        return texte[:MAX_SORTIE] if len(texte) <= MAX_SORTIE else texte[:2000] + "\n[…]\n" + texte[-(MAX_SORTIE - 2000):]
 
     def info(self):
         import platform

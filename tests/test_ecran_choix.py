@@ -2,6 +2,7 @@
 import asyncio
 
 import pytest
+pytest.importorskip("cv2")
 
 from module import ecran_contexte as E
 from module import ecran_session as S

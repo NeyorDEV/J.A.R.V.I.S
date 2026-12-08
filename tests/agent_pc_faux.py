@@ -97,8 +97,9 @@ class FauxSysteme(Systeme):
     def presse_papiers_ecrire(self, texte):
         self.presse = texte
 
-    def powershell(self, cmd, delai_s=20):
+    def powershell(self, cmd, delai_s=60, arret=lambda: False):
         self.commandes.append(cmd)
+        self.delai = delai_s
         return f"[faux] {cmd}"[:8000]
 
     def info(self):

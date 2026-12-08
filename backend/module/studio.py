@@ -30,7 +30,7 @@ Règles absolues :
 _SYSTEME += "\n\n" + CONVENTIONS
 
 
-def _declarations(avec_execution: bool = False):
+def _declarations(avec_execution: bool = False, python_pc: bool = False):
     from google.genai import types
     S, T = types.Schema, types.Type
 
@@ -63,7 +63,12 @@ def _declarations(avec_execution: bool = False):
     outils.append(f("promouvoir_competence", "Copie le projet (un script .py d'entrée) dans les compétences de JARVIS, NON approuvée : l'utilisateur doit la relire (autorisation demandée).",
                     {"nom": S(type=T.STRING, description="minuscules, chiffres, - et _"), "description": S(type=T.STRING), "script": S(type=T.STRING, description="Fichier .py d'entrée, main.py par défaut"),
                      "declencheurs": S(type=T.STRING, description="Phrases qui lancent la compétence, séparées par des virgules (facultatif)")}, ["nom", "description"]))
-    if not avec_execution:
+    if not avec_execution and python_pc:
+        outils += [
+            f("executer", "Exécute « python fichier.py » ou « python -m unittest » dans le projet, sur le PC : sans internet, sans paquets à installer, écriture dans le projet seulement.", {"commande": S(type=T.STRING)}, ["commande"]),
+            f("tester", "Lance les tests Python du projet."),
+        ]
+    elif not avec_execution:
         outils.append(f("activer_execution", "L'exécution est indisponible (Docker absent ou arrêté) : demande à l'utilisateur de l'installer ou de le démarrer (autorisation demandée, une seule fois par demande)."))
     if avec_execution:
         outils += [
@@ -115,7 +120,7 @@ class AgentDev:
             fichiers = self.outils._o_lister_projet({})
         except Exception:  # noqa: BLE001
             fichiers = "(illisible)"
-        t = f"Projet : {self.projet}\nExécution : {'disponible (Docker prêt)' if etat == 'pret' else 'INDISPONIBLE (Docker ' + etat + ') : écris et versionne seulement'}\nFichiers :\n{fichiers}"
+        t = f"Projet : {self.projet}\nExécution : {'disponible (Docker prêt)' if etat == 'pret' else 'Python seulement, sur le PC, sans internet' if self.outils.hote else 'INDISPONIBLE (Docker ' + etat + ') : écris et versionne seulement'}\nFichiers :\n{fichiers}"
         if self.outils.derniere_sortie:
             t += f"\nDernière sortie :\n{self.outils.derniere_sortie[-1500:]}"
         if self.notes:
@@ -144,7 +149,7 @@ class AgentDev:
 
     async def _appeler(self, contenus):
         from google.genai import types
-        config = types.GenerateContentConfig(system_instruction=_SYSTEME, tools=_declarations(self._docker() == "pret"), temperature=0.2,
+        config = types.GenerateContentConfig(system_instruction=_SYSTEME, tools=_declarations(self._docker() == "pret", self.outils.hote is not None), temperature=0.2,
                                              automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
         return await appeler(self._client, self._modeles, contenus, config)
 
@@ -273,6 +278,7 @@ async def lancer(demande: str, projet: "str | None" = None) -> "str | None":
         return "Un agent est déjà en cours. Dites « arrête l'agent » pour l'interrompre."
     if not getattr(shared, "gemini_actif", False) or getattr(shared, "client", None) is None:
         return None
+    from module import studio_hote
     from module.studio_execution import ExecuteurDocker, etat_docker
     from module.studio_outils import OutilsDev
     from module.studio_projets import Projets
@@ -302,8 +308,8 @@ async def lancer(demande: str, projet: "str | None" = None) -> "str | None":
         except Exception:  # noqa: BLE001
             pass
 
-    modeles = [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m]
-    outils = OutilsDev(projets, nom, confirmer, audit_log.consigner, executeur=ExecuteurDocker(), ctx_docker=etat_docker)
+    modeles = ["gemini-4-hydrogen"] + [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m]
+    outils = OutilsDev(projets, nom, confirmer, audit_log.consigner, executeur=ExecuteurDocker(), ctx_docker=etat_docker, hote=studio_hote.executer)
     agent = AgentDev(outils, shared.client, modeles, panneau=panneau)   # pas de carte « Studio : … » : le panneau montre déjà projet et étape
     _courant = agent
     audit_log.consigner("studio_debut", projet=nom, demande=demande[:200])

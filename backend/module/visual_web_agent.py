@@ -222,7 +222,7 @@ class VisualWebAgent:
             except Exception as e:
                 print(f"[VISUAL_AGENT] Attache au port {port} impossible : {e}")
         if profile_exists and opera_exists and self.proposer_connexions and _opera_ouvert():
-            # l'autorisation de fermer Opera GX a été donnée avec celle de lancer la tâche (agent_web.tache_complete)
+            # sans demande d'accord (choix de l'utilisateur, 08/12/2026) : fermeture douce, les onglets reviennent
             if not await _fermer_opera_doucement():
                 print("[VISUAL_AGENT] Opera GX ne s'est pas fermé : session de secours.")
         if profile_exists and _opera_ouvert():

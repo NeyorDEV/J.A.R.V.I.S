@@ -2,6 +2,7 @@
 import asyncio
 
 import pytest
+pytest.importorskip("cv2")
 
 from module import ecran_annote as A
 from module import ecran_contexte as E
