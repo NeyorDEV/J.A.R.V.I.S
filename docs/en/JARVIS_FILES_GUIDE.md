@@ -24,7 +24,7 @@ Paths relative to the project root. Updated on 11/25/2026.
 *   **`data/`**: local state of JARVIS: `jarvis_memoire.json` (key-value facts), `chroma_db/` (vector memory), `jarvis_conversations.json`, `jarvis_listes.json` (groceries, notes, tasks), `alarmes.json`, `routines.json`, `jarvis_synapses.json` (3D cortex), `usage_llm.json` and `usage_stt.json` (Gemini and speech recognition usage), `traductions_en.json` (translation cache in English mode), `skills/` (scripted skills), `gods_eye_view/` (God's Eye app installed on demand), `jarvis_run.log` (timestamped console log, in French regardless of language).
 
 ### `docs/` (two-language documentation)
-*   **[docs/README.md](../README.md)**: documentation index (French). **[docs/en/README.md](../en/README.md)**: same index in English.
+*   **[docs/fr/INDEX.md](../fr/INDEX.md)**: documentation index (French). **[docs/en/INDEX.md](INDEX.md)**: same index in English.
 *   **`docs/fr/`** (reference) and **`docs/en/`** (translation) contain the same documents: **[JARVIS_Commandes.md](JARVIS_Commandes.md)** (voice commands by category), **[jarvis_fonctionnalites.md](jarvis_fonctionnalites.md)** (concise feature inventory), **[VUE_DE_DIEU.md](VUE_DE_DIEU.md)** (installation, France layers, and God's Eye commands), and this guide. After modifying the French version, running `tools/docs_traduire.py <fichier>` updates the English version.
 *   **`docs/images/`**: documentation images (`apercu.webp`: HUD preview displayed at the top of the README).
 *   `docs/AUDIT_BUGS.md`: full audit (local, excluded from git, never pushed).
