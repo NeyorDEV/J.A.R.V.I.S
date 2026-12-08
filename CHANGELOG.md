@@ -2,6 +2,8 @@
 
 ## Non publié
 
+## 12.1.0 — Guide à l'écran, recherche de documents, cadres à l'écran et agent PC plus autonome
+
 - Panneau d'écoute : les widgets sont groupés en deux colonnes sans cadres, reliées au cylindre ; les grands cercles latéraux sont retirés.
 - Écran de chargement : conduits holographiques où circulent des données, avec une seule arrivée centrale en bas.
 - Mode développeur : l'écran montre l'étape en cours, et JARVIS annonce qu'il préviendra à la fin.
