@@ -24,7 +24,7 @@ Chemins relatifs à la racine du projet. Mis à jour le 25/11/2026.
 *   **`data/`** : état local de JARVIS : `jarvis_memoire.json` (faits clé-valeur), `chroma_db/` (mémoire vectorielle), `jarvis_conversations.json`, `jarvis_listes.json` (courses, notes, tâches), `alarmes.json`, `routines.json`, `jarvis_synapses.json` (cortex 3D), `usage_llm.json` et `usage_stt.json` (consommation Gemini et reconnaissance vocale), `traductions_en.json` (cache des traductions en mode anglais), `skills/` (skills à script), `gods_eye_view/` (appli de la Vue de Dieu installée à la demande), `jarvis_run.log` (journal horodaté de la console, en français quelle que soit la langue).
 
 ### `docs/` (documentation en deux langues)
-*   **[docs/README.md](../README.md)** : index de la documentation (français). **[docs/en/README.md](../en/README.md)** : même index en anglais.
+*   **[docs/fr/INDEX.md](INDEX.md)** : sommaire de la documentation. **[docs/en/INDEX.md](../en/INDEX.md)** : le même en anglais.
 *   **`docs/fr/`** (référence) et **`docs/en/`** (traduction) contiennent les mêmes documents : **[JARVIS_Commandes.md](JARVIS_Commandes.md)** (commandes vocales par catégorie), **[jarvis_fonctionnalites.md](jarvis_fonctionnalites.md)** (inventaire concis des fonctionnalités), **[VUE_DE_DIEU.md](VUE_DE_DIEU.md)** (installation, couches France et commandes de la Vue de Dieu) et ce guide. Après une modification du français, relancer `tools/docs_traduire.py <fichier>` met l'anglais à jour.
 *   **`docs/images/`** : images de la documentation (`apercu.webp` : l'aperçu du HUD affiché en tête du README).
 *   `docs/AUDIT_BUGS.md` : audit complet (local, exclu de git, jamais poussé).
