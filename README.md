@@ -1,4 +1,4 @@
-<p align="right"><b>English</b> | <a href="docs/README.md">Français</a></p>
+<p align="right"><b>English</b> | <a href="README.fr.md">Français</a></p>
 
 <div align="center">
   <img src="interfaces/frontend/public/assets/favicon.png" alt="J.A.R.V.I.S" width="160" />
@@ -163,7 +163,7 @@ Developer checks: `venv\Scripts\python.exe -m pytest tests`, `venv\Scripts\ruff.
 
 <div align="center">
 
-[Documentation index](docs/en/README.md) · [Files guide](docs/en/JARVIS_FILES_GUIDE.md) · [Features](docs/en/jarvis_fonctionnalites.md) · [Voice commands](docs/en/JARVIS_Commandes.md) · [Documentation en français](docs/README.md) · [Changelog](CHANGELOG.md) *(in French)*
+[Documentation index](docs/en/INDEX.md) · [Files guide](docs/en/JARVIS_FILES_GUIDE.md) · [Features](docs/en/jarvis_fonctionnalites.md) · [Voice commands](docs/en/JARVIS_Commandes.md) · [Documentation en français](docs/fr/INDEX.md) · [Changelog](CHANGELOG.md) *(in French)*
 
 Personal project, developed and maintained by [@NeyorDEV](https://github.com/NeyorDEV).
 

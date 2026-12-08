@@ -51,7 +51,7 @@ def main():
     from google import genai
     from google.genai import types
     client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-    cibles = sys.argv[1:] or sorted(f for f in os.listdir(FR) if os.path.isfile(os.path.join(FR, f)) and f != "README.md")
+    cibles = sys.argv[1:] or sorted(f for f in os.listdir(FR) if os.path.isfile(os.path.join(FR, f)) and f != "INDEX.md")
     os.makedirs(EN, exist_ok=True)
 
     def appel(lignes, temperature=0.2):
