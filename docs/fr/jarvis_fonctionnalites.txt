@@ -196,18 +196,33 @@ programmée dans le système J.A.R.V.I.S.
 26. AGENTS : WEB ET PC (module/agent_web.py, module/agent_pc*.py, plugins/agent_pc_resolver.py)
 ================================================================================
 * Agent web : Gemini pilote le navigateur par outils, en boucle (page lue par sa structure, éléments numérotés), pour une démarche en ligne ; autorisation avant de réserver, payer ou envoyer, jamais de mot de passe.
-* Agent PC : même principe pour tout Windows, en trois étages : outils précis (fichiers, dossiers, applis, fenêtres, presse-papiers, PowerShell de lecture), UI Automation (contrôles numérotés, clic, saisie, touches) et vision (capture de la fenêtre, dernier recours). Exemple : « range mes téléchargements ».
-* Garde-fous de l'agent PC : lecture libre ; tout ce qui écrit, déplace, ferme ou engage (enregistrer, envoyer, installer…) demande l'autorisation voix + HUD (OUI / NON, 60 s sans réponse = refus) ; jamais de mot de passe ni de champ de carte, jamais de fenêtre de banque, de coffre-fort ou de JARVIS, jamais de suppression définitive (corbeille), dossiers système protégés. Budgets : 40 étapes, 8 minutes.
-* Un seul agent à la fois ; « arrête l'agent » (ou le bouton ARRÊTER, ou le coin de l'écran pour l'agent PC) l'interrompt ; panneau du HUD en pièces flottantes (tâche, étape, actions, curseur bleu sur la fenêtre pilotée).
+* Agent PC : même principe pour tout Windows, en trois étages : outils précis (fichiers, dossiers, applis, fenêtres, presse-papiers, PowerShell, scripts Python), UI Automation (contrôles numérotés, clic, saisie, touches) et vision (capture de la fenêtre, dernier recours). Il peut poser une question, chercher sur le web, regarder une image ou un PDF, et reprendre sa dernière tâche. Exemple : « dans le fichier budget, ajoute une ligne loyer 650 ».
+* Garde-fous de l'agent PC : autorisation voix + HUD (OUI / NON, 60 s sans réponse = refus) seulement avant un bouton qui engage (envoyer, supprimer, payer, enregistrer, installer…) ; fichiers, scripts et PowerShell passent sans demander (un script qui lance un programme ou va sur le réseau demande l'accord). Une liste noire reste appliquée ; jamais de mot de passe ni de champ de carte, jamais de fenêtre de banque ou de coffre-fort. Les fichiers écrasés par ses outils sont sauvegardés (« annule la dernière modification »). Le filet des scripts n'est pas un bac à sable. Budgets : 100 étapes, 30 minutes.
+* Agent web et agent PC peuvent tourner en même temps (l'écran reste à l'agent web) ; « arrête l'agent web / PC / tout » (ou le bouton ARRÊTER, ou le coin de l'écran pour l'agent PC) les interrompt ; panneau du HUD en pièces flottantes (tâche, étape, actions, curseur bleu sur la fenêtre pilotée).
 * Réglage `agent_pc_ancien` (jarvis_config.json) : retour à l'ancien autopilote.
 
 ================================================================================
 27. STUDIO DE CRÉATION (module/studio*.py, plugins/studio_resolver.py)
 ================================================================================
 * Un agent développeur écrit, teste, corrige et versionne des projets (outil, script, appli, bot, site) à partir d'une demande en français. Projets dans backend/sandbox/<projet>/, avec un git local (versions, retour en arrière, comparaison) ; un projet de l'essaim peut être repris.
-* Exécution uniquement dans un conteneur Docker confiné : un seul montage (le dossier du projet), réseau coupé, système de fichiers en lecture seule, sans droits, aucune clé de JARVIS. Sans Docker, le studio écrit et versionne sans rien exécuter ; Docker absent : JARVIS propose de l'installer (winget, après votre accord, en disant ce qu'il reste à faire : conditions de Docker Desktop, redémarrage possible), arrêté : il propose de le démarrer.
+* Exécution dans un conteneur Docker confiné : un seul montage (le dossier du projet), réseau coupé, système de fichiers en lecture seule, sans droits, aucune clé de JARVIS. Sans Docker prêt, le Python d'un projet s'exécute sur le PC (écriture limitée au projet, ni réseau ni programme) : ce n'est pas un bac à sable. Docker absent : JARVIS propose de l'installer (winget, après votre accord, en disant ce qu'il reste à faire : conditions de Docker Desktop, redémarrage possible), arrêté : il propose de le démarrer.
 * Autorisation (OUI / NON) pour : internet, installation de paquets, serveur d'aperçu, copie en compétence, suppression d'un projet, retour de version qui écrase des changements.
 * Qualité imposée : conventions de structure et de nommage, tests exigés avant de terminer (et réussis si Docker est prêt), contrôle de syntaxe avant chaque version, fichier de CI GitHub écrit en fin de tâche, bilan des tests dans le compte rendu.
 * Sites web : plan de design écrit (DESIGN.md : couleurs, typographie, mise en page, principes, hypothèses), contrôle statique (images vides ou lourdes, liens morts, texte de remplissage, mentions légales, politique de confidentialité et consentement si formulaire, CGV si vente, Open Graph, sitemap, favicon, 404), images générées (FLUX) et recompressées, et essai dans un vrai Chromium à 1280, 768 et 390 px (erreurs JavaScript, contrastes, focus clavier, menu mobile). Les informations légales inconnues sont marquées [À RENSEIGNER : champ], jamais inventées : les pages légales sont des modèles, pas un avis juridique.
 * Commandes : « studio : … », « crée-moi un outil qui … », « modifie le projet X : … », « liste mes projets », « montre le projet X », « reviens à la version précédente / d'hier », « arrête le projet », « mets ça dans mes compétences », « supprime le projet X ».
 * Panneau du HUD : aperçu du site (iframe isolée), fichiers et dernière sortie, étape, actions, ARRÊTER. Limite : le goût du design reste celui du modèle ; jamais essayé de bout en bout avec un vrai Docker.
+
+================================================================================
+28. ÉCRAN ANNOTÉ ET GUIDE PAS À PAS (module/ecran_*.py, module/guide.py)
+================================================================================
+* « Regarde mon écran » : JARVIS entoure ce qui compte dans la fenêtre active, ou sur l'écran désigné, avec une légende par cadre et un commentaire parlé ; les cadres suivent leur contenu et s'effacent d'eux-mêmes ou avec « efface ».
+* Guide pas à pas : « montre-moi comment… » : JARVIS entoure ce qu'il faut cliquer, attend le clic, puis montre la suite. Il ne clique jamais lui-même.
+* Refusé pour une fenêtre de banque ou de coffre-fort. L'image part chez Gemini (chez Groq si le crédit Gemini est épuisé).
+
+================================================================================
+29. DOCUMENTS, RAPPORTS ET DIAGNOSTIC (module/recherche_documents.py, rapport.py, diagnostic.py, pieces_jointes.py)
+================================================================================
+* Recherche par contenu : PDF, Word, Excel, texte et images lus sur le PC, à la demande (Documents, Bureau, Téléchargements, un disque ou un dossier nommé).
+* Rapports : « fais-moi un rapport sur … » (dans Documents\Rapports JARVIS). Pièces jointes Gmail : « lis la pièce jointe ».
+* Diagnostic : « pourquoi ça a planté », puis « corrige la panne ». Le mode développeur lit le code, lance les tests, fait relire par un second modèle et montre l'étape en cours.
+* Serveurs MCP ajoutés sans code (`mcp_serveurs` dans jarvis_config.json), « demande à <serveur> de … » après confirmation.
