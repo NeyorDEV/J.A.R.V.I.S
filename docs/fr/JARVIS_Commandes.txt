@@ -269,7 +269,7 @@ Les commandes ci-dessous sont écrites en français. JARVIS comprend aussi l'ang
 [ Intelligence & Assistance IA ]
   - Recherche approfondie sur [Sujet] -> Analyse en temps réel de plusieurs sources web via un navigateur autonome (Playwright)
   - Analyse mon écran / Aide-moi -> Capture d'écran instantanée et diagnostic visuel IA (Code, UI, bugs...)
-  - Regarde mon écran / Analyse ce que tu vois -> Conseil de programmation en direct
+  - Regarde mon écran / Regarde la fenêtre [nom] / Regarde mon écran de gauche -> JARVIS entoure ce qui compte, légende les cadres et commente ; « encadre [chose] » ne garde que ce qui est demandé, « efface » les retire
   - Clique sur [Bouton] / Écris [Texte] dans le champ [Nom] -> Clic et saisie intelligente par vision IA
   - Lance la caméra / Regarde-moi -> Analyse visuelle physique via la webcam physique de votre machine
   - Génère une image de [Description] / Dessine-moi [Description] -> Génère instantanément une image artistique par IA (via Pollinations.ai) et l'affiche sur l'interface du HUD en direct
@@ -375,14 +375,28 @@ Les commandes ci-dessous sont écrites en français. JARVIS comprend aussi l'ang
   - Qu'est-ce que tu apprends -> Liste les sources actives
 
 [ Agents (web et PC) ]
-  - Range mes téléchargements / Classe mes fichiers de [dossier] / Renomme ces fichiers -> Agent PC : agit sur le PC par outils, UI Automation puis vision ; chaque écriture ou déplacement demande l'autorisation OUI / NON
+  - Range mes téléchargements / Dans le fichier [nom], ajoute [X] / Renomme ces fichiers -> Agent PC : agit sur le PC par outils, scripts, UI Automation puis vision ; autorisation OUI / NON seulement avant un bouton qui engage (envoyer, supprimer, payer, enregistrer, installer…)
   - Lance l'autopilote [tâche] / Agent PC : [tâche] -> Lance l'agent PC sur la tâche
   - Agent web : [démarche] -> Pilote le navigateur pour une démarche en ligne (autorisation avant de réserver, payer ou envoyer)
   - Arrête l'agent / Stoppe l'agent -> Interrompt l'agent en cours (web, PC ou studio)
   - Où en est l'agent -> Dit l'étape en cours
+  - Annule la dernière modification -> Restaure les fichiers modifiés par l'agent PC ou le mode développeur
+  - Non, fais-le autrement / Reprends la tâche -> L'agent PC reprend sa dernière tâche (dans les 15 minutes)
+
+[ Guide pas à pas ]
+  - Montre-moi comment [faire] / Guide-moi pour [faire] / Apprends-moi à [faire] -> Entoure ce qu'il faut cliquer et attend le clic (il ne clique jamais)
+  - Suivant / Arrête le guide -> Étape suivante ou fin du guide
+
+[ Documents, rapports et diagnostic ]
+  - Retrouve la facture du [objet] / Que dit mon contrat sur [sujet] ? (… sur le disque D, … dans le dossier [nom]) -> Recherche par contenu, lue sur le PC
+  - Ouvre le deuxième / Arrête la recherche -> Ouvre un résultat ou stoppe la recherche
+  - Fais-moi un rapport sur [sujet] -> Rapport enregistré dans Documents\Rapports JARVIS
+  - Lis la pièce jointe -> Lit la pièce jointe d'un mail
+  - Pourquoi ça a planté ? / Corrige la panne -> Diagnostic de la dernière panne, puis correction
+  - Demande à [serveur] de [tâche] -> Serveur MCP déclaré dans jarvis_config.json, après confirmation
 
 [ Studio de création ]
-  - Studio : [demande] / Crée-moi un outil (un script, une appli, un bot) qui [fait X] -> Un agent développeur crée le projet, le teste dans Docker, le corrige et le versionne
+  - Studio : [demande] / Crée-moi un outil (un script, une appli, un bot) qui [fait X] -> Un agent développeur crée le projet, le teste (dans Docker, sinon en Python sur le PC), le corrige et le versionne
   - Modifie le projet [nom] : [demande] -> Reprend un projet existant
   - Liste mes projets / Montre le projet [nom] -> Projets, versions, changements non figés
   - Reviens à la version précédente (d'hier, ou son identifiant) -> Restaure le projet ; autorisation si des changements ne sont pas figés
