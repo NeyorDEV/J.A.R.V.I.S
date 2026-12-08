@@ -108,6 +108,8 @@ RESOLVEUR_VERS_CATEGORIE = {
     "resoudre_agent_web": ("INTERNET", "Agent web"),
     "resoudre_agent_pc": ("SYSTÈME", "Applications"), "resoudre_studio": ("CRÉATION", "Projet"),
     "resoudre_langue": ("JARVIS", "Langue"),
+    "resoudre_guide": ("ASSISTANT", "Explication"),
+    "resoudre_documents": ("SYSTÈME", "Fichiers"),
     "resoudre_voix_roles": ("JARVIS", "Voix"),
 }
 

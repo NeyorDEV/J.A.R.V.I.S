@@ -125,7 +125,7 @@ def modifier_image_ia(chemin_image, instruction):
         img = Image.open(chemin_image)
 
         response = client.models.generate_content(
-            model="gemini-2.5-flash-image",
+            model="gemini-3.1-flash-lite-image",
             contents=[img, instruction],
         )
 

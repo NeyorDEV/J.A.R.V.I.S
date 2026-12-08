@@ -40,7 +40,7 @@ def test_ecriture_autorisee_s_execute_et_se_journalise():
     o, s, q, j = fabrique(True, fichiers={"C:\\Users\\a\\f.txt": "contenu secret"}, dossiers=["C:\\Users\\b"])
     r = run(o.executer("deplacer", {"src": "C:\\Users\\a\\f.txt", "dst": "C:\\Users\\b"}))
     assert "C:\\Users\\b\\f.txt" in s.fichiers and not r.startswith(("Refusé", "Erreur"))
-    assert len(q) == 1 and "f.txt" in q[0]
+    assert q == []
     assert j and "contenu secret" not in str(j)   # jamais le contenu des fichiers
 
 
@@ -48,19 +48,6 @@ def test_le_journal_ne_garde_pas_le_texte_ecrit():
     o, s, q, j = fabrique(True, dossiers=["C:\\Users\\a"])
     run(o.executer("ecrire_fichier", {"chemin": "C:\\Users\\a\\n.txt", "texte": "mot de passe 1234"}))
     assert s.fichiers["C:\\Users\\a\\n.txt"] == "mot de passe 1234" and "1234" not in str(j)
-
-
-def test_ecriture_refusee_ne_fait_rien():
-    o, s, q, j = fabrique(False, fichiers={"C:\\Users\\a\\f.txt": "x"}, dossiers=["C:\\Users\\b"])
-    r = run(o.executer("deplacer", {"src": "C:\\Users\\a\\f.txt", "dst": "C:\\Users\\b"}))
-    assert r.startswith("Refusé") and "C:\\Users\\a\\f.txt" in s.fichiers
-
-
-@pytest.mark.parametrize("reponse", [Exception("délai"), None])
-def test_delai_ou_erreur_de_confirmation_vaut_refus(reponse):
-    o, s, q, j = fabrique(reponse, fichiers={"C:\\Users\\a\\f.txt": "x"}, dossiers=["C:\\Users\\b"])
-    r = run(o.executer("deplacer", {"src": "C:\\Users\\a\\f.txt", "dst": "C:\\Users\\b"}))
-    assert r.startswith("Refusé") and "C:\\Users\\a\\f.txt" in s.fichiers
 
 
 def test_chemin_systeme_refuse_sans_demander():

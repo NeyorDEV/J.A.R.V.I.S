@@ -295,7 +295,7 @@ async def query_llm_provider(model_name: str, prompt: str) -> str:
 
     # 4. Gemini (Défaut Google GenAI)
     else:
-        target_model = model_name if "gemini" in model_name else "gemini-2.5-flash"
+        target_model = model_name if "gemini" in model_name else "gemini-3.8-flash"
         response = await asyncio.wait_for(
             client.aio.models.generate_content(
                 model=target_model,

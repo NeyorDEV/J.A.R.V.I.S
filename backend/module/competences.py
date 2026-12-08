@@ -268,9 +268,9 @@ def fabriquer_competence(nom_competence: str, description_demande: str) -> str:
             "Respecte toutes les contraintes de structure indiquées."
         )
 
-        # Appel Gemini-3.5-flash avec configuration Thinking
+        # Appel Gemini avec configuration Thinking
         response = builtins.client.models.generate_content(
-            model="gemini-3.5-flash",
+            model="gemini-3.8-flash",
             contents=prompt,
             config=_gtypes.GenerateContentConfig(
                 system_instruction=system_instruction,

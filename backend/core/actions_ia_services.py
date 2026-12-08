@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 
 import core.shared as shared
 from controller.actions_pc import appeler_via_whatsapp
@@ -251,6 +252,11 @@ async def executer_actions_services(action, data, block, texte_utilisateur, repo
                     await envoyer_carte_contextuelle("Sources", citations.liste_sources(urls_sources, citations.numeros_utilises(synthese, len(urls_sources))), duree=20000)
                 except Exception as e:
                     print(f"[SOURCES] Carte non envoyée : {e}")
+                if data.get("rapport"):
+                    from module.rapport import ecrire
+                    chemin = ecrire(query, synthese, urls_sources)
+                    synthese = synthese.split("\n\n")[0]
+                    parler(f"Rapport enregistré dans {os.path.basename(chemin)}, dossier Rapports JARVIS.")
                 synthese = citations.pour_la_voix(synthese)
                 print("\n[BROWSER] --- SOURCES CONSULTÉES ---")
                 for d in research_data:

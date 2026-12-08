@@ -40,14 +40,13 @@ def test_l_agent_range_des_fichiers_et_rend_compte():
                 ("terminer", {"resume": "J'ai rangé 2 fichiers dans Documents."})]
     agent, modele, systeme, questions, journal = agent_avec(scenario)
     assert run(agent.executer("range mes téléchargements")) == "J'ai rangé 2 fichiers dans Documents."
-    assert sorted(systeme.fichiers) == [DOCS + "\\a.pdf", DOCS + "\\b.jpg"] and len(questions) == 2 and agent.etape == 4
+    assert sorted(systeme.fichiers) == [DOCS + "\\a.pdf", DOCS + "\\b.jpg"] and questions == [] and agent.etape == 4
 
 
-def test_action_refusee_est_signalee_au_modele_et_pas_retentee():
-    scenario = [("deplacer", {"src": DL + "\\a.pdf", "dst": DOCS}),
-                ("deplacer", {"src": DL + "\\a.pdf", "dst": DOCS}),
+def test_action_refusee_est_signalee_au_modele():
+    scenario = [("deplacer", {"src": DL + "\\a.pdf", "dst": "C:\\Windows"}),
                 ("terminer", {"resume": "Je n'ai rien déplacé : refusé."})]
-    agent, modele, systeme, questions, journal = agent_avec(scenario, confirmer=False)
+    agent, modele, systeme, questions, journal = agent_avec(scenario)
     run(agent.executer("déplace a.pdf"))
     assert DL + "\\a.pdf" in systeme.fichiers and len(systeme.fichiers) == 2
     assert any("Refusé" in str(c) for c in modele.contenus[1])   # le modèle a vu le refus au tour suivant

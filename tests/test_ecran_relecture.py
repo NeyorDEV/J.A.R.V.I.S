@@ -1,4 +1,8 @@
 """Défilement : quand la page s'arrête sur du contenu nouveau, elle est relue et des cadres s'ajoutent (5 fois au plus)."""
+import pytest
+
+pytest.importorskip("cv2")
+
 import asyncio
 
 from ecran_faux import FauxOverlay
