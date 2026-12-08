@@ -92,9 +92,21 @@ def titre_de_jarvis(titre: str) -> bool:
     return bool(re.match(r"(?:administrat(?:eur|or) ?: )?j\.a\.r\.v\.i\.s(?:$| [-–—] )", titre.strip().lower()))
 
 
+def _hote_console() -> int:
+    """Fenêtre qui héberge notre console. Avec Windows Terminal, ni son processus ni son titre (« cmd.exe ») ne permettent de la reconnaître."""
+    try:
+        import ctypes
+        console = ctypes.windll.kernel32.GetConsoleWindow()
+        return ctypes.windll.user32.GetAncestor(console, 3) if console else 0   # 3 = GA_ROOTOWNER
+    except Exception:
+        return 0
+
+
 def est_fenetre_jarvis(hwnd):
     """Détermine si la fenêtre appartient au processus JARVIS ou à sa console parente pour éviter de s'auto-cibler."""
     try:
+        if hwnd and hwnd == _hote_console():
+            return True
         # Récupérer le PID du processus de la fenêtre
         _, win_pid = win32process.GetWindowThreadProcessId(hwnd)
         this_pid = os.getpid()

@@ -4,6 +4,8 @@ import types
 
 import pytest
 
+pytest.importorskip("rich")
+
 from core import console_ui
 
 

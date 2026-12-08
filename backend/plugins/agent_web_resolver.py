@@ -12,7 +12,8 @@ def _norm(t: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", t.lower().replace("’", "'")) if unicodedata.category(c) != "Mn")
 
 
-_ARRET = re.compile(r"\b(?:arrete|stoppe|stop|annule|interromps|coupe)\b.{0,20}\bagent\b")
+_ARRET = re.compile(r"\b(?:arrete|stoppe|stop|annule|interromps|coupe)\b.{0,20}\bagents?\b(?: (web|pc)\b)?")
+_ARRET_TOUT = re.compile(r"(?:jarvis[, ]+)?(?:arrete|stoppe|stop) tout")
 _ETAT = re.compile(r"\b(?:ou en est|ou il en est|ou ca en est|etat de)\b.{0,15}\bagent\b|\bagent\b.{0,15}\b(?:avance|en est)\b")
 
 
@@ -45,17 +46,19 @@ async def resoudre_agent_web(cmd: str):
         tache.add_done_callback(_en_cours.discard)
         return f"Très bien{nom_virgule()}, je m'en occupe."
     t = _norm(cmd.strip())
-    if _ARRET.search(t):   # « arrête l'agent » arrête celui des deux agents (web ou PC) qui tourne
+    arret, tout = _ARRET.search(t), _ARRET_TOUT.fullmatch(t.strip(" .!?"))
+    if arret or tout:   # « arrête l'agent web / PC » : celui-là ; « arrête l'agent » ou « arrête tout » : tous ceux qui tournent
         from module import agent_pc, studio
-        if studio.arreter():
-            return f"J'interromps le studio{nom_virgule()}."
-        if agent_pc.arreter():
-            return f"J'interromps l'agent PC{nom_virgule()}."
-        return f"J'interromps l'agent web{nom_virgule()}." if agent_web.arreter() else f"Aucun agent n'est en cours{nom_virgule()}."
+        cible = arret.group(1) if arret else None
+        agents = [("le studio", studio, None), ("l'agent PC", agent_pc, "pc"), ("l'agent web", agent_web, "web")]
+        arretes = [nom for nom, m, cle in agents if (cible is None or cle == cible) and m.arreter()]
+        if arretes:
+            return f"J'interromps {' et '.join(arretes)}{nom_virgule()}."
+        return f"Aucun agent n'est en cours{nom_virgule()}." if arret else None   # « arrête tout » sans agent : une autre commande
     if _ETAT.search(t):
         from module import agent_pc, studio
-        e = studio.etat() or agent_pc.etat() or agent_web.etat()
-        return f"L'agent est à l'{e}{nom_virgule()}." if e else f"Aucun agent n'est en cours{nom_virgule()}."
+        etats = [f"{nom} est à l'{e}" for nom, e in (("Le studio", studio.etat()), ("L'agent PC", agent_pc.etat()), ("L'agent web", agent_web.etat())) if e]
+        return f"{'. '.join(etats)}{nom_virgule()}." if etats else f"Aucun agent n'est en cours{nom_virgule()}."
     return None
 
 

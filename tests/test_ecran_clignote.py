@@ -1,4 +1,8 @@
 """Suivi d'une fenêtre : capturée seule (sans nos cadres), cadre caché quand une autre fenêtre la recouvre. Écran entier : cadres fixes."""
+import pytest
+
+pytest.importorskip("cv2")
+
 import asyncio
 
 from ecran_faux import FauxOverlay

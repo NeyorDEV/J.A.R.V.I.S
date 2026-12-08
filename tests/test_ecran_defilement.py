@@ -1,4 +1,8 @@
 """Les cadres suivent ce qu'ils entourent (défilement), se cachent quand il n'est plus visible et reviennent avec lui."""
+import pytest
+
+pytest.importorskip("PIL")
+
 import asyncio
 import random
 

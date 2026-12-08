@@ -9,6 +9,7 @@ derrière l'action en cours d'attente de confirmation.
 
 import asyncio
 import json
+import re
 import uuid
 
 from core.audit_log import consigner
@@ -45,12 +46,12 @@ def _historique():
         return None
 
 
-def _bandeau(message: str | None) -> None:
+def _bandeau(message: str | None, titre: str = "JARVIS attend votre accord", pied: str = "Dites « oui » ou « non », ou répondez dans le HUD de JARVIS.") -> None:
     """La question écrite en haut de l'écran, par-dessus tout : un seul écran et pas de son, on la voit quand même. None : l'enlève."""
     try:
         from module import ecran_overlay
         ecran_overlay.get_overlay().bandeau(None if message is None else
-                                            f"JARVIS attend votre accord\n{message[:220]}\nDites « oui » ou « non », ou répondez dans le HUD de JARVIS.")
+                                            f"{titre}\n{message[:220]}\n{pied}")
     except Exception as e:  # noqa: BLE001
         print(f"[CONFIRMATION] Affichage à l'écran impossible ({type(e).__name__})")
 
@@ -126,6 +127,48 @@ async def demander_confirmation(websocket, message: str, timeout: float = 20.0, 
                 pass
 
 
+_files: dict = {}   # boucle asyncio -> verrou
+
+
+async def a_son_tour(fabrique):
+    """Pour les agents qui tournent ensemble : attend que la question en cours soit réglée au lieu de l'annuler."""
+    verrou = _files.setdefault(asyncio.get_running_loop(), asyncio.Lock())
+    async with verrou:
+        while _pending is not None:
+            await asyncio.sleep(0.2)
+        return await fabrique()
+
+
+async def demander_reponse(question: str, timeout: float = 120.0) -> "str | None":
+    """Question libre (agent PC) : dite et affichée ; la prochaine phrase de l'utilisateur est la réponse. None si rien n'arrive."""
+    global _pending
+    if _pending is not None and not _pending["future"].done():
+        return None   # une confirmation attend déjà : on ne la remplace pas
+    demande = {"id": uuid.uuid4().hex, "future": asyncio.get_running_loop().create_future(), "strict": False, "libre": True}
+    _pending = demande
+    import builtins
+    import time
+
+    import core.shared as shared
+    shared.jarvis_actif = True
+    shared.dernier_message = time.time()
+    try:
+        _bandeau(question, "JARVIS vous pose une question", "Répondez à la voix ou au clavier.")
+        try:
+            builtins.parler(question)
+        except Exception:
+            pass
+        reponse = await asyncio.wait_for(demande["future"], timeout)
+        return reponse if isinstance(reponse, str) else None
+    except asyncio.TimeoutError:
+        return None
+    finally:
+        if _pending is demande:
+            _pending = None
+        if _pending is None:
+            _bandeau(None)
+
+
 def resoudre_confirmation(confirm_id: str, confirmed: bool) -> bool:
     """Résout la confirmation en attente depuis un clic HUD. True si elle correspondait."""
     if _pending is None or _pending["id"] != confirm_id:
@@ -190,6 +233,15 @@ def resoudre_confirmation_vocale(texte: str, accord_permis: bool = True) -> bool
     """
     if _pending is None:
         return False
+    if _pending.get("libre"):
+        if re.search(r"\b(arrete|stop)\b.*\bagents?\b|^(arrete|stop) tout$", _normaliser_reponse(texte)):
+            if not _pending["future"].done():
+                _pending["future"].set_result(None)
+            return False   # « arrête l'agent » suit son cours
+        if not accord_permis or not texte.strip() or _pending["future"].done():
+            return False
+        _pending["future"].set_result(texte.strip())
+        return True
     strict = bool(_pending.get("strict"))
     decision = interpreter_reponse(texte, strict)
     if decision is None:

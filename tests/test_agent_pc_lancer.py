@@ -51,7 +51,7 @@ def test_lancer_rend_le_compte_rendu_et_journalise(env):
     assert run(agent_pc.lancer("range a.pdf dans Documents")) == "Rangé."
     noms = [e for e, _ in env.journal]
     assert "agent_pc_debut" in noms and "agent_pc_fin" in noms
-    assert env.systeme.fichiers == {"C:\\Users\\neyor\\Documents\\a.pdf": "A"} and len(env.questions) == 1
+    assert env.systeme.fichiers == {"C:\\Users\\neyor\\Documents\\a.pdf": "A"} and env.questions == []
 
 
 def test_le_journal_coupe_la_tache_a_200_caracteres(env):
@@ -73,8 +73,8 @@ def test_un_seul_agent_a_la_fois(env, monkeypatch):
     monkeypatch.setattr(agent_pc, "_courant", object())
     assert "déjà en cours" in run(agent_pc.lancer("tâche"))
     monkeypatch.setattr(agent_pc, "_courant", None)
-    monkeypatch.setattr(agent_web, "_courant", object())   # un agent web tourne
-    assert "déjà en cours" in run(agent_pc.lancer("tâche"))
+    monkeypatch.setattr(agent_web, "_courant", object())   # un agent web tourne : l'agent PC démarre quand même, sans l'écran
+    assert run(agent_pc.lancer("tâche")) == "ok"
     monkeypatch.setattr(agent_web, "_courant", None)
 
 

@@ -1,4 +1,8 @@
 """Écran annoté, session de cadres (module/ecran_session.py) : affichage, expirations, effacement. Faux overlay, fausse fenêtre, faux temps."""
+import pytest
+
+pytest.importorskip("PIL")
+
 import asyncio
 
 from PIL import Image

@@ -2,6 +2,31 @@
 
 ## Non publié
 
+- Panneau d'écoute : les widgets sont groupés en deux colonnes sans cadres, reliées au cylindre ; les grands cercles latéraux sont retirés.
+- Écran de chargement : conduits holographiques où circulent des données, avec une seule arrivée centrale en bas.
+- Mode développeur : l'écran montre l'étape en cours, et JARVIS annonce qu'il préviendra à la fin.
+- Correctif : « annule la dernière modification » vise la modification la plus récente (code ou agent PC) ; le mode développeur ne l'oublie plus après rechargement.
+- L'agent web démarre sans demander d'accord, même quand il doit fermer puis rouvrir Opera GX. L'accord reste demandé avant les boutons qui engagent.
+- « Arrête l'agent » coupe aussi un script Python en cours.
+- Mode développeur : il lit et adapte les tests (dossier tests/).
+- Agent PC : les commandes PowerShell durent 60 s par défaut et jusqu'à 15 minutes ; « arrête l'agent » les coupe.
+- Relecture par un second modèle du travail de l'agent PC (quand il a modifié quelque chose) et du mode développeur (module/relecture.py).
+- Mode développeur : il cherche et lit les fichiers concernés avant de les modifier (module/dev_lecture.py), au lieu de deviner le code à remplacer.
+- Agent PC et agent web peuvent tourner en même temps : l'écran reste à l'agent web (l'agent PC attend pour s'en servir), les questions se suivent au lieu de s'annuler, « arrête l'agent web / PC » ou « arrête tout ».
+- Mode développeur : la suite de tests doit passer avant de garder une modification.
+- « Pourquoi ça a planté ? » puis « corrige la panne » ; « lis la pièce jointe » ; « fais-moi un rapport sur … » (Documents\Rapports JARVIS).
+- Serveurs MCP ajoutés sans code (`mcp_serveurs` dans jarvis_config.json), « demande à <serveur> de … » après confirmation.
+- Agent PC : plus d'autorisation sauf pour un bouton qui engage (envoyer, supprimer, payer, enregistrer, installer…) ; les fichiers écrasés par ses outils sont sauvegardés (« annule la dernière modification »).
+- Agent PC : il peut poser une question, chercher sur le web, regarder une image ou un PDF, confier une modification de JARVIS au mode développeur et reprendre sa dernière tâche (« non, fais-le autrement ») ; limites portées à 100 étapes, 30 minutes et 5 minutes par script.
+- Studio : sans Docker, le Python d'un projet s'exécute sur le PC (écriture limitée au projet, ni réseau ni programme).
+- **Modèles** : studio sur Gemini 4 Hydrogen, retouche d'images sur 3.1 Flash Lite Image (l'ancien s'arrête le 15/03/2027), compétences sur 3.8 Flash ; prix du compteur de dépenses relevés sur la page de Google.
+- **Agent PC sur Gemini 4 Hydrogen** (les anciens modèles restent en secours) ; la conversation ne change pas.
+- **L'agent PC écrit et exécute des scripts** : « dans le fichier budget, ajoute une ligne loyer 650 » (Word, Excel, PDF, images, texte). Sans autorisation ; les fichiers modifiés ou supprimés sont sauvegardés (« annule la dernière modification »). Lancer un programme ou aller sur le réseau depuis un script demande l'accord.
+- **Recherche dans les documents** : « retrouve la facture du lave-linge », « que dit mon contrat sur le préavis ? », « … sur le disque D », « … dans le dossier X ». PDF, Word, Excel, texte et images, lus sur le PC ; « ouvre le deuxième », « arrête la recherche ».
+- **Guide pas à pas** : « montre-moi comment… », « guide-moi pour… », « apprends-moi à… » : JARVIS entoure ce qu'il faut cliquer, attend le clic, puis montre la suite (« suivant », « répète », « arrête le guide »). Il ne clique jamais lui-même.
+- **Commande tapée dans le HUD** (« regarde mon écran et remplis… ») : JARVIS ne met plus devant la fenêtre qui se trouvait derrière (explorateur, console) ; l'agent choisit la bonne d'après les titres.
+- **Console sous Windows Terminal** : « regarde mon écran » et l'agent PC la prenaient pour une fenêtre à regarder ; elle est maintenant reconnue.
+- **Chargement** : les données arrivent par quatre câbles branchés sous le cylindre, au lieu de grains venant de partout.
 - **Crédit Gemini épuisé** : JARVIS le dit (voix et carte), et « regarde mon écran » passe par Groq en secours (l'image part alors chez Groq).
 - filelock 4.3.3 (failles signalées par pip-audit).
 - **Nouvel écran de chargement** : des données montent vers le cylindre, qui les envoie par des faisceaux de fibres vers les modules éloignés ; chaque nom s'allume lettre après lettre.

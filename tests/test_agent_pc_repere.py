@@ -1,4 +1,8 @@
 """Repère à l'écran pendant que l'agent PC agit, et mode rapide sur la fenêtre regardée."""
+import pytest
+
+pytest.importorskip("google.genai")
+
 import asyncio
 
 from agent_pc_faux import FauxModele, FauxSysteme, FauxUIA

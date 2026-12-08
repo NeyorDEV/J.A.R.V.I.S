@@ -18,6 +18,13 @@ def _langue_francaise_isolee(monkeypatch, tmp_path):
 
 
 @pytest.fixture(autouse=True)
+def _sauvegardes_agent_isolees(monkeypatch, tmp_path):
+    """Les tests ne laissent rien dans data/sauvegardes_agent : « annule la dernière modification » y annulait un fichier de test."""
+    from module import agent_pc_script
+    monkeypatch.setattr(agent_pc_script, "SAUVEGARDES", str(tmp_path / "sauvegardes_agent"))
+
+
+@pytest.fixture(autouse=True)
 def _pas_de_bandeau_a_l_ecran(monkeypatch):
     """Les demandes d'accord testées ne s'affichent jamais sur le vrai écran."""
     try:

@@ -1,5 +1,6 @@
 """Les cadres tiennent à la fenêtre regardée : cliquer ailleurs (HUD, autre écran) ne les efface pas."""
 import pytest
+pytest.importorskip("win32gui")
 import win32gui
 
 from module import ecran_contexte as E
