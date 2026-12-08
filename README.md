@@ -49,7 +49,7 @@ Python backend (WebSocket) + TypeScript/Three.js frontend (Vite).
 - Launching/closing applications, file and folder management
 - Media control: Spotify, Deezer, TV (Chromecast/ADB), system volume
 - Encrypted vault (AES/Fernet + PBKDF2) for confidential files, unlockable by voice
-- Mandatory confirmation (voice or HUD) before any destructive action (uninstalling, deleting a file, emptying the vault)
+- Confirmation (voice or HUD) before destructive voice commands (uninstalling, deleting a file, emptying the vault)
 
 **Content generation**
 - Image generation (FLUX.1 on Cloudflare Workers AI, Pollinations as a fallback)
@@ -58,13 +58,15 @@ Python backend (WebSocket) + TypeScript/Three.js frontend (Vite).
 - Swarm of AI agents that builds complete websites
 
 **Other**
+- **Look at my screen**: JARVIS outlines and captions what matters in a window or screen; **step-by-step guide** ("show me how to…") that highlights what to click and never clicks itself
+- **Documents**: search files by their content (read locally), written reports, email attachments, "why did it crash" and "fix it", extra MCP servers
 - **Morning briefing**: "my day" / "ma journée" gives the date, weather, agenda, tasks, alarms and unread mail count in one sentence
 - Alarms and timers (English durations too: "five minutes", "7 pm"); routines that replay a command every day or every few hours
 - Voice commands for Discord messages (confirmed each time), Steam games, browser tabs (Chrome extension), music recognition ("what song is this")
 - Usage meters: speech-recognition quota and Gemini spending with a daily cap
 - **Living memory**: a local entity graph (people, topics, projects, places) built from your exchanges and the sources you enable, with a privacy filter, "what do you know about X", "forget everything about X" and a 3D cortex view
-- **PC and web agents**: JARVIS can carry out a task on Windows (files, apps, windows) or on the web with tools, UI Automation and vision; every write, send or purchase asks for your yes/no first, never a password
-- **Creation studio**: a developer agent that writes, tests and versions projects and complete websites; the code only runs in a confined Docker container (installation offered if Docker is missing)
+- **PC and web agents**: JARVIS carries out a task on Windows (files, apps, windows, Python scripts) or on the web with tools, UI Automation and vision. It asks yes/no before a button that commits something (send, delete, pay, save, install…); the PC agent edits files and runs scripts and PowerShell **without asking** (a block list applies, files it overwrites through its tools are backed up). Never a password
+- **Creation studio**: a developer agent that writes, tests and versions projects and complete websites; code runs in a confined Docker container, or, without Docker, Python runs on the PC with a safety net that is not a sandbox
 - Shopping / to-do lists
 - Cooking recipes scaled to the number of guests
 - "Skills" system: JARVIS can learn new abilities on demand (validated, sandboxed Python code)
@@ -152,7 +154,7 @@ Developer checks: `venv\Scripts\python.exe -m pytest tests`, `venv\Scripts\ruff.
 
 - AES-256 encrypted vault for sensitive files (the password is never stored in plain text)
 - Speaker voice recognition to restrict sensitive actions in guest mode
-- Voice/HUD confirmation required before any destructive action (uninstall, deletion, vault)
+- Voice/HUD confirmation before destructive voice commands (uninstall, deletion, vault); the PC agent only asks before committing buttons (see above)
 - WebSocket origin check, sandboxing of AI-generated skills
 
 ---
