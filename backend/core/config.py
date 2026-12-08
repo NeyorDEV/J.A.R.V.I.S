@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # --- VERSION ---
-CURRENT_VERSION = "12.0.0"
+CURRENT_VERSION = "12.1.0"
 
 # --- CLÉS API ---
 GEMINI_API_KEY       = os.getenv("GEMINI_API_KEY")
