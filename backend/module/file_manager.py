@@ -19,7 +19,7 @@ try:
 except ImportError:
     docx = None  # type: ignore
 
-user32 = ctypes.windll.user32
+user32 = ctypes.windll.user32 if hasattr(ctypes, "windll") else None   # None hors Windows (CI)
 
 dossier_courant = None
 
