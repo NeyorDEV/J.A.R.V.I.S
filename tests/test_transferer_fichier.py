@@ -1,4 +1,6 @@
 """transferer_fichier (module/file_manager.py) : jamais d'écrasement, jamais hors du dossier ouvert."""
+import os
+
 import pytest
 
 try:   # la CI n'installe que pytest et requests : sans les dépendances de l'appli, ce fichier est ignoré
@@ -32,6 +34,7 @@ def test_ne_sort_pas_du_dossier(tmp_path, destination):
     assert not ok and (ouvert / "b.txt").exists() and not (dehors / "b.txt").exists()
 
 
+@pytest.mark.skipif(os.name != "nt", reason="lecteurs Windows")
 def test_autre_lecteur_refuse_sans_planter(tmp_path):
     (tmp_path / "c.txt").write_text("C")
     ok, _ = fm.transferer_fichier("c.txt", r"Z:\autre", str(tmp_path))   # lecteur différent : commonpath lèverait ValueError
