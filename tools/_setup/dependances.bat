@@ -60,6 +60,16 @@ if not exist "venv" (
 
 set "V_PY=.\venv\Scripts\python.exe"
 
+:: Mise a jour de JARVIS : requirements.txt identique a celui de la derniere installation reussie -> rien a reinstaller
+:: (venv\.deps_ok = copie de requirements.txt, ecrite a la fin d'une installation sans erreur ni alerte)
+if exist "venv\.deps_ok" if exist "requirements.txt" (
+    fc /b "requirements.txt" "venv\.deps_ok" >nul 2>&1
+    if !errorlevel! equ 0 (
+        echo [OK] Dependances inchangees : aucune reinstallation.
+        goto etape6
+    )
+)
+
 :: ======================================================
 :: [3/6] Mise a jour pip, setuptools, wheel
 :: ======================================================
@@ -190,6 +200,10 @@ if "!WEBVIEW2_OK!"=="1" (
     )
 )
 
+:: Dependances a jour : on retient requirements.txt pour la prochaine mise a jour
+if "!ERRORS!"=="0" if "!WARNINGS!"=="0" if exist "requirements.txt" copy /Y "requirements.txt" "venv\.deps_ok" >nul
+
+:etape6
 :: ======================================================
 :: [6/6] Generation du fichier de lancement
 :: ======================================================

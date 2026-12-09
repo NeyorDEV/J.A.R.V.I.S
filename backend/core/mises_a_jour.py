@@ -2,11 +2,11 @@
 
 Messages (frontend -> backend) :
   {"type": "check_update", "auto": true|false}   -> {"type": "update_status", ...}
-  {"type": "open_release", "url": "https://github.com/NeyorDEV/J.A.R.V.I.S/..."}  (ouvre la page dans le navigateur)
+  {"type": "open_release", "url": PAGE_TELECHARGEMENT ou une page https://github.com/NeyorDEV/J.A.R.V.I.S/...}  (ouvre la page dans le navigateur)
 
 La vérification automatique (au lancement) se coupe avec « maj_auto »: false dans jarvis_config.json
 (case dans Paramètres) ; la vérification manuelle reste toujours possible. Seule la page de la release est
-ouverte : rien n'est téléchargé ni installé sans l'utilisateur. Seule requête : l'API publique de GitHub,
+ouverte (page de téléchargement du site de Neyor) : rien n'est téléchargé ni installé sans l'utilisateur. Seule requête : l'API publique de GitHub,
 sans clé ni identifiant (voir PRIVACY.md).
 """
 
@@ -20,6 +20,8 @@ import core.shared as shared
 DEPOT = "NeyorDEV/J.A.R.V.I.S"
 URL_API = f"https://api.github.com/repos/{DEPOT}/releases/latest"
 PREFIXE_PAGES = f"https://github.com/{DEPOT}/"
+_installateur_vu = {}   # dernier installateur annoncé par GitHub (adresse, SHA-256, version) : seul celui-là peut être installé depuis le HUD
+PAGE_TELECHARGEMENT = "https://neyordev.github.io/downloads.html#dl-jarvis"   # page du projet sur le site de Neyor
 
 
 def _version(texte):
@@ -41,6 +43,10 @@ def _auto_active():
         return True
 
 
+def installateur_vu() -> dict:
+    return dict(_installateur_vu)
+
+
 def verifier(auto=False):
     """Interroge GitHub (bloquant : à lancer dans un thread). Retourne le message « update_status »."""
     actuelle = getattr(shared, "CURRENT_VERSION", "0.0.0")
@@ -56,12 +62,14 @@ def verifier(auto=False):
         tag = str(d.get("tag_name", "")).strip()
         if not tag:
             return {**base, "etat": "erreur", "detail": "Réponse de GitHub incomplète."}
-        installateur = next((a.get("browser_download_url") for a in d.get("assets", [])
-                             if str(a.get("name", "")).lower().endswith(".exe")), "")
+        asset = next((a for a in d.get("assets", []) if str(a.get("name", "")).lower().endswith(".exe")), {})
+        installateur = asset.get("browser_download_url", "")
+        _installateur_vu.clear()
+        _installateur_vu.update(url=installateur, sha256=str(asset.get("digest", "")).removeprefix("sha256:"), version=tag.lstrip("vV"))
         notes = re.sub(r"\r", "", str(d.get("body", "") or "")).strip()
         notes = re.split(r"\n#{1,3} ", notes + "\n")[0] if len(notes) > 700 else notes
         return {**base, "etat": comparer(actuelle, tag), "version": tag.lstrip("vV"),
-                "notes": notes[:700], "url": d.get("html_url") or PREFIXE_PAGES + "releases",
+                "notes": notes[:700], "url": PAGE_TELECHARGEMENT,
                 "installateur": installateur}
     except Exception as e:
         print(f"[UPDATE] Vérification impossible : {type(e).__name__}")
@@ -77,9 +85,9 @@ async def ws_check_update(websocket, data):
 
 
 async def ws_open_release(websocket, data):
-    """Ouvre la page de la release dans le navigateur (seulement une page du dépôt du projet)."""
+    """Ouvre la page de téléchargement dans le navigateur (seulement le site de Neyor ou une page du dépôt du projet)."""
     url = str((data or {}).get("url", ""))
-    if not url.startswith(PREFIXE_PAGES):
+    if not (url.startswith(PREFIXE_PAGES) or url == PAGE_TELECHARGEMENT):
         print(f"[UPDATE] Ouverture refusée (hors du dépôt du projet) : {url[:80]!r}")
         return
     import webbrowser

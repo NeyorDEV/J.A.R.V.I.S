@@ -179,7 +179,7 @@ programmée dans le système J.A.R.V.I.S.
 23. REDÉMARRAGE ET MISES À JOUR (core/lancement.py, core/mises_a_jour.py, tools/installateur/)
 ================================================================================
 * Redémarrage depuis le HUD : le bouton « Redémarrer maintenant » lance un relanceur dans une nouvelle console, qui attend la fin de l'ancien JARVIS (micro, ports et base de mémoire libérés) puis démarre le nouveau ; la console de start.bat est fermée. Vérifié avec le lancement par start.bat et par le raccourci installé (pythonw).
-* Mises à jour : compare la version installée à la dernière release GitHub (vérification au lancement, coupable avec « maj_auto »: false) et ouvre la page de la release ; rien n'est téléchargé ni installé sans vous. Installateur Windows (Inno Setup) : Python 3.12 et dépendances installés automatiquement, assistant de premier lancement en 5 étapes (profil et langue, clé d'IA, micro et voix, options, fin).
+* Mises à jour : compare la version installée à la dernière release GitHub (vérification au lancement, coupable avec « maj_auto »: false) et propose la mise à jour : « Mettre à jour maintenant » télécharge l'installateur, vérifie son SHA-256, l'installe en silencieux puis relance JARVIS (réglages et mémoire conservés) ; installé depuis les sources, le bouton ouvre la page de téléchargement. Installateur Windows (Inno Setup) : Python 3.12 et dépendances installés automatiquement, assistant de premier lancement en 5 étapes (profil et langue, clé d'IA, micro et voix, options, fin).
 
 ================================================================================
 24. API LOCALE ET CONSOLE (core/api_locale.py, core/console_ui.py)
