@@ -58,6 +58,11 @@ def redemarrer(commande=None, delai_force=12.0):
     commande = list(commande) if commande else [sys.executable, *sys.argv]
     flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
     subprocess.Popen([sys.executable, "-c", _RELANCEUR, str(os.getpid()), str(_console_start_bat()), *commande], cwd=os.getcwd(), creationflags=flags, close_fds=True)
+    arreter_apres(delai_force)
+
+
+def arreter_apres(delai_force=12.0):
+    """Arrête ce JARVIS : ferme la fenêtre (main.py fait ses nettoyages), sortie forcée au bout de `delai_force` secondes."""
     shared.ARRET_DEMANDE = True   # sort de _attendre_hud (mode navigateur)
     fenetre = getattr(shared, "_WEBVIEW_WINDOW", None)
     if fenetre is not None:   # fermer la fenêtre native termine webview.start() : main.py arrête alors le serveur web et fait ses nettoyages

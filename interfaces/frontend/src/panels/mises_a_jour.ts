@@ -83,7 +83,7 @@ function afficher(d: EtatMaj): void {
         ${d.notes ? `<div class="maj-notes">${esc(notesLisibles(d.notes))}</div>` : ""}
       </div>
       <div class="maj-actions">
-        <button class="settings-btn primary" data-maj="telecharger">Télécharger la mise à jour</button>
+        <button class="settings-btn primary" data-maj="installer">Mettre à jour maintenant</button>
         <button class="settings-btn" data-maj="plus-tard">Plus tard</button>
       </div>`;
     ban.classList.remove("hidden");
@@ -97,7 +97,35 @@ function afficher(d: EtatMaj): void {
   }
 }
 
+const ETAPES: Record<string, string> = {
+  telechargement: "Téléchargement de la mise à jour",
+  verification: "Vérification du fichier",
+  installation: "Installation : JARVIS va redémarrer",
+};
+
+/** Progression de la mise à jour dans l'appli (message update_progress du backend). */
+function progression(d: { etat: string; pct?: number; detail?: string }): void {
+  const actions = document.querySelector("#maj-banniere .maj-actions") as HTMLElement | null;
+  if (d.etat === "page") {   // pas d'installateur reconnu : le backend a ouvert la page de téléchargement
+    afficherEtat("Page de téléchargement ouverte dans le navigateur.", "maj-nouveau");
+    if (actions) actions.style.display = "";
+    return;
+  }
+  if (d.etat === "erreur") {
+    afficherEtat(d.detail || "La mise à jour a échoué.", "maj-ko");
+    if (actions) actions.style.display = "";
+    return;
+  }
+  const pct = d.etat === "telechargement" && d.pct ? ` ${d.pct} %` : "";
+  afficherEtat(`${ETAPES[d.etat] ?? d.etat}${pct}`, "maj-attente");
+  if (actions) actions.style.display = "none";
+}
+
 export function handleUpdateMessage(data: any): boolean {
+  if (data.type === "update_progress") {
+    progression(data);
+    return true;
+  }
   if (data.type === "update_status") {
     afficher(data as EtatMaj);
     return true;
@@ -127,8 +155,8 @@ export function initMisesAJour(): void {
   document.getElementById("maj-banniere")?.addEventListener("click", (e) => {
     const action = (e.target as HTMLElement).closest("[data-maj]") as HTMLElement | null;
     if (!action || !derniere) return;
-    if (action.dataset.maj === "telecharger" && derniere.url) {
-      envoyer({ type: "open_release", url: derniere.url });
+    if (action.dataset.maj === "installer") {
+      envoyer({ type: "install_update" });   // le backend télécharge, vérifie et installe (ou ouvre la page de téléchargement)
     } else if (action.dataset.maj === "plus-tard") {
       if (derniere.version) reporter(derniere.version);
       document.getElementById("maj-banniere")?.classList.add("hidden");
