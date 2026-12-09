@@ -179,7 +179,7 @@ programmed in the J.A.R.V.I.S. system.
 23. RESTART AND UPDATES (core/lancement.py, core/mises_a_jour.py, tools/installateur/)
 ================================================================================
 * Restart from the HUD: the "Restart Now" button launches a restarter in a new console, which waits for the old JARVIS to terminate (mic, ports, and memory database released) then starts the new one; the start.bat console is closed. Verified when launched via start.bat and via the installed shortcut (pythonw).
-* Updates: compares the installed version to the latest GitHub release (check on launch, can be disabled with "maj_auto": false) and opens the release page; nothing is downloaded or installed without you. Windows installer (Inno Setup): Python 3.12 and dependencies installed automatically, 5-step initial setup wizard (profile and language, AI key, mic and voice, options, finish).
+* Updates: compares the installed version to the latest GitHub release (check on launch, can be disabled with "maj_auto": false) and offers the update: "Update now" downloads the installer, checks its SHA-256, installs it silently and restarts JARVIS (settings and memory kept); when run from source, the button opens the download page. Windows installer (Inno Setup): Python 3.12 and dependencies installed automatically, 5-step initial setup wizard (profile and language, AI key, mic and voice, options, finish).
 
 ================================================================================
 24. LOCAL API AND CONSOLE (core/api_locale.py, core/console_ui.py)

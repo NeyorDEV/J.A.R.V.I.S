@@ -18,6 +18,7 @@ from core.traitement import gerer_reponse_ia
 from core.web_bridge import diffuser_echecs, demarrer_tache_fond, envoyer_etat_hud
 from core.extension_bridge import deconnecter as ext_deconnecter, jeton as ext_jeton, traiter_message_extension
 from core.mises_a_jour import ws_check_update, ws_open_release
+from core.mise_a_jour_auto import ws_install_update
 from core.ws_assistant import ws_get_setup_state, ws_setup_check_local, ws_setup_test_key
 from core.ws_etat_systeme import ws_get_system_status, ws_system_test
 from core.ws_reglages import ws_get_settings, ws_traduire, ws_update_settings
@@ -244,6 +245,8 @@ async def gerer_connexion_ws(websocket):
                     _en_tache_de_fond(ws_check_update(websocket, data))  # requête réseau : sans bloquer la lecture
                 elif data.get("type") == "open_release":
                     await ws_open_release(websocket, data)
+                elif data.get("type") == "install_update":
+                    _en_tache_de_fond(ws_install_update(websocket, data))  # téléchargement : sans bloquer la lecture
                 elif data.get("type") == "get_extension_token":
                     await websocket.send(json.dumps({"type": "extension_token", "token": ext_jeton()}))
                 elif data.get("type") == "get_setup_state":

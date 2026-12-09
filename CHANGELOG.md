@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- **Mise à jour dans l'appli** (`core/mise_a_jour_auto.py`) : « Mettre à jour maintenant » télécharge l'installateur de la dernière release, vérifie son SHA-256 (publié par GitHub ; refusé et supprimé s'il diffère), ferme JARVIS, l'installe en silencieux sur le même dossier (clés, réglages, mémoire et empreintes vocales restent) puis relance JARVIS, avec la progression dans la bannière. Seul l'installateur vu par la vérification du backend est installé, jamais une adresse venue du HUD. JARVIS lancé depuis les sources ou sans empreinte publiée : ouverture de la page de téléchargement du projet (https://neyordev.github.io/downloads.html#dl-jarvis). `dependances.bat` ne réinstalle plus les paquets quand `requirements.txt` n'a pas changé depuis la dernière installation réussie (`venv\.deps_ok`).
+
 ## 12.1.0 — Guide à l'écran, recherche de documents, cadres à l'écran et agent PC plus autonome
 
 - Panneau d'écoute : les widgets sont groupés en deux colonnes sans cadres, reliées au cylindre ; les grands cercles latéraux sont retirés.
