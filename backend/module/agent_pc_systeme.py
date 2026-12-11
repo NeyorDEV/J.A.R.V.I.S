@@ -117,7 +117,7 @@ class SystemeReel(Systeme):
         import psutil
         import win32gui
         import win32process
-        from module.os_autopilot_agent import est_fenetre_jarvis
+        from module.fenetres_pc import est_fenetre_jarvis
         premier = win32gui.GetForegroundWindow()
         sortie = []
 
@@ -145,7 +145,7 @@ class SystemeReel(Systeme):
         return [{"nom": n, "pid": pid} for n, pid in sorted(vus.items(), key=lambda x: str(x[0]).lower())][:100]
 
     def activer(self, titre):
-        from module.os_autopilot_agent import activer_fenetre, trouver_fenetre_par_titre
+        from module.fenetres_pc import activer_fenetre, trouver_fenetre_par_titre
         hwnd = trouver_fenetre_par_titre(titre)
         return bool(hwnd) and bool(activer_fenetre(hwnd) is not False)
 
@@ -178,7 +178,7 @@ class SystemeReel(Systeme):
             win32clipboard.CloseClipboard()
 
     def presse_papiers_ecrire(self, texte):
-        from module.os_autopilot_agent import copier_dans_presse_papier
+        from module.fenetres_pc import copier_dans_presse_papier
         copier_dans_presse_papier(texte)
 
     def python(self, code, externe=False, arret=lambda: False):
@@ -186,7 +186,7 @@ class SystemeReel(Systeme):
         return executer(code, externe, delai_s=300, arret=arret)
 
     def powershell(self, cmd, delai_s=60, arret=lambda: False):
-        p = subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        p = subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; " + cmd], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         from module.agent_pc_script import attendre
         sortie, erreurs, coupee = attendre(p, delai_s, arret)

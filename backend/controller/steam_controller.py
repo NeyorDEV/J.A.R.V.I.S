@@ -124,5 +124,5 @@ def lancer_jeu(appid):
 
 
 def ouvrir(page):
-    """« bibliotheque » ou « boutique » dans Steam."""
-    os.startfile("steam://nav/games" if page == "bibliotheque" else "steam://store")
+    """« bibliotheque », « boutique » ou « telechargements » dans Steam."""
+    os.startfile({"bibliotheque": "steam://nav/games", "telechargements": "steam://open/downloads"}.get(page, "steam://store"))

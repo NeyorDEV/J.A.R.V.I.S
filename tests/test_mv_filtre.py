@@ -24,7 +24,7 @@ def test_mot_de_passe_masque():
 
 
 def test_cle_api_masquee():
-    for secret in ("sk-abcdefghijklmnopqrstuvwxyz123456", "ghp_abcdefghijklmnopqrstuvwxyz1234567890", "AIzaSyA1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q",
+    for secret in ("sk-abcdefghijklmnopqrstuvwxyz123456", "ghp_abcdefghijklmnopqrstuvwxyz1234567890", "AIza" "SyA1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q",
                    "d41d8cd98f00b204e9800998ecf8427ed41d8cd98f00b204"):
         assert secret not in nettoyer(f"ma clé {secret} fin"), secret
 

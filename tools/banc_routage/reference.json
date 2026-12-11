@@ -1,0 +1,1393 @@
+{
+ "montre le calendrier": {
+  "resolveur": "resoudre_dom_hud",
+  "reponse": "Calendrier affiché, Neyor.",
+  "effets": [],
+  "module": [
+   "AGENDA",
+   "Calendrier"
+  ]
+ },
+ "montre moi la météo": {
+  "resolveur": "resoudre_dom_hud",
+  "reponse": "À Monistrol-sur-Loire, il fait 6 degrés, couvert. Maximum 8, minimum 5",
+  "effets": [],
+  "module": [
+   "MÉTÉO",
+   "Aujourd'hui"
+  ]
+ },
+ "montre la musique": {
+  "resolveur": "resoudre_dom_hud",
+  "reponse": "Widget musique affiché, Neyor.",
+  "effets": [],
+  "module": [
+   "MUSIQUE",
+   null
+  ]
+ },
+ "cache le calendrier": {
+  "resolveur": "resoudre_dom_hud",
+  "reponse": "Calendrier masqué, Neyor.",
+  "effets": [],
+  "module": [
+   "AGENDA",
+   "Calendrier"
+  ]
+ },
+ "ouvre les paramètres": {
+  "resolveur": "resoudre_dom_hud",
+  "reponse": "J'ouvre les paramètres de votre HUD, Neyor.",
+  "effets": [],
+  "module": [
+   "JARVIS",
+   "Paramètres"
+  ]
+ },
+ "active les sous-titres": {
+  "resolveur": "resoudre_dom_hud",
+  "reponse": "Affichage des sous-titres activé, Neyor.",
+  "effets": [],
+  "module": [
+   "JARVIS",
+   "Sous-titres"
+  ]
+ },
+ "désactive les sous-titres": {
+  "resolveur": "resoudre_dom_hud",
+  "reponse": "Affichage des sous-titres désactivé, Neyor.",
+  "effets": [],
+  "module": [
+   "JARVIS",
+   "Sous-titres"
+  ]
+ },
+ "active le mode ar": {
+  "resolveur": "resoudre_dom_hud",
+  "reponse": "J'active le mode de détection AR, Neyor.",
+  "effets": [],
+  "module": [
+   "JEUX ET 3D",
+   "Gestes"
+  ]
+ },
+ "ouvre le cortex": {
+  "resolveur": "commandes_locales",
+  "reponse": "Déploiement du cortex neuronal 3D, Neyor.",
+  "effets": [],
+  "module": [
+   "JEUX ET 3D",
+   "Cortex"
+  ]
+ },
+ "cherche dans mon cortex vacances": {
+  "resolveur": "commandes_locales",
+  "reponse": "Recherche de 'vacances' initiée dans mon cortex neuronal, Neyor.",
+  "effets": [],
+  "module": [
+   "JEUX ET 3D",
+   "Cortex"
+  ]
+ },
+ "ferme le cortex": {
+  "resolveur": "commandes_locales",
+  "reponse": "Vue 3D fermée, Neyor.",
+  "effets": [],
+  "module": [
+   "JEUX ET 3D",
+   null
+  ]
+ },
+ "ouvre l'explorateur spatial": {
+  "resolveur": "commandes_locales",
+  "reponse": "Déploiement de l'explorateur spatial 3D, Neyor.",
+  "effets": [],
+  "module": [
+   "JEUX ET 3D",
+   "Explorateur"
+  ]
+ },
+ "affiche la maison 3d": {
+  "resolveur": "commandes_locales",
+  "reponse": "Déploiement de la carte domotique 3D, Neyor.",
+  "effets": [],
+  "module": [
+   "JEUX ET 3D",
+   "Maison 3D"
+  ]
+ },
+ "lance le radar réseau": {
+  "resolveur": "resoudre_connexions_reseau",
+  "reponse": "RADAR",
+  "effets": [
+   "radar"
+  ],
+  "module": [
+   "SÉCURITÉ",
+   "Réseau"
+  ]
+ },
+ "ouvre le radar réseau": {
+  "resolveur": "resoudre_connexions_reseau",
+  "reponse": "RADAR",
+  "effets": [
+   "radar"
+  ],
+  "module": [
+   "SÉCURITÉ",
+   "Réseau"
+  ]
+ },
+ "montre les connexions réseau": {
+  "resolveur": "resoudre_connexions_reseau",
+  "reponse": "RADAR",
+  "effets": [
+   "radar"
+  ],
+  "module": [
+   "SÉCURITÉ",
+   "Réseau"
+  ]
+ },
+ "coupe la connexion wifi": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "ferme le radar": {
+  "resolveur": "resoudre_connexions_reseau",
+  "reponse": "Radar réseau désactivé.",
+  "effets": [],
+  "module": [
+   "SÉCURITÉ",
+   "Réseau"
+  ]
+ },
+ "mets une alarme à 7 heures": {
+  "resolveur": "alarmes",
+  "reponse": "Alarme programmée pour demain à 07:00 (dans 21h23).",
+  "effets": [],
+  "module": [
+   "ALARMES",
+   null
+  ]
+ },
+ "mets un minuteur de 5 minutes": {
+  "resolveur": "alarmes",
+  "reponse": "Minuteur de 5 minutes lancé, Neyor.",
+  "effets": [],
+  "module": [
+   "ALARMES",
+   null
+  ]
+ },
+ "lance le nouveau minuteur": {
+  "resolveur": "alarmes",
+  "reponse": "Pour combien de temps, Neyor ? Dites par exemple : minuteur de 5 minut",
+  "effets": [],
+  "module": [
+   "ALARMES",
+   null
+  ]
+ },
+ "réveille-moi à 6h30": {
+  "resolveur": "alarmes",
+  "reponse": "Réveil programmé pour demain à 06:30 (dans 20h53).",
+  "effets": [],
+  "module": [
+   "ALARMES",
+   null
+  ]
+ },
+ "quelles sont mes alarmes": {
+  "resolveur": "alarmes",
+  "reponse": "Voici vos alarmes : - 'Minuteur de 5 minutes' aujourd'hui à 09:41 - 'R",
+  "effets": [],
+  "module": [
+   "ALARMES",
+   null
+  ]
+ },
+ "annule l'alarme de 7 heures": {
+  "resolveur": "alarmes",
+  "reponse": "Alarme(s) annulée(s) : 'Alarme' à 07:00.",
+  "effets": [],
+  "module": [
+   "ALARMES",
+   null
+  ]
+ },
+ "mets de la musique": {
+  "resolveur": "commandes_locales",
+  "reponse": "C'est parti Neyor, je lance votre playlist sur Deezer.",
+  "effets": [
+   "deezer_lancer_playlist"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Playlists"
+  ]
+ },
+ "lance ma playlist": {
+  "resolveur": "commandes_locales",
+  "reponse": "C'est parti Neyor, je lance votre playlist sur Deezer.",
+  "effets": [
+   "deezer_lancer_playlist"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Playlists"
+  ]
+ },
+ "arrête la musique": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_ARRETER",
+  "effets": [
+   "deezer_arreter"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Pause"
+  ]
+ },
+ "mets en pause": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_ARRETER",
+  "effets": [
+   "deezer_arreter"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Pause"
+  ]
+ },
+ "suivant": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_PISTE_SUIVANTE",
+  "effets": [
+   "deezer_piste_suivante"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Titre suivant"
+  ]
+ },
+ "musique précédente": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_PISTE_PRECEDENTE",
+  "effets": [
+   "deezer_piste_precedente"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Titre précédent"
+  ]
+ },
+ "joue daft punk": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_CHERCHER",
+  "effets": [
+   "deezer_chercher daft punk"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Deezer"
+  ]
+ },
+ "mets du daft punk": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_CHERCHER",
+  "effets": [
+   "deezer_chercher daft punk"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Deezer"
+  ]
+ },
+ "lance la playlist des beatles": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_CHERCHER",
+  "effets": [
+   "deezer_chercher la playlist des beatles"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Deezer"
+  ]
+ },
+ "monte le volume de deezer": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_REGLER_VOLUME",
+  "effets": [
+   "deezer_regler_volume monter"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Volume"
+  ]
+ },
+ "baisse le volume du homepod du salon": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "quel temps faisait-il le jour précédent": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "fais-moi la lecture de ce mail": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "ouvre spotify": {
+  "resolveur": "commandes_locales",
+  "reponse": "Je lance Spotify, Neyor.",
+  "effets": [
+   "lance_app Spotify"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Applications"
+  ]
+ },
+ "lance chrome": {
+  "resolveur": "commandes_locales",
+  "reponse": "Je lance Google Chrome, Neyor.",
+  "effets": [
+   "lance_app Google Chrome"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Applications"
+  ]
+ },
+ "ouvre word": {
+  "resolveur": "commandes_locales",
+  "reponse": "Je lance Microsoft Word, Neyor.",
+  "effets": [
+   "lance_app Microsoft Word"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Applications"
+  ]
+ },
+ "ferme word": {
+  "resolveur": "commandes_locales",
+  "reponse": "J'ai fermé Microsoft Word, Neyor.",
+  "effets": [
+   "ferme_app ['WINWORD.EXE', 'winword.exe']"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Applications"
+  ]
+ },
+ "ferme chrome": {
+  "resolveur": "commandes_locales",
+  "reponse": "Je ferme le navigateur, Neyor.",
+  "effets": [
+   "run ['taskkill', '/IM', 'chrome.exe']"
+  ],
+  "module": [
+   "INTERNET",
+   "Navigateur"
+  ]
+ },
+ "ferme le navigateur": {
+  "resolveur": "commandes_locales",
+  "reponse": "Je ferme le navigateur, Neyor.",
+  "effets": [
+   "run ['taskkill', '/IM', 'chrome.exe']",
+   "run ['taskkill', '/IM', 'msedge.exe']",
+   "run ['taskkill', '/IM', 'firefox.exe']",
+   "run ['taskkill', '/IM', 'opera.exe']"
+  ],
+  "module": [
+   "INTERNET",
+   "Navigateur"
+  ]
+ },
+ "ouvre le tableau de bord": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "ouvre mon bureau": {
+  "resolveur": "commandes_locales",
+  "reponse": "J'ouvre le dossier bureau, Neyor.",
+  "effets": [
+   "afficher_dossier bureau"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Fichiers"
+  ]
+ },
+ "ouvre la musique": {
+  "resolveur": "commandes_locales",
+  "reponse": "J'ouvre le dossier musique, Neyor.",
+  "effets": [
+   "afficher_dossier musique"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Fichiers"
+  ]
+ },
+ "ouvre mes documents": {
+  "resolveur": "commandes_locales",
+  "reponse": "J'ouvre le dossier documents, Neyor.",
+  "effets": [
+   "afficher_dossier documents"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Fichiers"
+  ]
+ },
+ "lance l'opération nettoyage": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "lance le jeu minecraft": {
+  "resolveur": "commandes_locales",
+  "reponse": "Je lance Minecraft, Neyor.",
+  "effets": [
+   "lance_app Minecraft"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Applications"
+  ]
+ },
+ "démarre le jeu rocket league": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": [
+   "MUSIQUE",
+   "Volume"
+  ]
+ },
+ "mode gaming": {
+  "resolveur": "commandes_locales",
+  "reponse": "MODE",
+  "effets": [
+   "mode"
+  ],
+  "module": [
+   "JEUX",
+   null
+  ]
+ },
+ "mode boulot": {
+  "resolveur": "commandes_locales",
+  "reponse": "MODE",
+  "effets": [
+   "mode"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Applications"
+  ]
+ },
+ "ouvre la calculatrice": {
+  "resolveur": "commandes_locales",
+  "reponse": "J'ouvre calculatrice, Neyor.",
+  "effets": [
+   "popen calc"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Applications"
+  ]
+ },
+ "ouvre le bloc-notes": {
+  "resolveur": "commandes_locales",
+  "reponse": "J'ouvre bloc-notes, Neyor.",
+  "effets": [
+   "popen notepad"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Applications"
+  ]
+ },
+ "ouvre l'explorateur de fichiers": {
+  "resolveur": "commandes_locales",
+  "reponse": "J'ouvre explorateur, Neyor.",
+  "effets": [
+   "popen explorer"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Applications"
+  ]
+ },
+ "monte le volume": {
+  "resolveur": "resoudre_commandes_systeme",
+  "reponse": "Volume du PC augmenté, Neyor.",
+  "effets": [
+   "pyautogui.press ('volumeup',)",
+   "pyautogui.press ('volumeup',)",
+   "pyautogui.press ('volumeup',)",
+   "pyautogui.press ('volumeup',)"
+  ],
+  "module": [
+   "SYSTÈME",
+   null
+  ]
+ },
+ "baisse le volume": {
+  "resolveur": "resoudre_commandes_systeme",
+  "reponse": "Volume du PC baissé, Neyor.",
+  "effets": [
+   "pyautogui.press ('volumedown',)",
+   "pyautogui.press ('volumedown',)",
+   "pyautogui.press ('volumedown',)",
+   "pyautogui.press ('volumedown',)"
+  ],
+  "module": [
+   "SYSTÈME",
+   null
+  ]
+ },
+ "coupe le son": {
+  "resolveur": "resoudre_commandes_systeme",
+  "reponse": "Son du PC coupé ou rétabli, Neyor.",
+  "effets": [
+   "pyautogui.press ('volumemute',)"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Volume"
+  ]
+ },
+ "fais une capture d'écran": {
+  "resolveur": "resoudre_commandes_systeme",
+  "reponse": "Capture d'écran sauvegardée sur votre bureau, Neyor.",
+  "effets": [
+   "screenshot ('C:\\\\Users\\\\mylan\\\\OneDrive\\\\Bureau\\\\screenshot_6272.png',)"
+  ],
+  "module": [
+   "SYSTÈME",
+   null
+  ]
+ },
+ "quelle est la charge du processeur": {
+  "resolveur": "traiter_infos_systeme",
+  "reponse": "La charge actuelle du processeur est de 4.1%, Neyor.",
+  "effets": [],
+  "module": [
+   "SYSTÈME",
+   null
+  ]
+ },
+ "utilisation de la ram": {
+  "resolveur": "traiter_infos_systeme",
+  "reponse": "L'utilisation de la mémoire vive est de 43.9%, Neyor.",
+  "effets": [],
+  "module": [
+   "SYSTÈME",
+   null
+  ]
+ },
+ "qu'est-ce que tu as en mémoire ?": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "consolide ta mémoire": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "état de la batterie de mon téléphone": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "allume la télé": {
+  "resolveur": "resoudre_tv_localement",
+  "reponse": "La télé n'est pas configurée : ajoutez TV_IP (et TV_MAC pour l'allumer",
+  "effets": [],
+  "module": [
+   "TÉLÉ",
+   null
+  ]
+ },
+ "éteins la télé": {
+  "resolveur": "resoudre_tv_localement",
+  "reponse": "La télé n'est pas configurée : ajoutez TV_IP (et TV_MAC pour l'allumer",
+  "effets": [],
+  "module": [
+   "TÉLÉ",
+   null
+  ]
+ },
+ "baisse le son de la télé": {
+  "resolveur": "resoudre_tv_localement",
+  "reponse": "La télé n'est pas configurée : ajoutez TV_IP (et TV_MAC pour l'allumer",
+  "effets": [],
+  "module": [
+   "TÉLÉ",
+   null
+  ]
+ },
+ "lance netflix sur la télé": {
+  "resolveur": "resoudre_tv_localement",
+  "reponse": "La télé n'est pas configurée : ajoutez TV_IP (et TV_MAC pour l'allumer",
+  "effets": [],
+  "module": [
+   "TÉLÉ",
+   null
+  ]
+ },
+ "arrête le téléchargement": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "lance le téléchargement": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "ferme le dossier téléchargements": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "baisse le son de mon téléphone": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "mets en pause le téléchargement": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "retiens que mon chat s'appelle Félix": {
+  "resolveur": "resoudre_memoire_locale",
+  "reponse": "C'est fait Neyor, j'ai enregistré que votre chat s'appelle félix.",
+  "effets": [
+   "memoire+ ('mon chat', 'félix')"
+  ],
+  "module": [
+   "MÉMOIRE",
+   null
+  ]
+ },
+ "comment s'appelle mon chat ?": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "oublie le nom de mon chat": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [
+   "souvenir- ('nom de mon chat',)"
+  ],
+  "module": null
+ },
+ "ajoute du lait à ma liste de courses": {
+  "resolveur": "resoudre_listes_locales",
+  "reponse": "C'est fait, j'ai ajouté lait à votre liste de courses, Neyor.",
+  "effets": [
+   "listes_sauvees ['Lait', 'Pain', 'Lait']"
+  ],
+  "module": [
+   "CUISINE",
+   "Liste de courses"
+  ]
+ },
+ "qu'est-ce qu'il y a sur ma liste de courses ?": {
+  "resolveur": "resoudre_listes_locales",
+  "reponse": "Voici votre liste de courses : • Lait, • Pain",
+  "effets": [],
+  "module": [
+   "CUISINE",
+   "Liste de courses"
+  ]
+ },
+ "vide la liste de courses": {
+  "resolveur": "resoudre_listes_locales",
+  "reponse": "D'accord, Neyor, je la laisse telle quelle.",
+  "effets": [],
+  "module": [
+   "CUISINE",
+   "Liste de courses"
+  ]
+ },
+ "efface ma liste de courses": {
+  "resolveur": "resoudre_listes_locales",
+  "reponse": "D'accord, Neyor, je la laisse telle quelle.",
+  "effets": [],
+  "module": [
+   "CUISINE",
+   "Liste de courses"
+  ]
+ },
+ "supprime le lait de ma liste de courses": {
+  "resolveur": "resoudre_listes_locales",
+  "reponse": "J'ai retiré lait de votre liste de courses, Neyor.",
+  "effets": [
+   "listes_sauvees ['Pain']"
+  ],
+  "module": [
+   "CUISINE",
+   "Liste de courses"
+  ]
+ },
+ "mets une note pour appeler le garage": {
+  "resolveur": "resoudre_listes_locales",
+  "reponse": "C'est fait, j'ai ajouté appeler le garage à votre liste de notes, Neyo",
+  "effets": [
+   "listes_sauvees ['Lait', 'Pain']"
+  ],
+  "module": [
+   "CUISINE",
+   "Liste de courses"
+  ]
+ },
+ "supprime l'alarme de 7 heures": {
+  "resolveur": "alarmes",
+  "reponse": "Je n'ai pas trouvé d'alarme correspondant à 'supprime l'alarme de 7 he",
+  "effets": [],
+  "module": [
+   "ALARMES",
+   null
+  ]
+ },
+ "efface l'écran": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "combien font 12 x 3": {
+  "resolveur": "traiter_question_francais",
+  "reponse": "12 fois 3 font 36, Neyor.",
+  "effets": [],
+  "module": [
+   "ASSISTANT",
+   "Explication"
+  ]
+ },
+ "calcule 2 puissance 10": {
+  "resolveur": "traiter_question_francais",
+  "reponse": "2 puissance 10 font 1 024, Neyor.",
+  "effets": [],
+  "module": [
+   "ASSISTANT",
+   "Explication"
+  ]
+ },
+ "le psg a gagné 3-0 hier ?": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "règle le thermostat sur 19-20 degrés": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "convertis 10 km en miles": {
+  "resolveur": "traiter_conversion_locale",
+  "reponse": "10.0 kilomètres font environ 6.21 miles, Neyor.",
+  "effets": [],
+  "module": [
+   "ASSISTANT",
+   "Calcul"
+  ]
+ },
+ "comment dit-on maison en anglais": {
+  "resolveur": "traiter_traduction_locale",
+  "reponse": "En anglais, 'maison' se dit 'house'.",
+  "effets": [],
+  "module": [
+   "ASSISTANT",
+   "Traduction"
+  ]
+ },
+ "quelle heure est-il à tokyo": {
+  "resolveur": "resoudre_temps_localement",
+  "reponse": "Il est actuellement 17:37 à Tokyo, Neyor.",
+  "effets": [],
+  "module": [
+   "ASSISTANT",
+   null
+  ]
+ },
+ "quelle est la capitale du japon": {
+  "resolveur": "traiter_extras_locaux",
+  "reponse": "La capitale du Japon est Tokyo, Neyor.",
+  "effets": [],
+  "module": [
+   "ASSISTANT",
+   null
+  ]
+ },
+ "quelle est la capitale des états-unis": {
+  "resolveur": "traiter_extras_locaux",
+  "reponse": "La capitale des États-Unis est Washington, Neyor.",
+  "effets": [],
+  "module": [
+   "ASSISTANT",
+   null
+  ]
+ },
+ "montre-moi paris sur le globe": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [
+   "globe geocode_lieu_detaille"
+  ],
+  "module": null
+ },
+ "ferme le globe": {
+  "resolveur": "traiter_globe_local",
+  "reponse": "Navigation fermée. Je reviens à l'interface principale, Neyor.",
+  "effets": [],
+  "module": [
+   "JEUX ET 3D",
+   "Globe"
+  ]
+ },
+ "donne-moi la recette des crêpes": {
+  "resolveur": "resoudre_recipe",
+  "reponse": "Pour combien de personnes souhaitez-vous préparer cette recette des cr",
+  "effets": [],
+  "module": [
+   "CUISINE",
+   "Recettes"
+  ]
+ },
+ "donne moi la recette du carpaccio de boeuf": {
+  "resolveur": "resoudre_recipe",
+  "reponse": "Pour combien de personnes souhaitez-vous préparer cette recette du car",
+  "effets": [],
+  "module": [
+   "CUISINE",
+   "Recettes"
+  ]
+ },
+ "lance l'autopilote os ouvre le bloc-notes": {
+  "resolveur": "commandes_locales",
+  "reponse": "J'ouvre bloc-notes, Neyor.",
+  "effets": [
+   "popen notepad"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Applications"
+  ]
+ },
+ "crée un site web pour une boulangerie": {
+  "resolveur": "resoudre_creation_site_web",
+  "reponse": "Très bien, je mobilise les agents pour coder votre projet. Suivi actif",
+  "effets": [],
+  "module": [
+   "CRÉATION",
+   "Site web"
+  ]
+ },
+ "fais une visite guidée du château": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "ouvre le site aura real estate": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "montre-moi des images de chats": {
+  "resolveur": "resoudre_images_locales",
+  "reponse": "Je recherche des images de chats et je les affiche sur votre interface",
+  "effets": [],
+  "module": [
+   "IMAGES",
+   "Rechercher"
+  ]
+ },
+ "rédige un document word sur l'histoire de rome": {
+  "resolveur": "resoudre_generation_document",
+  "reponse": "Désolé Neyor, je n'ai pas réussi à générer le contenu de ce docx.",
+  "effets": [
+   "document _generer_contenu_ia"
+  ],
+  "module": [
+   "DOCUMENTS",
+   "Créer"
+  ]
+ },
+ "génère une image d'un dragon": {
+  "resolveur": "commandes_locales",
+  "reponse": "Désolé Neyor, la génération d'image a échoué.",
+  "effets": [
+   "image_ia ('un dragon',)"
+  ],
+  "module": [
+   "IMAGES",
+   "Générer"
+  ]
+ },
+ "ouvre le désinstallateur": {
+  "resolveur": "resoudre_uninstaller_localement",
+  "reponse": "Très bien, j'ouvre la console du désinstallateur de programmes, Neyor.",
+  "effets": [],
+  "module": [
+   "LOGICIELS",
+   "Désinstaller"
+  ]
+ },
+ "active le mode local": {
+  "resolveur": "resoudre_local_mode",
+  "reponse": "Bien reçu Neyor, j'active le mode local. Toutes vos requêtes de réflex",
+  "effets": [],
+  "module": [
+   "JARVIS",
+   "Mode local"
+  ]
+ },
+ "lance l'énigme": {
+  "resolveur": "resoudre_lancer_enigme",
+  "reponse": "Le site de l'énigme est introuvable sur cet ordinateur, Neyor.",
+  "effets": [],
+  "module": [
+   "ASSISTANT",
+   null
+  ]
+ },
+ "liste mes compétences": {
+  "resolveur": "commandes_locales",
+  "reponse": "Voici vos compétences personnalisées installées : check connexion.",
+  "effets": [],
+  "module": [
+   "CRÉATION",
+   "Compétences"
+  ]
+ },
+ "mets à jour mes logiciels": {
+  "resolveur": "commandes_locales",
+  "reponse": "J'ouvre le gestionnaire de mise à jour système et je lance la recherch",
+  "effets": [],
+  "module": [
+   "LOGICIELS",
+   "Mises à jour"
+  ]
+ },
+ "analyse mon pc": {
+  "resolveur": "commandes_locales",
+  "reponse": "J'ouvre la console de sécurité et j'initialise le scan antivirus de vo",
+  "effets": [],
+  "module": [
+   "SÉCURITÉ",
+   "Antivirus"
+  ]
+ },
+ "ouvre le coffre-fort": {
+  "resolveur": "commandes_locales",
+  "reponse": "J'ouvre le coffre-fort. Entrez votre code PIN pour déverrouiller vos f",
+  "effets": [],
+  "module": [
+   "SÉCURITÉ",
+   "Coffre-fort"
+  ]
+ },
+ "on joue aux échecs": {
+  "resolveur": "echecs",
+  "reponse": "Très bien Neyor. J'ai disposé le plateau 3D sur le HUD. Veuillez confi",
+  "effets": [
+   "echecs chess_start"
+  ],
+  "module": [
+   "JEUX ET 3D",
+   "Échecs"
+  ]
+ },
+ "il fait froid ?": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "bonjour jarvis": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "comment vas-tu ?": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "raconte-moi une blague": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "quelle est l'actualité aujourd'hui ?": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "qui a gagné la coupe du monde 2018 ?": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "mets de la lumière dans le salon": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "lance une recherche sur napoléon": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "recherche des infos sur la tour eiffel": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "il est quelle heure ?": {
+  "resolveur": "traiter_infos_systeme",
+  "reponse": "Il est 9h37, Neyor.",
+  "effets": [],
+  "module": [
+   "SYSTÈME",
+   null
+  ]
+ },
+ "on est quel jour ?": {
+  "resolveur": "traiter_infos_systeme",
+  "reponse": "Nous sommes le vendredi 11 décembre 2026, Neyor.",
+  "effets": [],
+  "module": [
+   "SYSTÈME",
+   null
+  ]
+ },
+ "quelle heure est-il à Tokyo": {
+  "resolveur": "resoudre_temps_localement",
+  "reponse": "Il est actuellement 17:37 à Tokyo, Neyor.",
+  "effets": [],
+  "module": [
+   "ASSISTANT",
+   null
+  ]
+ },
+ "à quelle heure ferme Carrefour": {
+  "resolveur": null,
+  "reponse": null,
+  "effets": [],
+  "module": null
+ },
+ "monte un peu le son de la télé": {
+  "resolveur": "resoudre_tv_localement",
+  "reponse": "La télé n'est pas configurée : ajoutez TV_IP (et TV_MAC pour l'allumer",
+  "effets": [],
+  "module": [
+   "TÉLÉ",
+   null
+  ]
+ },
+ "j'aimerais bien écouter un peu de musique": {
+  "resolveur": "resoudre_apps_localement",
+  "reponse": "C'est parti Neyor, je lance votre playlist sur Deezer.",
+  "effets": [],
+  "module": [
+   "MUSIQUE",
+   "Volume"
+  ]
+ },
+ "j'ai envie d'écouter de la musique.": {
+  "resolveur": "resoudre_apps_localement",
+  "reponse": "C'est parti Neyor, je lance votre playlist sur Deezer.",
+  "effets": [],
+  "module": [
+   "MUSIQUE",
+   "Volume"
+  ]
+ },
+ "mets une alarme à 10h": {
+  "resolveur": "alarmes",
+  "reponse": "Alarme programmée pour aujourd'hui à 10:00 (dans 22 minutes).",
+  "effets": [],
+  "module": [
+   "ALARMES",
+   null
+  ]
+ },
+ "ferme deezer.": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_FERMER",
+  "effets": [
+   "deezer_fermer"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Applications"
+  ]
+ },
+ "lance deezer.": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_DEMARRER",
+  "effets": [
+   "deezer_demarrer"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Deezer"
+  ]
+ },
+ "ferme discord": {
+  "resolveur": "commandes_locales",
+  "reponse": "J'ai fermé Discord, Neyor.",
+  "effets": [
+   "ferme_app ['Discord.exe', 'Update.exe']"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Applications"
+  ]
+ },
+ "quitte spotify": {
+  "resolveur": "commandes_locales",
+  "reponse": "J'ai fermé Spotify, Neyor.",
+  "effets": [
+   "ferme_app ['Spotify.exe']"
+  ],
+  "module": [
+   "SYSTÈME",
+   "Applications"
+  ]
+ },
+ "passe la musique.": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_PISTE_SUIVANTE",
+  "effets": [
+   "deezer_piste_suivante"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Titre suivant"
+  ]
+ },
+ "change de chanson": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_PISTE_SUIVANTE",
+  "effets": [
+   "deezer_piste_suivante"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Titre suivant"
+  ]
+ },
+ "zappe ce morceau": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_PISTE_SUIVANTE",
+  "effets": [
+   "deezer_piste_suivante"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Titre suivant"
+  ]
+ },
+ "joue ou est renoir sur deezer ?": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_CHERCHER",
+  "effets": [
+   "deezer_chercher ou est renoir ?"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Deezer"
+  ]
+ },
+ "montre moi une image de chat": {
+  "resolveur": "resoudre_images_locales",
+  "reponse": "Je recherche des images de chat et je les affiche sur votre interface,",
+  "effets": [],
+  "module": [
+   "IMAGES",
+   "Rechercher"
+  ]
+ },
+ "peux-tu m'afficher des images de montagne": {
+  "resolveur": "resoudre_images_locales",
+  "reponse": "Je recherche des images de montagne et je les affiche sur votre interf",
+  "effets": [],
+  "module": [
+   "IMAGES",
+   "Rechercher"
+  ]
+ },
+ "lance Brawlhalla sur Steam": {
+  "resolveur": "resoudre_steam_jeux",
+  "reponse": "Je ne trouve pas « brawlhalla » parmi vos jeux Steam, Neyor.",
+  "effets": [],
+  "module": [
+   "JEUX",
+   "Steam"
+  ]
+ },
+ "joue à Brawlhalla": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_CHERCHER",
+  "effets": [
+   "deezer_chercher à brawlhalla"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Deezer"
+  ]
+ },
+ "mes jeux Steam": {
+  "resolveur": "resoudre_steam_jeux",
+  "reponse": "Vous avez 1 jeux installés sur Steam, par exemple Wallpaper Engine, Ne",
+  "effets": [],
+  "module": [
+   "JEUX",
+   "Steam"
+  ]
+ },
+ "ouvre ma bibliothèque Steam": {
+  "resolveur": "resoudre_steam_jeux",
+  "reponse": "J'ouvre votre bibliothèque Steam, Neyor.",
+  "effets": [
+   "startfile ('steam://nav/games',)"
+  ],
+  "module": [
+   "JEUX",
+   "Steam"
+  ]
+ },
+ "mets la vidéo en pause": {
+  "resolveur": "resoudre_navigateur",
+  "reponse": "L'extension du navigateur n'est pas connectée : vérifiez qu'elle est i",
+  "effets": [],
+  "module": [
+   "INTERNET",
+   "Navigateur"
+  ]
+ },
+ "quels sont mes onglets": {
+  "resolveur": "resoudre_navigateur",
+  "reponse": "L'extension du navigateur n'est pas connectée : vérifiez qu'elle est i",
+  "effets": [],
+  "module": [
+   "INTERNET",
+   "Navigateur"
+  ]
+ },
+ "résume cette page": {
+  "resolveur": "resoudre_ecran",
+  "reponse": "Je n'ai pas réussi à analyser l'écran, Neyor, réessayez dans un instan",
+  "effets": [],
+  "module": [
+   "INTERNET",
+   "Lire une page"
+  ]
+ },
+ "ferme cet onglet": {
+  "resolveur": "resoudre_navigateur",
+  "reponse": "L'extension du navigateur n'est pas connectée : vérifiez qu'elle est i",
+  "effets": [],
+  "module": [
+   "INTERNET",
+   "Navigateur"
+  ]
+ },
+ "envoie bonjour dans le salon annonces": {
+  "resolveur": "resoudre_discord",
+  "reponse": "Aucun salon Discord n'est configuré, Neyor : ajoutez-en un dans Paramè",
+  "effets": [],
+  "module": [
+   "DISCORD",
+   null
+  ]
+ },
+ "écris à Léo sur discord que je suis en retard": {
+  "resolveur": "resoudre_discord",
+  "reponse": "L'envoi en votre nom par Discord est désactivé : c'est une zone grise ",
+  "effets": [],
+  "module": [
+   "DISCORD",
+   null
+  ]
+ },
+ "mets le flow": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_FLOW",
+  "effets": [
+   "deezer_flow"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Flow"
+  ]
+ },
+ "enlève la pause": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_REPRENDRE",
+  "effets": [
+   "deezer_reprendre"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Pause"
+  ]
+ },
+ "mets le volume de la musique à 30": {
+  "resolveur": "commandes_locales",
+  "reponse": "DEEZER_REGLER_VOLUME",
+  "effets": [
+   "deezer_regler_volume regler 30"
+  ],
+  "module": [
+   "MUSIQUE",
+   "Volume"
+  ]
+ }
+}

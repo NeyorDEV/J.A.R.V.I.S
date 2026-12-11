@@ -58,7 +58,7 @@ export function afficherEcranModule(d: DonneesEcran): void {
   const lignes = (d.lignes ?? []).slice(0, 7), premier = lignes[0];
   const titre = `${d.titre ?? ""}`.toUpperCase();
   const defs: PieceDef[] = [
-    { id: "liste", cote: "g", rang: 0, w: 300, h: Math.min(360, Math.max(120, 64 + lignes.length * 54)), classe: "ec-fin", titre, croix: fermer, rendre: (c) => liste(c, lignes) },
+    { id: "liste", cote: "g", rang: 0, w: 300, h: Math.min(360, Math.max(120, 64 + lignes.length * 54)), classe: "ec-fin", titre, croix: () => { fermer(); if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify({ type: "stop_audio" })); }, rendre: (c) => liste(c, lignes) },
     ...(premier?.v || d.pied ? [{ id: "detail", cote: "d" as const, rang: 0, w: 250, h: 170, classe: "ec-fin", titre: "DÉTAIL", rendre: (c: HTMLElement) => detail(c, { ...d, lignes }) }] : []),
   ];
   if (fermeture !== null) clearTimeout(fermeture);

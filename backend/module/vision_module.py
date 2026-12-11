@@ -33,10 +33,8 @@ CONNECTED_CLIENTS = shared.CONNECTED_CLIENTS   # même ensemble que le serveur W
 
 
 def parler(*args, **kwargs):
-    _f = getattr(builtins, "parler", None)
-    if _f:
-        return _f(*args, **kwargs)
-    print("[VISION]", *args)
+    from core import parole
+    return parole.parler(*args, **kwargs)
 
 
 async def interroger_ia_vision(*args, **kwargs):

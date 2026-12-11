@@ -1,3 +1,4 @@
+from core import parole
 import os
 import sys
 import builtins
@@ -218,7 +219,7 @@ async def resoudre_creation_plugin(cmd: str) -> str | None:
     async def _creer():
         resultat = await creer_et_habiliter_plugin(cmd)
         if resultat:
-            builtins.parler(resultat)
+            parole.parler(resultat)
     from core.web_bridge import demarrer_tache_fond
     demarrer_tache_fond(_creer())
     return f"Très bien{nom_espace()}. Je prépare le nouveau plugin ; je vous demanderai confirmation avant de l'installer."

@@ -2,8 +2,8 @@
 import pytest
 pytest.importorskip("pyautogui")
 
-from module import os_autopilot_agent as agent
-from module.os_autopilot_agent import titre_de_jarvis
+from module import fenetres_pc as agent
+from module.fenetres_pc import titre_de_jarvis
 
 
 @pytest.mark.parametrize("titre,oui", [

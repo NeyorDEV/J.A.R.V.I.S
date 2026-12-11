@@ -1,6 +1,7 @@
 """guide.py — « montre-moi comment … » : JARVIS entoure ce qu'il faut cliquer, attend le clic de l'utilisateur, puis montre la suite.
 Il ne clique ni ne tape jamais. Les effets (capture, modèle, cadre, voix, souris) sont injectés : les tests n'utilisent jamais le vrai PC.
 Conception : docs/superpowers/specs/2026-12-08-guide-pas-a-pas-design.md"""
+from core import parole
 import asyncio
 import json
 import re
@@ -126,8 +127,7 @@ class EffetsPC:
         get_overlay().afficher([trace]) if trace else get_overlay().effacer()
 
     def dire(self, texte):
-        import builtins
-        builtins.parler(texte)
+        parole.parler(texte)
 
     def clic(self):
         """Position du curseur au moment où le bouton gauche vient d'être enfoncé."""

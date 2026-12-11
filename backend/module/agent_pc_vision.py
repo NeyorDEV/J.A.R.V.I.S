@@ -33,7 +33,7 @@ class VisionReelle(Vision):
         from PIL import ImageGrab
 
         from module.ecran_contexte import fenetre_sensible
-        from module.os_autopilot_agent import est_fenetre_jarvis
+        from module.fenetres_pc import est_fenetre_jarvis
         hwnd = win32gui.GetForegroundWindow()
         if not hwnd or est_fenetre_jarvis(hwnd) or fenetre_sensible(titre or win32gui.GetWindowText(hwnd)):
             return None

@@ -125,9 +125,8 @@ def _annoncer(phrase: str) -> None:
     from core.web_bridge import envoyer_carte_contextuelle
     if shared.WS_LOOP is not None:
         asyncio.run_coroutine_threadsafe(envoyer_carte_contextuelle("Suivi", phrase, "info", "◈", 12000), shared.WS_LOOP)
-    parler = getattr(builtins, "parler", None)
-    if parler:
-        parler(phrase, role="alerte")
+    from core import parole
+    parole.parler(phrase, role="alerte")
 
 
 def demarrer_veille():

@@ -7,6 +7,7 @@ le verrou de traitement — sans quoi la réponse vocale resterait bloquée
 derrière l'action en cours d'attente de confirmation.
 """
 
+from core import parole
 import asyncio
 import json
 import re
@@ -98,8 +99,7 @@ async def demander_confirmation(websocket, message: str, timeout: float = 20.0, 
         shared.jarvis_actif = True
         shared.dernier_message = time.time()
         try:
-            import builtins
-            builtins.parler(f"{message} Répondez par oui ou par non." if question else f"{message} Dites oui pour confirmer, ou non pour annuler.")
+            parole.parler(f"{message} Répondez par oui ou par non." if question else f"{message} Dites oui pour confirmer, ou non pour annuler.")
         except Exception:
             pass
 
@@ -146,7 +146,6 @@ async def demander_reponse(question: str, timeout: float = 120.0) -> "str | None
         return None   # une confirmation attend déjà : on ne la remplace pas
     demande = {"id": uuid.uuid4().hex, "future": asyncio.get_running_loop().create_future(), "strict": False, "libre": True}
     _pending = demande
-    import builtins
     import time
 
     import core.shared as shared
@@ -155,7 +154,7 @@ async def demander_reponse(question: str, timeout: float = 120.0) -> "str | None
     try:
         _bandeau(question, "JARVIS vous pose une question", "Répondez à la voix ou au clavier.")
         try:
-            builtins.parler(question)
+            parole.parler(question)
         except Exception:
             pass
         reponse = await asyncio.wait_for(demande["future"], timeout)
@@ -249,8 +248,7 @@ def resoudre_confirmation_vocale(texte: str, accord_permis: bool = True) -> bool
     if strict and decision is False and not any(m in _NEGATIONS for m in _normaliser_reponse(texte).split()) \
             and not any(e in " " + _normaliser_reponse(texte) + " " for e in _NEGATIONS_EXPRESSIONS):
         try:   # un oui assorti d'une condition ou d'une demande : on annule et on le dit
-            import builtins
-            builtins.parler("Je n'ai pas entendu un oui net, j'annule.")
+            parole.parler("Je n'ai pas entendu un oui net, j'annule.")
         except Exception:
             pass
     if decision and not accord_permis:

@@ -80,6 +80,37 @@ def estomper(base: Base, maintenant: float | None = None) -> int:
     return archives
 
 
+def confirmer_les_repetes(base: Base, fois: int = 3) -> int:
+    """Un fait revu `fois` fois est une certitude : il ne s'estompe plus. C'est ainsi que JARVIS retient seul, sans validation."""
+    n = base._un("SELECT COUNT(*) FROM faits WHERE etat='actif' AND confirme=0 AND usages>=?", (fois,))[0]
+    if n:
+        base._ecrire("UPDATE faits SET confirme=1 WHERE etat='actif' AND confirme=0 AND usages>=?", (fois,))
+    return n
+
+
+def archiver_le_bruit(base: Base) -> int:
+    """Passe à l'archive (jamais supprimé) les faits automatiques qui ne sont pas durables : même filtre qu'à l'extraction, appliqué aux anciens faits. Les faits confirmés et ceux du profil restent."""
+    from module.mv_extraction import fait_durable
+    n = 0
+    for fid, texte, source in base._tous("SELECT id, texte, source FROM faits WHERE etat='actif' AND confirme=0 AND source<>'profil'"):
+        if not fait_durable(texte, source):
+            base._ecrire("UPDATE faits SET etat='archive' WHERE id=?", (fid,))
+            n += 1
+    return n
+
+
+def nettoyer_vides(base: Base, maintenant: float | None = None, jours: float = 3) -> int:
+    """Supprime les entités sans aucun fait actif ni relation, créées il y a plus de `jours` jours : boules isolées sans information."""
+    maintenant = time.time() if maintenant is None else maintenant
+    vides = base._tous("SELECT id FROM entites WHERE premier<? AND id NOT IN (SELECT fe.entite_id FROM fait_entites fe JOIN faits f ON f.id=fe.fait_id WHERE f.etat='actif') "
+                       "AND id NOT IN (SELECT a FROM relations WHERE etat='actif') AND id NOT IN (SELECT b FROM relations WHERE etat='actif')", (maintenant - jours * JOUR,))
+    for (eid,) in vides:
+        base._ecrire("DELETE FROM entite_alias WHERE entite_id=?", (eid,))
+        base._ecrire("DELETE FROM fait_entites WHERE entite_id=?", (eid,))
+        base._ecrire("DELETE FROM entites WHERE id=?", (eid,))
+    return len(vides)
+
+
 # ── contradictions ──
 
 def appliquer_contradiction(base: Base, a: int, type_: str, b: int) -> str | None:
@@ -133,7 +164,8 @@ def consolider(base: Base, maintenant: datetime | None = None):
     try:
         if base.meta("consolide_le") == jour:
             return None
-        bilan = {"doublons": fusionner_doublons(base), "archives": estomper(base, maintenant.timestamp()), "purges": purger_file(base, maintenant.timestamp())}
+        bilan = {"doublons": fusionner_doublons(base), "bruit": archiver_le_bruit(base), "confirmes": confirmer_les_repetes(base), "archives": estomper(base, maintenant.timestamp()),
+                 "vides": nettoyer_vides(base, maintenant.timestamp()), "purges": purger_file(base, maintenant.timestamp())}
         base.definir_meta("consolide_le", jour)
         return bilan
     except Exception as e:  # noqa: BLE001

@@ -343,7 +343,7 @@ async def get_media_info_deezer_api():
                     "duration": fmt_time(duration_sec),
                     "percent": percent
                 }
-    except:
+    except Exception:
         DEEZER_API_TOKEN = None
     return None
 

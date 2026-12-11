@@ -143,7 +143,7 @@ def _infos(hwnd):
     import win32con
     import win32gui
     try:
-        from module.os_autopilot_agent import est_fenetre_jarvis
+        from module.fenetres_pc import est_fenetre_jarvis
         jarvis = bool(est_fenetre_jarvis(hwnd))
     except Exception:
         jarvis = False

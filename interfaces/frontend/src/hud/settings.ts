@@ -348,7 +348,10 @@ export function initSettingsForm(): void {
       wsRef.current.send(JSON.stringify({ type: "update_settings", settings }));
     }
   
-    settingsModalEl.classList.remove("visible");
+    // La fenêtre reste ouverte (on enchaîne souvent plusieurs réglages) : seule la croix la ferme
+    const texte = settingsSaveBtn.textContent;
+    settingsSaveBtn.textContent = "Enregistré";
+    window.setTimeout(() => { settingsSaveBtn.textContent = texte; }, 1500);
   });
 
   // Toggle visibilité des mots de passe (oeil)

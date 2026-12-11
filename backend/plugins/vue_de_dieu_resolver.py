@@ -7,6 +7,7 @@ et, vue ouverte, aller quelque part (« va à Tokyo », « montre-moi Paris », 
 L'appli n'est pas dans le dépôt de JARVIS : si elle n'est pas installée, JARVIS pose la question (voix et HUD) puis l'installe depuis la dernière
 release GitHub ; si une release plus récente existe, il propose la mise à jour (une fois par version). Voir module/vue_de_dieu.py.
 """
+from core import parole
 import asyncio
 import builtins
 import json
@@ -45,7 +46,7 @@ async def _diffuser(data: dict) -> None:
 async def _parler(texte: str) -> None:
     try:
         if hasattr(builtins, "parler"):
-            r = builtins.parler(texte)
+            r = parole.parler(texte)
             if asyncio.iscoroutine(r):
                 await r
     except Exception as e:

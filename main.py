@@ -180,10 +180,7 @@ import core.speech as speech
 from core import i18n
 i18n.figer_langue_initiale()   # première exécution : la langue (anglais pour une nouvelle installation) est écrite dans jarvis_config.json
 # Ancrage robuste du moteur de parole
-parler = getattr(builtins, "parler", None)
-if parler is None:
-    from core.speech import parler
-builtins.parler = parler
+from core.speech import parler  # noqa: F401
 
 threading.Thread(target=speech.gestionnaire_parole_worker, daemon=True).start()
 

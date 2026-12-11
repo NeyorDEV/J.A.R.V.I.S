@@ -204,7 +204,6 @@ programmed in the J.A.R.V.I.S. system.
 * PC agent: the same idea for all of Windows, in three tiers: precise tools (files, folders, apps, windows, clipboard, PowerShell, Python scripts), UI Automation (numbered controls, click, typing, keys) and vision (window capture, last resort). It can ask you a question, search the web, look at an image or a PDF, and resume its last task. Example: "in the budget file, add a rent line 650".
 * PC agent safeguards: voice + HUD permission (YES / NO, 60 s without an answer = refusal) only before a button that commits something (send, delete, pay, save, install...); files, scripts and PowerShell run without asking (a script that starts a program or uses the network asks first). A block list still applies; never a password or card field, never a bank or vault window. Files overwritten through its tools are backed up ("undo the last change"). The script safety net is not a sandbox. Budgets: 100 steps, 30 minutes.
 * The web agent and the PC agent can run at the same time (the screen stays with the web agent); "stop the web agent / PC agent / everything" (or the STOP button, or the screen corner for the PC agent) interrupts them; HUD panel made of floating pieces (task, step, actions, blue cursor on the driven window).
-* Setting `agent_pc_ancien` (jarvis_config.json): back to the old autopilot.
 
 ================================================================================
 27. CREATION STUDIO (module/studio*.py, plugins/studio_resolver.py)

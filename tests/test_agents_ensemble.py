@@ -42,7 +42,7 @@ def test_arret_pendant_l_attente():
 
 def test_la_deuxieme_question_attend_la_premiere(monkeypatch):
     monkeypatch.setattr(confirmation, "_bandeau", lambda *a: None)
-    monkeypatch.setattr("builtins.parler", lambda t: None, raising=False)
+    monkeypatch.setattr("core.parole.parler", lambda t, *a, **k: None)
     monkeypatch.setattr(confirmation, "consigner", lambda *a, **k: None)
 
     async def scenario():

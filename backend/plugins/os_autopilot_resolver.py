@@ -1,6 +1,5 @@
 import builtins
 import re
-from module.os_autopilot_agent import lancer_autopilote
 from core.interlocuteur import nom_virgule
 
 def nettoyer_accent(texte):
@@ -48,13 +47,9 @@ async def resoudre_os_autopilot(cmd):
         # Nettoyage des premiers mots de liaison éventuels (ex: ":", "de", "pour")
         consigne = re.sub(r'^(\s*[:,-]\s*|\s*de\s*|\s*pour\s*|\s*a\s*)', '', consigne, flags=re.IGNORECASE).strip()
         
-        # L'agent PC (module/agent_pc.py) reprend la tâche, en arrière-plan ; réglage `agent_pc_ancien` = ancien autopilote (liste d'actions générée d'un coup)
-        from module import agent_pc
-        if not agent_pc.ancien_actif():
-            from plugins import agent_pc_resolver
-            return await agent_pc_resolver.resoudre_agent_pc(f"agent pc : {consigne}")
-        reponse = await lancer_autopilote(consigne)
-        return reponse
+        # L'agent PC (module/agent_pc.py) reprend la tâche, en arrière-plan
+        from plugins import agent_pc_resolver
+        return await agent_pc_resolver.resoudre_agent_pc(f"agent pc : {consigne}")
 
     return None
 

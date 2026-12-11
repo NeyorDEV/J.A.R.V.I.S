@@ -299,7 +299,7 @@ def test_resolver_phrase_canonique_lance_la_tache_en_arriere_plan(monkeypatch):
         recus.append(tache)
         return "fini"
     monkeypatch.setattr(R.agent_web, "tache_complete", faux)
-    monkeypatch.setattr(R.builtins, "parler", lambda t, *a, **k: recus.append("dit:" + t), raising=False)
+    monkeypatch.setattr("core.parole.parler", lambda t, *a, **k: recus.append("dit:" + t))
 
     async def scenario():
         rep = await R.resoudre_agent_web("agent web : trouve un rendez-vous")

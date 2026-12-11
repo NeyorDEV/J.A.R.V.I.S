@@ -2,6 +2,7 @@
 
 Si Deezer joue sur ce PC, son titre est donné directement (aucun envoi) ; sinon, ou si on précise « avec le micro », « dans la pièce », JARVIS écoute 10 secondes et interroge AudD.
 """
+from core import parole
 import asyncio
 import builtins
 import re
@@ -86,7 +87,7 @@ async def resoudre_musique(cmd: str):
         return (f"Je ne peux pas reconnaître de musique pour l'instant{nom_virgule()} : ni la bibliothèque Shazam, ni une clé AudD ne sont disponibles. "
                 "Installez shazamio, ou ajoutez la ligne AUDD_API_TOKEN dans le fichier .env.")
     try:
-        builtins.parler(f"J'écoute pendant {SECONDES} secondes.")
+        parole.parler(f"J'écoute pendant {SECONDES} secondes.")
     except Exception:
         pass
     try:

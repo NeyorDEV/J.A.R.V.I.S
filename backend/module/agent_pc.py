@@ -298,18 +298,6 @@ def reprise(instruction: str) -> "tuple | None":
     return texte, d["tache"]
 
 
-def ancien_actif() -> bool:
-    """Réglage `agent_pc_ancien` (jarvis_config.json) : true = retour à l'ancien autopilote OS (liste d'actions générée d'un coup)."""
-    import json
-
-    from core import i18n
-    try:
-        with open(i18n._CONFIG, encoding="utf-8") as f:
-            return bool(json.load(f).get("agent_pc_ancien"))
-    except Exception:  # noqa: BLE001
-        return False
-
-
 def _fabrique_systeme():
     from module.agent_pc_systeme import SystemeReel
     return SystemeReel()
@@ -332,7 +320,7 @@ def etat() -> str:
 
 
 async def lancer(tache: str, origine: str = "") -> "str | None":
-    """Exécute la tâche. Rend le compte rendu à dire, ou None si l'agent ne peut pas démarrer (l'appelant retombe alors sur l'ancien autopilote)."""
+    """Exécute la tâche. Rend le compte rendu à dire, ou None si l'agent ne peut pas démarrer."""
     global _courant, _dernier
     import core.shared as shared
     from core import audit_log

@@ -1,5 +1,6 @@
 """Messages WebSocket de sécurité : pare-feu (IP bloquées), cache WebView2, actions antivirus."""
 
+from core import parole
 import builtins
 import json
 import os
@@ -65,7 +66,7 @@ async def ws_block_ip(websocket, data):
                 "text": f"Windows a refusé d'ajouter la règle pour {_ip} : lancez JARVIS en administrateur."
             }))
             if hasattr(builtins, 'parler'):
-                builtins.parler(f"Je n'ai pas pu bloquer {_ip} : il faut lancer JARVIS en administrateur.")
+                parole.parler(f"Je n'ai pas pu bloquer {_ip} : il faut lancer JARVIS en administrateur.")
             return
         await websocket.send(json.dumps({
             "action": "ctx_card", "type": "alert", "icon": "⊘",
@@ -73,7 +74,7 @@ async def ws_block_ip(websocket, data):
             "text": f"Règles pare-feu ajoutées pour {_ip} (entrant + sortant)."
         }))
         if hasattr(builtins, 'parler'):
-            builtins.parler(f"IP {_ip} bloquée via le pare-feu Windows{nom_virgule()}.")
+            parole.parler(f"IP {_ip} bloquée via le pare-feu Windows{nom_virgule()}.")
         print(f"[RADAR] IP bloquée : {_ip}")
     except Exception as _e:
         print(f"[RADAR] Erreur blocage IP : {_e}")

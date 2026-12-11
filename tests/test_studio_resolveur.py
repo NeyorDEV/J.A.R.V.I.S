@@ -25,7 +25,7 @@ def lances(monkeypatch):
         recues.append((demande, projet))
         return "Fait."
     monkeypatch.setattr(studio, "lancer", faux_lancer)
-    monkeypatch.setattr(R.builtins, "parler", lambda t, *a, **k: dites.append(t), raising=False)
+    monkeypatch.setattr("core.parole.parler", lambda t, *a, **k: dites.append(t))
 
     async def tout(phrase):
         r = await R.resoudre_studio(phrase)

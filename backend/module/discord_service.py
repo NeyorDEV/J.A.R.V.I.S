@@ -149,7 +149,7 @@ def envoyer_par_fenetre(destinataire, message):
     """Écrit à quelqu'un en pilotant la fenêtre Discord (bloquant). Retourne (ok, détail)."""
     import pyautogui
     import win32gui
-    from module.os_autopilot_agent import activer_fenetre, copier_dans_presse_papier
+    from module.fenetres_pc import activer_fenetre, copier_dans_presse_papier
     hwnd = _fenetre_discord()
     if not hwnd:
         return False, "Discord n'est pas ouvert"

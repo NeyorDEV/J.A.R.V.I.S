@@ -1,6 +1,7 @@
 """services_resolver.py — « pourquoi ça a planté » puis « corrige la panne », « lis la pièce jointe », « fais-moi un rapport sur … »,
 « demande à <serveur MCP> de … ». Refusé à l'invité.
 """
+from core import parole
 import asyncio
 import builtins
 import re
@@ -26,10 +27,10 @@ def _en_fond(coroutine):
         try:
             texte = await coroutine
             if texte:
-                builtins.parler(texte)
+                parole.parler(texte)
         except Exception as e:  # noqa: BLE001
             print(f"[SERVICES] Erreur : {type(e).__name__} : {e}")
-            builtins.parler(f"Je n'ai pas réussi{nom_virgule()}.")
+            parole.parler(f"Je n'ai pas réussi{nom_virgule()}.")
     tache = asyncio.create_task(dire())   # en arrière-plan : le verrou de traitement reste libre
     _en_cours.add(tache)
     tache.add_done_callback(_en_cours.discard)

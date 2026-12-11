@@ -1,5 +1,6 @@
 """recherche_documents_resolver.py — « retrouve la facture… », « que dit mon contrat sur… » (module/recherche_documents.py).
 La recherche tourne en fond ; « arrête la recherche » et « ouvre le deuxième » ne valent qu'après une recherche."""
+from core import parole
 import asyncio
 import builtins
 import os
@@ -27,7 +28,7 @@ class _Effets:
             return None
 
     def dire(self, texte):
-        builtins.parler(texte)
+        parole.parler(texte)
 
     def ouvrir(self, chemin):
         from module.file_manager import ouvrir_fichier_ou_dossier

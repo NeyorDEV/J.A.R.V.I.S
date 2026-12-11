@@ -1,8 +1,8 @@
 """agent_web.py — Agent web autonome de JARVIS : un modèle Gemini pilote un navigateur par outils, en boucle, jusqu'à ce que la tâche soit faite.
 
-À la différence de l'ancien agent (module/visual_web_agent.py : captures d'écran et vision, 18 étapes), l'agent lit la page par sa STRUCTURE (liste numérotée des éléments cliquables et du texte
+L'agent lit la page par sa STRUCTURE (liste numérotée des éléments cliquables et du texte
 visible, comme le fait un lecteur d'écran) : plus fiable que de viser des pixels, et bien moins cher qu'une image à chaque étape. Il voit le résultat de chaque action et décide de la suite
-(40 étapes, 8 minutes, 1,5 million de jetons au plus). Même navigateur que l'ancien agent (profil Opera GX de l'utilisateur, sessions ouvertes).
+(40 étapes, 8 minutes, 1,5 million de jetons au plus). Navigateur : profil Opera GX de l'utilisateur, sessions ouvertes.
 
 Garde-fous (core/appareils.py réserve de toute façon cette action à un appareil qui a l'accès complet) :
   - confirmation (voix et HUD) avant de cliquer sur un bouton qui engage (réserver, confirmer, payer, envoyer, supprimer…), et avant toute validation sur une page de paiement ou de commande ;
@@ -12,7 +12,6 @@ Garde-fous (core/appareils.py réserve de toute façon cette action à un appare
 """
 import asyncio
 import ipaddress
-import json
 import re
 import time
 from urllib.parse import urlsplit
@@ -566,16 +565,6 @@ class AgentWeb:
         return await self._conclure(tache_complete, tours, "la limite d'étapes est atteinte")
 
 
-def ancien_actif() -> bool:
-    """Réglage `agent_web_ancien` (jarvis_config.json) : true = retour à l'ancien agent par captures d'écran."""
-    from core import i18n
-    try:
-        with open(i18n._CONFIG, encoding="utf-8") as f:
-            return bool(json.load(f).get("agent_web_ancien"))
-    except Exception:
-        return False
-
-
 # ── point d'entrée pour JARVIS ────────────────────────────────────────────────────────────────────────────────────────────
 _courant: AgentWeb | None = None
 _liens_panneau: set = set()   # adresses affichées dans le panneau de résultats : seules celles-ci peuvent être ouvertes depuis le HUD
@@ -668,7 +657,7 @@ def _avec_contexte(tache: str) -> str:
 
 
 async def lancer(tache: str) -> str | None:
-    """Exécute la tâche avec l'agent. Rend le compte rendu à dire, ou None si l'agent ne peut pas démarrer (l'appelant retombe alors sur l'ancien agent)."""
+    """Exécute la tâche avec l'agent. Rend le compte rendu à dire, ou None si l'agent ne peut pas démarrer."""
     global _courant
     from module import studio
     if studio._courant is not None:
@@ -745,10 +734,10 @@ def etat() -> str:
 
 
 async def tache_complete(tache: str) -> str:
-    """Tâche web demandée par l'utilisateur : nouvel agent, ancien agent en secours. Rend la phrase à dire. Démarre sans demander (choix de l'utilisateur, 08/12/2026) :
+    """Tâche web demandée par l'utilisateur. Rend la phrase à dire. Démarre sans demander (choix de l'utilisateur, 08/12/2026) :
     seuls les boutons qui engagent demandent l'accord. Commun à l'action `web_agent_task` de l'IA et à la phrase canonique « agent web : … »."""
-    resultat = None if ancien_actif() else await lancer(tache)   # None = le nouvel agent ne peut pas démarrer
-    if resultat is None:
-        from module.visual_web_agent import run_visual_agent
-        resultat = await run_visual_agent(tache)
+    resultat = await lancer(tache)
+    if resultat is None:   # Gemini inactif ou navigateur indisponible
+        from core.interlocuteur import nom_virgule
+        resultat = f"L'agent web ne peut pas démarrer{nom_virgule()} : Gemini est désactivé ou sans clé."
     return resultat

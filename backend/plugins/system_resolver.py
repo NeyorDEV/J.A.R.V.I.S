@@ -41,7 +41,7 @@ async def resoudre_commandes_systeme(cmd):
         try:
             import winshell
             desktop = winshell.desktop()
-        except:
+        except Exception:
             from core.dossiers import dossier_connu
             desktop = dossier_connu("bureau")
 

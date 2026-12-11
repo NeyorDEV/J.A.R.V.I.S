@@ -17,6 +17,8 @@ _DEMANDE = re.compile(
     rf"\b{_SERVICE}\b.*\b{_MOT}\b|"
     rf"\bcombien (?:de )?(?:requetes|secondes|audio).*\b{_GROQ}\b|\betat (?:de )?(?:la )?reconnaissance vocale\b")
 _AUTRE_ECRITURE = re.compile(r"\b(?:grok|grock|groc|groque|grook|growk)\b")
+# « ouvre les quotas », « montre-moi l'utilisation des quotas » : sans service nommé, on donne reconnaissance vocale + dépenses Gemini
+_QUOTAS_SEULS = re.compile(r"\bquotas?\b")
 
 
 def _clean(t: str) -> str:
@@ -26,7 +28,11 @@ def _clean(t: str) -> str:
 async def resoudre_quota_stt(cmd: str):
     t = _clean(cmd)
     if not _DEMANDE.search(t):
-        return None
+        if not _QUOTAS_SEULS.search(t):
+            return None
+        from core.usage_llm import compteur as compteur_llm
+        from core.usage_stt import compteur as compteur_stt
+        return (compteur_stt().resume_parle().rstrip(" .") + ". " + compteur_llm().resume_parle().rstrip(" .") + nom_virgule() + ".")
     from core.usage_stt import compteur
     prefixe = "Je suppose que vous parlez de Groq, la reconnaissance vocale. " if _AUTRE_ECRITURE.search(t) else ""
     return prefixe + compteur().resume_parle().rstrip(" .") + nom_virgule() + "."

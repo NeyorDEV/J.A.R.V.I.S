@@ -94,7 +94,7 @@ class UIAReel(UIA):
             raise LookupError("aucune fenêtre au premier plan")
         if titre and not racine.Exists(0, 0):
             raise LookupError(f"aucune fenêtre « {titre} »")
-        from module.os_autopilot_agent import est_fenetre_jarvis
+        from module.fenetres_pc import est_fenetre_jarvis
         if est_fenetre_jarvis(racine.NativeWindowHandle):
             raise FenetreJarvis(racine.Name)
         try:
