@@ -26,8 +26,7 @@ def lances(monkeypatch):
         reçues.append(tache)
         return "Rangé."
     monkeypatch.setattr(agent_pc, "lancer", faux_lancer)
-    monkeypatch.setattr(R.builtins, "parler", lambda t, *a, **k: dites.append(t), raising=False)
-    monkeypatch.setattr(agent_pc, "ancien_actif", lambda: False)
+    monkeypatch.setattr("core.parole.parler", lambda t, *a, **k: dites.append(t))
 
     async def attendre_les_taches():
         await asyncio.gather(*list(R._en_cours))
@@ -50,41 +49,18 @@ def test_phrase_etrangere_ignoree(lances):
     assert run(R.resoudre_agent_pc("agent web : trouve un médecin")) is None
 
 
-def test_sans_gemini_retombe_sur_l_ancien_autopilote(lances, monkeypatch):
+def test_sans_gemini_previent_l_utilisateur(lances, monkeypatch):
     reçues, dites, attendre = lances
-    appels = []
 
     async def rien(tache):
         return None
-
-    async def ancien(tache):
-        appels.append(tache)
-        return "Fait à l'ancienne."
     monkeypatch.setattr(agent_pc, "lancer", rien)
-    monkeypatch.setattr("module.os_autopilot_agent.lancer_autopilote", ancien)
 
     async def scenario():
         await R.resoudre_agent_pc("agent pc : ouvre le bloc-notes")
         await attendre()
     run(scenario())
-    assert appels == ["ouvre le bloc-notes"] and dites == ["Fait à l'ancienne."]
-
-
-def test_ancien_actif_va_direct_a_l_ancien_autopilote(lances, monkeypatch):
-    reçues, dites, attendre = lances
-    appels = []
-
-    async def ancien(tache):
-        appels.append(tache)
-        return "ancien"
-    monkeypatch.setattr(agent_pc, "ancien_actif", lambda: True)
-    monkeypatch.setattr("module.os_autopilot_agent.lancer_autopilote", ancien)
-
-    async def scenario():
-        await R.resoudre_agent_pc("agent pc : tâche")
-        await attendre()
-    run(scenario())
-    assert appels == ["tâche"] and reçues == []
+    assert len(dites) == 1 and "Gemini" in dites[0]
 
 
 def test_arrete_l_agent_arrete_celui_qui_tourne(monkeypatch):
@@ -114,7 +90,6 @@ def test_autopilote_delegue_a_l_agent_pc(monkeypatch):
         recus.append(cmd)
         return "Très bien, je m'en occupe."
     monkeypatch.setattr(R, "resoudre_agent_pc", faux)
-    monkeypatch.setattr(agent_pc, "ancien_actif", lambda: False)
     assert run(O.resoudre_os_autopilot("lance l'autopilote range mes téléchargements")) == "Très bien, je m'en occupe."
     assert recus == ["agent pc : range mes téléchargements"]
 

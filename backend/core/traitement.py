@@ -1,5 +1,6 @@
 """Traitement d'une commande : resolvers locaux, intention LLM, réponse IA, parole puis actions."""
 
+from core import parole
 import asyncio
 import builtins
 import json
@@ -415,7 +416,7 @@ async def _traiter_reponse_ia_impl(texte_utilisateur, from_voice=False, de_confi
                 if action and action != "auto_memoriser":
                     contient_action_systeme = True
                     break
-            except:
+            except Exception:
                 pass
 
         # 2. PAROLE (avant d'exécuter les actions pour respecter l'ordre naturel d'énonciation)
@@ -431,7 +432,7 @@ async def _traiter_reponse_ia_impl(texte_utilisateur, from_voice=False, de_confi
             texte_a_parler = await i18n.traduire(texte_a_parler)   # langue anglaise : réponse des resolvers (écrite en français) traduite avant d'être dite
             texte_reel = re.sub(r'[^\w\s]', '', texte_a_parler).strip()
             if texte_reel:
-                builtins.parler(texte_a_parler, print_console=True)
+                parole.parler(texte_a_parler, print_console=True)
 
         # 3. EXÉCUTION DES ACTIONS
         for block in json_blocks:

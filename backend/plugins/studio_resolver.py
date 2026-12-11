@@ -1,6 +1,7 @@
 """studio_resolver.py — Studio de création (module/studio.py) : « studio : <demande> », « crée-moi un outil qui … », « modifie le projet X : … », « liste mes projets ».
 Les demandes de site web restent à l'essaim (dev_swarm_resolver), « avec l'essaim » aussi. Refusé à l'invité.
 """
+from core import parole
 import asyncio
 import builtins
 import re
@@ -27,7 +28,7 @@ async def _executer(demande: str, projet=None):
         texte = await studio.lancer(demande, projet)
         if texte is None:
             texte = "Le studio a besoin de Gemini, qui n'est pas actif."
-        builtins.parler(texte)
+        parole.parler(texte)
     except Exception as e:  # noqa: BLE001
         print(f"[STUDIO] Erreur : {e}")
 

@@ -68,10 +68,10 @@ def _initialize_com():
     import ctypes
     try:
         ctypes.windll.ole32.CoInitializeEx(None, 0)
-    except:
+    except Exception:
         try:
             ctypes.windll.ole32.CoInitialize(None)
-        except:
+        except Exception:
             pass
 
 def _get_deezer_pids():
@@ -88,7 +88,7 @@ def _get_deezer_pids():
                     p = psutil.Process(pid)
                     if 'deezer' in p.name().lower():
                         valides.append(pid)
-            except:
+            except Exception:
                 pass
         if valides:
             return valides
@@ -98,7 +98,7 @@ def _get_deezer_pids():
         try:
             if proc.info['name'] and 'deezer' in proc.info['name'].lower():
                 deezer_pids.append(proc.info['pid'])
-        except:
+        except Exception:
             pass
             
     _cached_deezer_pids = deezer_pids
@@ -127,20 +127,20 @@ def get_deezer_main_control():
                             c_class = win32gui.GetClassName(child_hwnd)
                             if c_class == "Chrome_RenderWidgetHostHWND":
                                 render_hwnds.append(child_hwnd)
-                        except:
+                        except Exception:
                             pass
                         return True
                     try:
                         win32gui.EnumChildWindows(hwnd, child_callback, None)
-                    except:
+                    except Exception:
                         pass
-            except:
+            except Exception:
                 pass
             return True
 
         try:
             win32gui.EnumWindows(enum_windows_callback, None)
-        except:
+        except Exception:
             pass
         
         best_ctrl = None
@@ -150,7 +150,7 @@ def get_deezer_main_control():
             try:
                 # Activer l'accessibilité Chromium
                 win32gui.SendMessage(r_hwnd, 0x003D, 0, 0xFFFFFFFC)
-            except:
+            except Exception:
                 pass
                 
             try:
@@ -168,7 +168,7 @@ def get_deezer_main_control():
                     if buttons_count > max_buttons:
                         max_buttons = buttons_count
                         best_ctrl = ctrl
-            except:
+            except Exception:
                 pass
                 
         return best_ctrl
@@ -220,12 +220,12 @@ def prevent_focus_theft():
                         classname = win32gui.GetClassName(hwnd)
                         if "Chrome_WidgetWin" in classname:
                             hwnds.append(hwnd)
-                except:
+                except Exception:
                     pass
                 return True
             try:
                 win32gui.EnumWindows(enum_windows_callback, None)
-            except:
+            except Exception:
                 pass
             
             for hwnd in hwnds:
@@ -238,7 +238,7 @@ def prevent_focus_theft():
                                               win32con.SWP_NOZORDER | win32con.SWP_FRAMECHANGED | 
                                               win32con.SWP_NOACTIVATE)
                         modified_hwnds.append((hwnd, style))
-                except:
+                except Exception:
                     pass
     except Exception as e:
         print(f"[DEEZER UIA] Échec prevent_focus_theft : {e}")
@@ -255,7 +255,7 @@ def prevent_focus_theft():
                                       win32con.SWP_NOMOVE | win32con.SWP_NOSIZE | 
                                       win32con.SWP_NOZORDER | win32con.SWP_FRAMECHANGED | 
                                       win32con.SWP_NOACTIVATE)
-            except:
+            except Exception:
                 pass
 
 def _fenetre_deezer(hwnd):
@@ -394,7 +394,7 @@ def _clic_control(btn):
         try:
             import win32gui
             hwnd_before = win32gui.GetForegroundWindow()
-        except:
+        except Exception:
             pass
 
         try:
@@ -450,7 +450,7 @@ def find_player_button(deezer_ctrl, button_names):
                     rect = control.BoundingRectangle
                     if rect.right - rect.left > 0 and rect.top >= limite:
                         (exacts if name in button_names else partiels).append(control)
-                except:
+                except Exception:
                     pass
         for child in control.GetChildren():
             _collect_buttons(child)
@@ -475,7 +475,7 @@ def find_page_play_button(deezer_ctrl, button_names, sous=None):
                     rect = control.BoundingRectangle
                     if rect.right - rect.left > 0 and rect.top < limite and (sous is None or rect.top >= sous):
                         candidats.append((name not in button_names, rect.top, rect.left, control))
-                except:
+                except Exception:
                     pass
         for child in control.GetChildren():
             _collect_buttons(child)
@@ -573,7 +573,7 @@ def _uia_clic_bouton_page_dynamique(noms_boutons, timeout=12, wait_for_title=Non
                     print(f"[DEEZER UIA] Clic sur le bouton de la page : '{btn.Name}'")
                     if _clic_control(btn):
                         return True
-        except:
+        except Exception:
             pass
         time.sleep(0.3)
     return False
@@ -661,7 +661,7 @@ def _uia_taper_dans_recherche(query):
                     val_pat.SetValue(query)
                     time.sleep(1.8)
                     return True
-            except:
+            except Exception:
                 pass
                 
             # Tenter via LegacyIAccessiblePattern
@@ -671,7 +671,7 @@ def _uia_taper_dans_recherche(query):
                     legacy_pat.SetValue(query)
                     time.sleep(1.8)
                     return True
-            except:
+            except Exception:
                 pass
                 
     except Exception as e:
@@ -704,7 +704,7 @@ def _get_deezer_hwnd_rapide():
             return True
         try:
             win32gui.EnumWindows(_rappel_fenetre, None)
-        except:
+        except Exception:
             pass
         for hwnd in candidats:
             rendus = []
@@ -1111,7 +1111,7 @@ def _trouver_playlist_barre_laterale(requete):
                 if requete in (c.Name or "").lower() and rect.right < 350:
                     trouve.append(c)
                     return
-        except:
+        except Exception:
             pass
         for child in c.GetChildren():
             _walk(child, depth + 1)
@@ -1438,7 +1438,7 @@ def _trier_si_playlist(uri):
                     header = auto.HeaderControl(searchFromControl=deezer_ctrl, Name="AJOUTÉ")
                     if header.Exists(0.1):
                         break
-            except:
+            except Exception:
                 pass
             time.sleep(0.5)
             
@@ -1461,7 +1461,7 @@ async def deezer_lancer_playlist(url=None):
                 try:
                     r = await asyncio.to_thread(requests.head, playlist_url, allow_redirects=True, timeout=5)
                     playlist_url = r.url
-                except:
+                except Exception:
                     pass
             m = re.search(r"/(playlist|album|artist|track)/(\d+)", playlist_url)
             if not m:
@@ -1524,6 +1524,6 @@ def deezer_obtenir_titre_encours():
                     "status": "Playing"
                 }
             return {"title": song_info, "artist": "Deezer", "status": "Playing"}
-    except:
+    except Exception:
         pass
     return None

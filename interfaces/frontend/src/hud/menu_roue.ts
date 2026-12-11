@@ -29,7 +29,31 @@ const COMMANDES: Record<string, string> = {
   "SYSTÈME|Capture d'écran": "fais une capture d'écran", "SYSTÈME|Heure et date": "quelle heure est-il", "SYSTÈME|État du PC": "état du PC", "SYSTÈME|Verrouiller": "verrouille l'ordinateur",
   "SYSTÈME|Veille": "mets l'ordinateur en veille", "SYSTÈME|Arrêt": "éteins l'ordinateur", "SYSTÈME|Redémarrage": "redémarre l'ordinateur",
   "JEUX ET 3D|Échecs": "on joue aux échecs", "JEUX ET 3D|Maison 3D": "ouvre la maison 3D", "JEUX ET 3D|Cortex": "ouvre le cortex", "JEUX ET 3D|Explorateur": "ouvre l'explorateur", "JEUX ET 3D|Globe": "montre le globe", "JEUX ET 3D|Vue de Dieu": "active la vue de Dieu",
-  "JARVIS|Aide": "aide", "JARVIS|Habitudes": "mes habitudes", "JARVIS|Dépenses IA": "combien j'ai dépensé en IA",
+  "JARVIS|Aide": "aide", "JARVIS|Habitudes": "mes habitudes", "JARVIS|Dépenses IA": "mes quotas",
+  "SÉCURITÉ|Journal": "ce que tu as fait aujourd'hui", "SÉCURITÉ|Appareils": "mes appareils appairés", "SÉCURITÉ|Réseau": "montre les connexions réseau",
+  // Une phrase (ou un bouton « # ») pour CHAQUE sous-catégorie de orb_themes.ts : sans entrée, « sous-catégorie catégorie » partait au LLM (« appareils sécurité » lançait l'agent web).
+  // Vérifiées au banc des commandes (scratch/outils_test/banc_chaine.py) : resolver local quand il existe, sinon routeur d'intentions du LLM. Les phrases qui demandent un détail (sujet, nom) font poser la question par JARVIS.
+  "MUSIQUE|Flow": "lance mon flow Deezer", "MUSIQUE|Spotify": "lance Spotify", "MUSIQUE|Playlists": "lance ma playlist Deezer", "MUSIQUE|Albums": "ouvre Deezer", "MUSIQUE|Artistes": "ouvre Deezer", "MUSIQUE|Volume": "monte le volume",
+  "TÉLÉ|Chaîne": "retour à l'accueil de la télé", "TÉLÉ|Volume": "monte le son de la télé", "TÉLÉ|Applications": "retour à l'accueil de la télé", "TÉLÉ|Netflix": "lance Netflix sur la télé", "TÉLÉ|YouTube": "lance YouTube sur la télé",
+  "JEUX|Steam": "ouvre Steam", "JEUX|Bibliothèque": "ouvre ma bibliothèque Steam", "JEUX|Boutique": "ouvre la boutique Steam", "JEUX|Lancer un jeu": "mes jeux Steam", "JEUX|Téléchargements": "ouvre les téléchargements Steam", "JEUX|Mode gaming": "mode gaming",
+  "MAISON|Lumières": "#carousel-ha-btn", "MAISON|Prises": "#carousel-ha-btn", "MAISON|Chauffage": "#carousel-ha-btn", "MAISON|Capteurs": "#carousel-ha-btn",
+  "ALARMES|Minuteur": "combien de minuteurs sont actifs ?", "ALARMES|Annuler": "annule le minuteur", "ALARMES|Alarme": "liste mes alarmes", "ALARMES|Rappel": "liste mes alarmes",
+  "AGENDA|Prochain RDV": "quels sont mes prochains rendez-vous ?", "AGENDA|Ajouter": "crée un événement", "AGENDA|Cette semaine": "mon agenda cette semaine", "AGENDA|Modifier": "modifie un événement", "AGENDA|Supprimer": "supprime un événement",
+  "MAIL|Répondre": "réponds au dernier email", "MAIL|Envoyer": "envoie un email", "MAIL|Rechercher": "cherche un email",
+  "DOCUMENTS|Créer": "crée un Google Doc", "DOCUMENTS|PDF": "génère un PDF", "DOCUMENTS|Drive": "ouvre mon Google Drive", "DOCUMENTS|Modifier": "écris dans mon Google Doc", "DOCUMENTS|Résumer": "résume le presse-papiers", "DOCUMENTS|Traduire": "traduis ce que j'ai copié",
+  "DOCUMENTS|Présentation": "crée une présentation PowerPoint", "DOCUMENTS|Réunion": "démarre la réunion", "DOCUMENTS|Presse-papiers": "résume le presse-papiers", "DOCUMENTS|Dictée": "dicte",
+  "SYSTÈME|Volume": "monte le volume", "SYSTÈME|Fichiers": "ouvre mes Documents", "SYSTÈME|Corbeille": "ouvre la corbeille", "SYSTÈME|Applications": "ouvre le gestionnaire de tâches", "SYSTÈME|Sauvegarde": "liste mes sauvegardes",
+  "LOGICIELS|Installer": "#carousel-winget-btn", "LOGICIELS|Rechercher": "#carousel-winget-btn", "LOGICIELS|Liste installée": "#carousel-uninstaller-btn", "LOGICIELS|Résidus": "#carousel-uninstaller-btn",
+  "SÉCURITÉ|Coffre-fort": "ouvre le coffre-fort",
+  "INTERNET|Recherche": "cherche sur internet", "INTERNET|Navigateur": "ouvre Chrome", "INTERNET|Onglets": "quels sont mes onglets ?", "INTERNET|Lire une page": "résume cette page", "INTERNET|Page web": "résume cette page", "INTERNET|Agent web": "où en est l'agent",
+  "IMAGES|Générer": "génère une image", "IMAGES|Rechercher": "cherche des images", "IMAGES|Modifier": "retouche une photo", "IMAGES|Afficher": "montre-moi des images de chats", "IMAGES|Fermer": "#image-close", "IMAGES|Enregistrer": "ouvre mes Images",
+  "CRÉATION|Site web": "j'aimerais un nouveau site web", "CRÉATION|Code": "ouvre l'éditeur de code", "CRÉATION|Skills": "mes skills", "CRÉATION|Compétences": "liste mes compétences", "CRÉATION|Plugins": "liste mes compétences", "CRÉATION|Éditeur": "ouvre l'éditeur de code", "CRÉATION|Projet": "liste mes projets",
+  "DISCORD|Salon": "envoie salut à tous dans le salon annonces", "DISCORD|Message privé": "écris à quelqu'un sur Discord", "DISCORD|Serveur": "ouvre Discord", "DISCORD|WhatsApp": "ouvre WhatsApp",
+  "MÉMOIRE|Souvenirs": "montre ma mémoire", "MÉMOIRE|Préférences": "qu'est-ce que tu sais sur moi ?", "MÉMOIRE|Oublier": "montre ma mémoire", "MÉMOIRE|Historique": "pourquoi tu m'as dit ça ?",
+  "CUISINE|Recettes": "recette de la ratatouille", "CUISINE|Liste de courses": "affiche ma liste de courses", "CUISINE|Ingrédients": "recette de la ratatouille", "CUISINE|Portions": "recette de la ratatouille", "CUISINE|Étapes": "recette de la ratatouille",
+  "JEUX ET 3D|Radar réseau": "affiche le radar réseau",
+  "JARVIS|Voix": "teste les voix", "JARVIS|Profil vocal": "#settings-button", "JARVIS|Thème": "#settings-button", "JARVIS|Mode local": "active le mode local", "JARVIS|Micro": "#mic-btn", "JARVIS|Macros": "mes macros", "JARVIS|Langue": "#settings-button", "JARVIS|Téléphone": "#settings-button", "JARVIS|Affichage": "#settings-button",
+  "ASSISTANT|Question libre": "j'ai une question", "ASSISTANT|Calcul": "j'ai un calcul à faire", "ASSISTANT|Traduction": "j'ai besoin d'une traduction", "ASSISTANT|Explication": "j'ai besoin d'une explication", "ASSISTANT|Conseil": "j'ai besoin d'un conseil", "ASSISTANT|Définition": "j'ai besoin d'une définition", "ASSISTANT|Blague": "raconte-moi une blague",
   "ALARMES|Liste": "liste mes alarmes", "INTERNET|Actualités": "les actualités",
 };
 
@@ -219,7 +243,8 @@ export function initMenuRoue(): void {
     expand += (expandCible - expand) * 0.18;
     vis += ((ouvert ? 1 : 0) - vis) * 0.4; if (!ouvert && vis < 0.01) vis = 0;
     if (expandCible === 0 && expand < 0.02) { expand = 0; ouv = -1; selSous = -1; }
-    rho += (angleCol(ouv >= 0 ? ouv : sel) - rho) * 0.14;
+    // Plus court chemin modulo un tour : de la dernière colonne à la première, la roue continue dans le même sens au lieu de refaire tout le tour à l'envers
+    rho += (((angleCol(ouv >= 0 ? ouv : sel) - rho + Math.PI) % TAU + TAU) % TAU - Math.PI) * 0.14;
     if (ouvert && orb.modeActuel() !== "menu") fermer(false);   // la voix ou un panneau reprend la main
     if (ouvert && sx >= 0 && survol) {
       const z = zones.filter((q) => sx >= q.x0 && sx <= q.x1 && sy >= q.y0 && sy <= q.y1).sort((u, v) => v.c - u.c)[0];
@@ -252,7 +277,7 @@ export function initMenuRoue(): void {
     fermer();
     if (cmd.startsWith("#")) {
       const bouton = document.getElementById(cmd.slice(1));
-      window.setTimeout(() => { void orb.chercher(undefined, [cat.nom, sub.nom]).then(() => bouton?.click()); }, 320);
+      window.setTimeout(() => { orb.sauterProchaineRecherche(); bouton?.click(); }, 320);
     } else window.setTimeout(() => { if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify({ type: "user_input", text: cmd })); }, 320);
   }
 
@@ -263,7 +288,8 @@ export function initMenuRoue(): void {
   }
 
   const pointer = (e: MouseEvent): void => { sx = (e.clientX - origX) / s; sy = (e.clientY - origY) / s; };
-  cv.addEventListener("mousemove", () => { survol = true; });
+  let tDefil = 0;   // dernier défilement (molette / flèches) : pendant 700 ms, bouger la souris ne reprend pas la main sur la sélection
+  cv.addEventListener("mousemove", () => { if (performance.now() - tDefil > 700) survol = true; });
   const sousVue = (): number => (ouv >= 0 ? Math.min(NSOUS, CATEGORIES[ouv].sous.length) : 0);
   cv.addEventListener("mousemove", pointer);
   cv.addEventListener("mouseleave", () => { sx = -1; });
@@ -279,7 +305,7 @@ export function initMenuRoue(): void {
   });
   cv.addEventListener("contextmenu", (e) => { e.preventDefault(); retour(); });
   const avancer = (d: number): void => {
-    survol = false;
+    survol = false; tDefil = performance.now();
     if (ouv >= 0 && expandCible === 1) { const n = sousVue(); selSous = n ? (selSous + d + n) % n : -1; }
     else sel = (sel + d + CATEGORIES.length) % CATEGORIES.length;
   };

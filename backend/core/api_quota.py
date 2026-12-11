@@ -41,7 +41,7 @@ def formater_erreur_courte(e):
                             return msg
                         elif data.get("message"):
                             return data.get("message")
-            except:
+            except Exception:
                 pass
         return err_str[:117] + "..."
     return err_str

@@ -230,14 +230,14 @@ def _protocole_enrolement_vocal(commande, queue_ecoute, RATE, CHUNK, SILENCE_LIM
         # Indiquer visuellement l'écoute sur le HUD
         try:
             asyncio.run(envoyer_etat_hud("listening"))
-        except:
+        except Exception:
             pass
 
         # Vider la file d'écoute audio pour enlever les bruits accumulés pendant le TTS
         while not queue_ecoute.empty():
             try:
                 queue_ecoute.get_nowait()
-            except:
+            except Exception:
                 break
 
         # Boucle de capture VAD pour enregistrer la phrase de l'utilisateur
@@ -276,7 +276,7 @@ def _protocole_enrolement_vocal(commande, queue_ecoute, RATE, CHUNK, SILENCE_LIM
                 try:
                     speech_prob = shared.VAD_MODEL(chunk_int16, RATE)
                     is_speech_local = speech_prob > 0.45
-                except:
+                except Exception:
                     energy = np.sqrt(np.mean(chunk_int16.astype(np.float64)**2))
                     is_speech_local = energy > ENERGY_THRESHOLD
             else:
@@ -302,7 +302,7 @@ def _protocole_enrolement_vocal(commande, queue_ecoute, RATE, CHUNK, SILENCE_LIM
 
         try:
             asyncio.run(envoyer_etat_hud("idle"))
-        except:
+        except Exception:
             pass
 
         if enrolement_annule:

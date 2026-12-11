@@ -20,7 +20,29 @@ Réponds uniquement par du JSON de cette forme :
  "faits":[{"texte":"phrase courte et autonome","entites":["noms cités dans entites"]}],
  "relations":[{"de":"nom","type":"verbe court (travaille sur, habite à, sœur de...)","vers":"nom"}]}
 Règles : au plus 10 faits ; uniquement ce qui est dit, rien d'inventé ; chaque nom cité dans un fait ou une relation doit figurer dans entites ;
-ignore les politesses, les ordres ponctuels (allume la lumière) et tout ce qui est passager ; si rien ne mérite d'être retenu, renvoie des listes vides."""
+ignore les politesses, les ordres ponctuels (allume la lumière) et tout ce qui est passager ; si rien ne mérite d'être retenu, renvoie des listes vides.
+Ne retiens QUE ce qui dure et concerne l'utilisateur ou son monde : ses proches, ses projets, ses goûts, ses habitudes, son matériel, ses lieux, ses études, son travail, ses objectifs.
+Ne retiens JAMAIS : une connaissance générale (capitales, histoire, définitions), un état passager (nombre de fichiers, numéro de version, notification, alerte, ce qui est affiché à l'écran),
+la description d'une application ou d'une page, un exemple tiré d'une aide ou d'un test, un identifiant de compte ou de mot de passe.
+Un prénom qui n'apparaît que dans un ordre ponctuel (« envoie un mail à Paul ») n'est pas un proche : ne crée pas de personne pour cela."""
+
+
+
+_TRANSITOIRE = re.compile(
+    r"\b\d[\d ]* (?:fichiers?|sous-dossiers?|dossiers?|pull requests?|alertes?|messages?|onglets?|requetes?)\b|\bversion \d|\bv\d+\.\d+|a ete publiee?\b|alertes? de securite|pull requests?\b"
+    r"|\best la capitale\b|\bcapitale d|\bsecrets? (?:ont ete )?detectes?|mot de passe|\bcontient (?:le |les |un |des |\d)|\best situee? dans le dossier|\bl'onglet\b|\best accessible via")
+_SOURCES_PASSAGERES = {"ecran", "agent_pc", "agent_web"}   # observations de ce qui est à l'écran : retenues seulement si elles parlent de l'utilisateur
+_PARLE_DE_L_UTILISATEUR = re.compile(r"\b(?:utilisateur|neyor|mylan|mon|ma|mes)\b")
+
+
+def fait_durable(texte: str, source: str = "") -> bool:
+    """Faux pour un fait passager ou sans rapport avec l'utilisateur (nombre de fichiers, version, alerte, capitale…) : il n'entre pas dans la mémoire, sans rien demander à personne."""
+    t = normaliser(texte)
+    if _TRANSITOIRE.search(t):
+        return False
+    if source in _SOURCES_PASSAGERES and not _PARLE_DE_L_UTILISATEUR.search(t):
+        return False
+    return True
 
 _VIDE = {"entites": [], "faits": [], "relations": []}
 
@@ -53,7 +75,7 @@ def ranger(base: Base, resultat: dict, source: str) -> list:
     for f in resultat["faits"][:10]:
         noms = [normaliser(str(n)) for n in f.get("entites", [])] if isinstance(f.get("entites"), list) else []
         texte = str(f.get("texte") or "").strip()
-        if texte and noms and all(n in ids for n in noms):
+        if texte and noms and all(n in ids for n in noms) and fait_durable(texte, source):
             base.ajouter_fait(texte, [ids[n] for n in noms], source)
     for r in resultat["relations"]:
         a, b, t = normaliser(str(r.get("de") or "")), normaliser(str(r.get("vers") or "")), str(r.get("type") or "").strip()

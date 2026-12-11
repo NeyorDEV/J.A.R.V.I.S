@@ -138,7 +138,7 @@ def boucle_ecoute():
                 while not queue_ecoute.empty():
                     try:
                         queue_ecoute.get_nowait()
-                    except:
+                    except Exception:
                         break
                 time.sleep(0.1)
                 continue

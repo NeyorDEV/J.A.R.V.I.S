@@ -1,6 +1,7 @@
 """agent_pc_resolver.py — lance l'agent PC (module/agent_pc.py) : phrase canonique « agent pc : <tâche> » (routeur d'intentions, action JSON `pc_agent_task`,
 « lance l'autopilote … »). « arrête l'agent » et « où en est l'agent » sont gérés par agent_web_resolver (ils couvrent les deux agents). Refusé à l'invité.
 """
+from core import parole
 import asyncio
 import builtins
 import re
@@ -24,12 +25,11 @@ _REPRISE = re.compile(r"(?:jarvis[, ]+)?(?:non[, ]+)?(?:(?:reprends|continue) (?
 
 async def _executer(tache: str, origine: str = ""):
     try:
-        texte = None if agent_pc.ancien_actif() else await agent_pc.lancer(tache, **({"origine": origine} if origine else {}))
-        if texte is None:   # réglage « ancien », ou Gemini inactif : l'ancien autopilote (liste d'actions générée d'un coup)
-            from module.os_autopilot_agent import lancer_autopilote
-            texte = await lancer_autopilote(tache)
+        texte = await agent_pc.lancer(tache, **({"origine": origine} if origine else {}))
+        if texte is None:   # Gemini inactif : l'agent ne peut pas démarrer
+            texte = f"L'agent PC a besoin de Gemini, qui est désactivé ou sans clé{nom_virgule()}."
         if texte:
-            builtins.parler(texte)
+            parole.parler(texte)
     except Exception as e:  # noqa: BLE001
         print(f"[AGENT PC] Erreur : {e}")
 

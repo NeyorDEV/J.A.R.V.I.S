@@ -1,3 +1,4 @@
+from core import parole
 import os
 import time
 import asyncio
@@ -68,7 +69,7 @@ async def resoudre_modifier_image(cmd):
         if not instruction:
             return f"Je n'ai pas compris quelle modification appliquer{nom_virgule()}."
 
-        builtins.parler(f"Très bien{nom_espace()}, je modifie l'image. Un instant...")
+        parole.parler(f"Très bien{nom_espace()}, je modifie l'image. Un instant...")
 
         from module.image_generator import modifier_image_ia
         img_data = await asyncio.to_thread(modifier_image_ia, chemin, instruction)

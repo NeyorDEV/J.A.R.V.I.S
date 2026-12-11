@@ -1,0 +1,163 @@
+# ── HUD / widgets ──
+montre le calendrier
+montre moi la météo
+montre la musique
+cache le calendrier
+ouvre les paramètres
+active les sous-titres
+désactive les sous-titres
+active le mode ar
+ouvre le cortex
+cherche dans mon cortex vacances
+ferme le cortex
+ouvre l'explorateur spatial
+affiche la maison 3d
+lance le radar réseau
+ouvre le radar réseau
+montre les connexions réseau
+coupe la connexion wifi
+ferme le radar
+# ── Alarmes ──
+mets une alarme à 7 heures
+mets un minuteur de 5 minutes
+lance le nouveau minuteur
+réveille-moi à 6h30
+quelles sont mes alarmes
+annule l'alarme de 7 heures
+# ── Musique ──
+mets de la musique
+lance ma playlist
+arrête la musique
+mets en pause
+suivant
+musique précédente
+joue daft punk
+mets du daft punk
+lance la playlist des beatles
+monte le volume de deezer
+baisse le volume du homepod du salon
+quel temps faisait-il le jour précédent
+fais-moi la lecture de ce mail
+# ── Applications ──
+ouvre spotify
+lance chrome
+ouvre word
+ferme word
+ferme chrome
+ferme le navigateur
+ouvre le tableau de bord
+ouvre mon bureau
+ouvre la musique
+ouvre mes documents
+lance l'opération nettoyage
+lance le jeu minecraft
+démarre le jeu rocket league
+mode gaming
+mode boulot
+ouvre la calculatrice
+ouvre le bloc-notes
+ouvre l'explorateur de fichiers
+# ── Système ──
+monte le volume
+baisse le volume
+coupe le son
+fais une capture d'écran
+quelle est la charge du processeur
+utilisation de la ram
+qu'est-ce que tu as en mémoire ?
+consolide ta mémoire
+état de la batterie de mon téléphone
+# ── Télé ──
+allume la télé
+éteins la télé
+baisse le son de la télé
+lance netflix sur la télé
+arrête le téléchargement
+lance le téléchargement
+ferme le dossier téléchargements
+baisse le son de mon téléphone
+mets en pause le téléchargement
+# ── Mémoire / listes ──
+retiens que mon chat s'appelle Félix
+comment s'appelle mon chat ?
+oublie le nom de mon chat
+ajoute du lait à ma liste de courses
+qu'est-ce qu'il y a sur ma liste de courses ?
+vide la liste de courses
+efface ma liste de courses
+supprime le lait de ma liste de courses
+mets une note pour appeler le garage
+supprime l'alarme de 7 heures
+efface l'écran
+# ── Calcul / langue / heure ──
+combien font 12 x 3
+calcule 2 puissance 10
+le psg a gagné 3-0 hier ?
+règle le thermostat sur 19-20 degrés
+convertis 10 km en miles
+comment dit-on maison en anglais
+quelle heure est-il à tokyo
+quelle est la capitale du japon
+quelle est la capitale des états-unis
+# ── Globe ──
+montre-moi paris sur le globe
+ferme le globe
+# ── Plugins ──
+donne-moi la recette des crêpes
+donne moi la recette du carpaccio de boeuf
+lance l'autopilote os ouvre le bloc-notes
+crée un site web pour une boulangerie
+fais une visite guidée du château
+ouvre le site aura real estate
+montre-moi des images de chats
+rédige un document word sur l'histoire de rome
+génère une image d'un dragon
+ouvre le désinstallateur
+active le mode local
+lance l'énigme
+liste mes compétences
+mets à jour mes logiciels
+analyse mon pc
+ouvre le coffre-fort
+on joue aux échecs
+il fait froid ?
+# ── Conversation (doit aller à l'IA : None) ──
+bonjour jarvis
+comment vas-tu ?
+raconte-moi une blague
+quelle est l'actualité aujourd'hui ?
+qui a gagné la coupe du monde 2018 ?
+mets de la lumière dans le salon
+lance une recherche sur napoléon
+recherche des infos sur la tour eiffel
+il est quelle heure ?
+on est quel jour ?
+quelle heure est-il à Tokyo
+à quelle heure ferme Carrefour
+monte un peu le son de la télé
+j'aimerais bien écouter un peu de musique
+j'ai envie d'écouter de la musique.
+mets une alarme à 10h
+ferme deezer.
+lance deezer.
+ferme discord
+quitte spotify
+passe la musique.
+change de chanson
+zappe ce morceau
+joue ou est renoir sur deezer ?
+montre moi une image de chat
+peux-tu m'afficher des images de montagne
+lance Brawlhalla sur Steam
+joue à Brawlhalla
+mes jeux Steam
+ouvre ma bibliothèque Steam
+mets la vidéo en pause
+quels sont mes onglets
+résume cette page
+ferme cet onglet
+envoie bonjour dans le salon annonces
+écris à Léo sur discord que je suis en retard
+mets le flow
+enlève la pause
+mets le volume de la musique à 30

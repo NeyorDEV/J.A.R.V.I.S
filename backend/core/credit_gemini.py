@@ -1,5 +1,6 @@
 """Crédit prépayé Gemini épuisé : on le dit clairement (voix et carte du HUD) au lieu d'échouer en silence.
 Appelé par core/mesure_gemini.py, par où passent tous les appels Gemini."""
+from core import parole
 import time
 
 from core.alertes_service import signaler_panne
@@ -13,8 +14,7 @@ def est_epuise(e: Exception) -> bool:
 
 
 def _dire(texte: str) -> None:
-    import builtins
-    builtins.parler(texte)
+    parole.parler(texte)
 
 
 def noter(e: Exception) -> None:

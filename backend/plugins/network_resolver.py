@@ -1,6 +1,7 @@
 """
 network_resolver.py — Commandes vocales pour le radar réseau JARVIS
 """
+from core import parole
 import asyncio
 import json
 import unicodedata
@@ -35,7 +36,7 @@ async def _speak(text: str) -> None:
     try:
         if not hasattr(builtins, 'parler'):
             return
-        result = builtins.parler(text)
+        result = parole.parler(text)
         if asyncio.iscoroutine(result):
             await result
     except Exception as e:

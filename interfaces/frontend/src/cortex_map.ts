@@ -318,6 +318,7 @@ export class CortexMap {
   private isLeftDown = false;
   private isRightDown = false;
   private lastMouseX = 0;
+  private deplacement = 0;   // pixels parcourus bouton enfoncé : au-delà de 4, le relâchement n'est pas un clic
   private lastMouseY = 0;
 
   // Tooltip HUD dynamic
@@ -562,11 +563,14 @@ export class CortexMap {
         const [qx, qy] = TYPE_QUARTIERS[t] ?? [0, 2.4];
         const k = rangs[t] = (rangs[t] ?? -1) + 1;
         const ang = k * 2.4, ray = k === 0 ? 0 : 0.6 + 0.32 * Math.sqrt(k);
-        return new THREE.Vector3(qx * 1.15 + Math.cos(ang) * ray * 1.3, qy * 1.15 + Math.sin(ang) * ray * 0.9, (Math.random() - 0.5) * 1.0);
+        return new THREE.Vector3(qx * 1.15 + Math.cos(ang) * ray * 1.3, qy * 1.15 + Math.sin(ang) * ray * 0.9, 0);
       });
       // Le graphe est centré sur l'origine, quel que soit le nombre de types présents
       const centre = positions.reduce((s, p) => s.add(p), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, positions.length));
+      // Profondeur du même ordre que la largeur : sinon le graphe est une feuille, hyper fine vue de côté
+      const etendue = Math.max(...positions.map((p) => Math.max(Math.abs(p.x - centre.x), Math.abs(p.y - centre.y))), 1);
       nodeList.forEach((nData, i) => {
+        positions[i].z = (Math.random() - 0.5) * etendue * 1.6;
         const node = new CortexNode(nData, positions[i].sub(centre));
         this.nodes.push(node);
         this.group.add(node.group);
@@ -870,6 +874,7 @@ export class CortexMap {
 
     this.lastMouseX = e.clientX;
     this.lastMouseY = e.clientY;
+    this.deplacement = 0;
 
     // Drag-and-Link : Shift + Click gauche sur un nœud
     if (e.shiftKey && this.hoveredNode && e.button === 0) {
@@ -909,6 +914,7 @@ export class CortexMap {
 
     this.lastMouseX = e.clientX;
     this.lastMouseY = e.clientY;
+    if (this.isLeftDown || this.isRightDown) this.deplacement += Math.abs(dx) + Math.abs(dy);
 
     // Calculer coordonnées standardisées de la souris dans le canvas
     const canvas = document.getElementById('holo-three-canvas');
@@ -1035,6 +1041,7 @@ export class CortexMap {
     if (this.isLeftDown) {
       this.group.position.x += dx * 0.005;
       this.group.position.y -= dy * 0.005;
+      this.targetGroupPos.copy(this.group.position);   // sinon update() ramène le groupe vers l'ancienne cible
     } 
     // Rotation (Orbit)
     else if (this.isRightDown) {
@@ -1078,6 +1085,7 @@ export class CortexMap {
 
   private _onWheel = (e: WheelEvent) => {
     if (!this.active) return;
+    if ((e.target as HTMLElement | null)?.id !== 'holo-three-canvas') return;   // molette sur un panneau (fiche) : elle fait défiler le panneau, pas zoomer
     const factor = e.deltaY > 0 ? 0.92 : 1.08;
     this.group.scale.multiplyScalar(factor);
     this.group.scale.setScalar(Math.max(0.4, Math.min(2.5, this.group.scale.x)));
@@ -1087,6 +1095,7 @@ export class CortexMap {
 
   private _onMouseClick = (e: MouseEvent) => {
     if (!this.active || e.button !== 0) return;
+    if (this.deplacement > 4) return;   // fin d'un déplacement, pas un clic : ne pas recentrer sur le cortex
     const canvas = document.getElementById('holo-three-canvas');
     if (!canvas || e.target !== canvas) return;
 

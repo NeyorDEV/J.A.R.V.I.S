@@ -111,7 +111,7 @@ async def ws_get_settings(websocket, data):
         for _nom in sorted(os.listdir(_rep)):
             _dossier = os.path.join(_rep, _nom)
             if os.path.isdir(_dossier):
-                profils.append({"nom": _nom, "echantillons": len([f for f in os.listdir(_dossier) if f.startswith("sample_") and f.endswith(".npy")])})
+                profils.append({"nom": _nom, "echantillons": len([f for f in os.listdir(_dossier) if f.startswith("sample_") and f.endswith(".npy") and ".court_" not in f])})
     except Exception:
         pass
     config_data["profils_vocaux"] = profils

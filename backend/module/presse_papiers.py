@@ -69,7 +69,7 @@ def lire_presse_papiers() -> str:
 
 
 def ecrire_presse_papiers(texte: str) -> bool:
-    from module.os_autopilot_agent import copier_dans_presse_papier
+    from module.fenetres_pc import copier_dans_presse_papier
     return copier_dans_presse_papier(texte)
 
 
@@ -121,7 +121,7 @@ def _fenetre_active():
     import win32gui
     hwnd = win32gui.GetForegroundWindow()
     try:
-        from module.os_autopilot_agent import est_fenetre_jarvis
+        from module.fenetres_pc import est_fenetre_jarvis
         jarvis = bool(est_fenetre_jarvis(hwnd))
     except Exception:
         jarvis = False

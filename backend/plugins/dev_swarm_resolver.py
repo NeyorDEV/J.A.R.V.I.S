@@ -1,3 +1,4 @@
+from core import parole
 import os
 import builtins
 import json
@@ -991,7 +992,7 @@ Renvoye le code corrigé complet sans aucun bloc markdown."""
                     "status": "failure"
                 })
                 if hasattr(builtins, "parler"):
-                    builtins.parler(f"Désolé{nom_espace()}, l'essaim d'agents n'a pas pu valider le fichier {file_path} du projet.")
+                    parole.parler(f"Désolé{nom_espace()}, l'essaim d'agents n'a pas pu valider le fichier {file_path} du projet.")
                 return
         else:
             files_state[file_path] = "completed"
@@ -1046,11 +1047,11 @@ Renvoye le code corrigé complet sans aucun bloc markdown."""
             print(f"[DEV SWARM BROWSER ERROR] {e}")
 
     if hasattr(builtins, "parler"):
-        builtins.parler(f"L'essaim de 6 agents autonomes a validé et déployé le projet {project_name} dans la sandbox.")
+        parole.parler(f"L'essaim de 6 agents autonomes a validé et déployé le projet {project_name} dans la sandbox.")
         
     try:
         os.startfile(project_dir)
-    except:
+    except Exception:
         pass
 
 async def resoudre_dev_swarm(cmd):

@@ -1,3 +1,4 @@
+from core import parole
 import re
 import builtins
 
@@ -15,7 +16,7 @@ async def resoudre_memoire_locale(texte):
     # ── CONSOLIDATION DE LA MÉMOIRE IA (ex: "consolide ma mémoire")
     if "consolide" in t or "synthetise" in t:
         if "memoire" in t or "conversation" in t or "notes" in t:
-            builtins.parler(f"Très bien{nom_espace()}, je lance le protocole de consolidation de votre mémoire...")
+            parole.parler(f"Très bien{nom_espace()}, je lance le protocole de consolidation de votre mémoire...")
             from module.memory_manager import consolider_memoire_ia
             success = await consolider_memoire_ia()
             if success:

@@ -1,4 +1,5 @@
 """agent_web_resolver.py — « arrête l'agent », « où en est l'agent » (module/agent_web.py). Refusé à l'invité."""
+from core import parole
 import asyncio
 import builtins
 import re
@@ -31,7 +32,7 @@ async def _executer(tache: str):
                     diffuser_web_sync({"action": "ctx_card", "title": "Agent web : résultat", "text": texte[:900], "type": "info", "icon": "◈", "duration": 60000})
                 except Exception:
                     pass
-            builtins.parler(texte)
+            parole.parler(texte)
     except Exception as e:
         print(f"[AGENT WEB] Erreur : {e}")
 

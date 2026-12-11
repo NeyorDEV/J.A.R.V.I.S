@@ -94,11 +94,3 @@ def test_arreter_et_etat(env):
 def test_sans_gemini_lancer_rend_none(env, monkeypatch):
     monkeypatch.setattr(shared, "gemini_actif", False, raising=False)
     assert run(agent_pc.lancer("tâche")) is None
-
-
-def test_ancien_actif_lit_le_reglage(tmp_path, monkeypatch):
-    from core import i18n
-    monkeypatch.setattr(i18n, "_CONFIG", str(tmp_path / "c.json"))
-    assert agent_pc.ancien_actif() is False
-    (tmp_path / "c.json").write_text('{"agent_pc_ancien": true}', encoding="utf-8")
-    assert agent_pc.ancien_actif() is True

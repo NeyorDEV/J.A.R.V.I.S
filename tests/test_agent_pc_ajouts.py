@@ -44,7 +44,7 @@ def test_regarder_un_fichier(tmp_path):
 @pytest.mark.parametrize("dit,attendu,consomme", [("le fichier de mars", "le fichier de mars", True), ("arrête l'agent", None, False)])
 def test_la_phrase_suivante_est_la_reponse(monkeypatch, dit, attendu, consomme):
     monkeypatch.setattr(confirmation, "_bandeau", lambda *a: None)
-    monkeypatch.setattr("builtins.parler", lambda t: None, raising=False)
+    monkeypatch.setattr("core.parole.parler", lambda t, *a, **k: None)
 
     async def scenario():
         tache = asyncio.create_task(confirmation.demander_reponse("lequel ?", timeout=5))

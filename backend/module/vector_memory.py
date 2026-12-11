@@ -22,7 +22,7 @@ def _patched_default_call(self, input):
     import onnxruntime as ort
     try:
         ort.set_default_logger_severity(3) # 3 = Error
-    except:
+    except Exception:
         pass
     # Utiliser uniquement CUDA et CPU pour éviter les avertissements et crashs TensorRT
     return ONNXMiniLM_L6_V2(preferred_providers=["CUDAExecutionProvider", "CPUExecutionProvider"])(input)

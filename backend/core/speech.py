@@ -266,7 +266,7 @@ def vider_files():
         try:
             parole_queue.get_nowait()
             parole_queue.task_done()
-        except:
+        except Exception:
             break
             
     # 2. Vider les fichiers audio générés et les purger du disque
@@ -277,7 +277,7 @@ def vider_files():
                 try: os.remove(item["file"])
                 except: pass
             lecture_queue.task_done()
-        except:
+        except Exception:
             break
 
 def parler(texte, print_console=True, orbe=True, role=None):
@@ -325,4 +325,3 @@ def parler(texte, print_console=True, orbe=True, role=None):
         _ROLES[texte] = role
     parole_queue.put(texte)
 
-builtins.parler = parler

@@ -83,16 +83,13 @@ def identifiants_google():
 
 def _connexion_google(flow):
     """Ouvre la page de connexion Google et l'attend 2 minutes au plus. Dit à voix haute ce qui se passe (sans cela JARVIS restait muet) ; None si personne ne valide."""
-    import builtins
-    parler = getattr(builtins, "parler", None)
-    if parler:
-        parler(f"Connexion Google nécessaire{nom_virgule()} : validez-la dans la fenêtre de votre navigateur, je l'attends deux minutes.")
+    from core import parole
+    parole.parler(f"Connexion Google nécessaire{nom_virgule()} : validez-la dans la fenêtre de votre navigateur, je l'attends deux minutes.")
     try:
         return flow.run_local_server(port=0, timeout_seconds=120)
     except Exception as e:
         print(f"[GOOGLE] Connexion non terminée : {e}")
-        if parler:
-            parler(f"La connexion Google n'a pas abouti{nom_virgule()}. Redemandez-moi quand vous voulez la refaire.")
+        parole.parler(f"La connexion Google n'a pas abouti{nom_virgule()}. Redemandez-moi quand vous voulez la refaire.")
         return None
 
 
@@ -589,7 +586,7 @@ def modifier_evenement_calendar(ancien_titre, nouveau_titre=None, nouvelle_heure
                     clean_time = nouvelle_heure.replace('Z', '+00:00')
                     dt = datetime.fromisoformat(clean_time)
                     event_data['end']['dateTime'] = (dt + timedelta(hours=1)).isoformat()
-                except:
+                except Exception:
                     event_data['end']['dateTime'] = nouvelle_heure
             
         service.events().update(calendarId="primary", event=event_id, body=event_data).execute()

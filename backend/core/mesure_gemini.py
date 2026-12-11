@@ -3,6 +3,7 @@
 Chaque réponse porte `usage_metadata` (jetons du prompt, du cache, de la réflexion, de sortie) : on la transmet à core/usage_llm. Les ~20 endroits qui appellent Gemini (réflexion, vision, mémoire, agents,
 génération d'images…) sont ainsi comptés sans être modifiés un par un. Une erreur de comptage ne doit JAMAIS gêner un appel : tout est dans des try/except.
 """
+from core import parole
 import functools
 
 _installe = False
@@ -21,8 +22,7 @@ def _noter(modele, reponse):
             print(f"[COUT IA] {texte}")
             if niveau >= 100:
                 try:
-                    import builtins
-                    builtins.parler("Attention, j'ai atteint le plafond de dépenses Gemini pour aujourd'hui.")
+                    parole.parler("Attention, j'ai atteint le plafond de dépenses Gemini pour aujourd'hui.")
                 except Exception:
                     pass
     except Exception:

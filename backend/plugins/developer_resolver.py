@@ -1,3 +1,4 @@
+from core import parole
 import os
 import sys
 import time
@@ -398,7 +399,7 @@ async def resoudre_developpement(cmd):
         # Le reset HEAD remettra le dépôt dans l'état exact du dernier commit stable.
         
         # B. Informer l'utilisateur
-        builtins.parler(f"J'initialise les protocoles d'auto-évolution{nom_virgule()}. J'analyse le projet et je prépare les modifications de code...")
+        parole.parler(f"J'initialise les protocoles d'auto-évolution{nom_virgule()}. J'analyse le projet et je prépare les modifications de code...")
         
         # Fournir des informations de contexte supplémentaires sur la codebase
         contexte_codebase = (
@@ -432,7 +433,7 @@ async def resoudre_developpement(cmd):
             try:
                 # Si tentative ultérieure, inclure l'erreur de compilation pour correction
                 if attempt > 0:
-                    builtins.parler(f"La validation a échoué. Tentative d'auto-correction numéro {attempt}...")
+                    parole.parler(f"La validation a échoué. Tentative d'auto-correction numéro {attempt}...")
                     prompt_actuel = (
                         f"{prompt}\n\n"
                         f"Tu as précédemment généré ces modifications de code :\n"
@@ -476,7 +477,7 @@ async def resoudre_developpement(cmd):
                         return f"Modifications annulées{nom_virgule()}."
                     _confirmes.update(nouveaux)
                     if not attempt:
-                        builtins.parler(f"Je m'y mets{nom_virgule()}. Je vérifie par les tests, cela prend quelques minutes : je vous préviens quand c'est terminé.")
+                        parole.parler(f"Je m'y mets{nom_virgule()}. Je vérifie par les tests, cela prend quelques minutes : je vous préviens quand c'est terminé.")
                 print(f"[MUTATOR] Application des modifications (tentative {attempt+1})...")
                 # On mémorise les fichiers touchés pour pouvoir les restaurer
                 # individuellement en cas d'échec (annulation ciblée).

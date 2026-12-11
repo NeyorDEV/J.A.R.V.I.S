@@ -34,7 +34,7 @@ class AutonomousBrowser:
                 if await page.is_visible(selector, timeout=1000):
                     await page.click(selector)
                     break
-        except:
+        except Exception:
             pass
 
     async def get_page_content(self, url: str) -> str:
@@ -128,7 +128,7 @@ class AutonomousBrowser:
                 if content and len(content) > 100:
                     all_data.append({"title": item['title'], "url": item['href'], "content": content})
             return all_data
-        except:
+        except Exception:
             return []
         finally:
             await page.close()

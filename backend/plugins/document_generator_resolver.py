@@ -7,6 +7,7 @@ Python dédiées à chaque format. Les fichiers générés sont enregistrés dan
 un dossier dédié sur le Bureau pour rester faciles à retrouver.
 """
 
+from core import parole
 import os
 import re
 import json
@@ -247,7 +248,7 @@ async def resoudre_generation_document(cmd: str):
 
     if hasattr(builtins, "parler"):
         try:
-            builtins.parler(f"Très bien, je génère votre {type_doc} sur {sujet}, un instant.")
+            parole.parler(f"Très bien, je génère votre {type_doc} sur {sujet}, un instant.")
         except Exception:
             pass
 

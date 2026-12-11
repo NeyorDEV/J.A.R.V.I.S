@@ -37,6 +37,9 @@ async def resoudre_steam_jeux(texte):
         if re.search(r"\b(bibliotheque|library)\b", t) and re.search(r"\b(ouvre|ouvrir|affiche|montre)\b", t):
             await asyncio.to_thread(steam.ouvrir, "bibliotheque")
             return f"J'ouvre votre bibliothèque Steam{nom_virgule()}."
+        if re.search(r"\b(telechargements?|downloads?)\b", t) and re.search(r"\b(ouvre|ouvrir|affiche|montre)\b", t):
+            await asyncio.to_thread(steam.ouvrir, "telechargements")
+            return f"J'ouvre les téléchargements Steam{nom_virgule()}."
         if re.search(r"\b(boutique|magasin|store)\b", t) and re.search(r"\b(ouvre|ouvrir|affiche|montre)\b", t):
             await asyncio.to_thread(steam.ouvrir, "boutique")
             return f"J'ouvre la boutique Steam{nom_virgule()}."

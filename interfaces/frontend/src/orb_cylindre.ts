@@ -32,6 +32,8 @@ export interface Orb {
   setOuvert(raison: string, ouvert: boolean, element?: HTMLElement, centre?: boolean): void;
   /** Joue la recherche de la fiche (défilement, arrêt sur le thème de `texte`, envol à gauche) puis rend la main : l'appelant ouvre ensuite l'écran. */
   chercher(texte?: string, module?: [categorie: string, sous: string | null]): Promise<void>;
+  /** La prochaine recherche (dans les 2 s) est sautée : l'utilisateur vient de choisir lui-même dans la roue, l'écran s'ouvre directement. */
+  sauterProchaineRecherche(): void;
   /** Écran presque entièrement ouvert (les widgets attendent ce moment pour apparaître). */
   ecranOuvert(): boolean;
   /** Mode courant de l'orbe : "veille", "ecoute", "reflexion", "parole" ou "ouvert" (le menu en roue ne s'ouvre qu'en veille). */
@@ -1040,6 +1042,8 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     confirme = true;
   }
 
+  let sautJusqua = 0;   // voir sauterProchaineRecherche
+
   return {
     setState,
     setVolume(v: number): void { volume = cl(v, 0, 1); },
@@ -1061,7 +1065,13 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
       if (ouvert) raisonsOuvert.set(raison, { el: element ?? null, centre }); else raisonsOuvert.delete(raison);
       appliquer(etatBackend);
     },
+    sauterProchaineRecherche(): void { sautJusqua = performance.now() + 2000; },
     chercher(texte?: string, module?: [string, string | null]): Promise<void> {
+      if (performance.now() < sautJusqua) {
+        sautJusqua = 0;
+        if (module) setModule(module[0], module[1]);
+        return Promise.resolve();
+      }
       return new Promise((fin) => {
         if (texte) noteText(texte);
         if (module) setModule(module[0], module[1]);

@@ -117,7 +117,7 @@ async def resoudre_apps_localement(texte):
                 try:
                     subprocess.Popen(["explorer", "deezer:"], shell=False)
                     return f"C'est parti{nom_espace()}, votre musique démarre sur Deezer."
-                except:
+                except Exception:
                     pass
 
     # 4. ACTIONS SYSTÈME RAPIDES

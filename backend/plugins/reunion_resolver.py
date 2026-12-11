@@ -17,9 +17,8 @@ def _norm(t: str) -> str:
 
 
 def _dire(texte: str) -> None:
-    f = getattr(builtins, "parler", None)
-    if f:
-        f(texte)
+    from core import parole
+    parole.parler(texte)
 
 
 def _phrase_actions(cr: dict) -> str:

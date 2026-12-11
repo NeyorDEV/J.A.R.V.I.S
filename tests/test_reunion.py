@@ -65,7 +65,7 @@ def test_transcription_tronquee_et_markdown():
 
 def test_commandes_demarrer_statut_arreter(monkeypatch):
     dits = []
-    monkeypatch.setattr(R.builtins, "parler", lambda t, **k: dits.append(t), raising=False)
+    monkeypatch.setattr("core.parole.parler", lambda t, **k: dits.append(t))
 
     async def faux_rediger(r):
         return {"resume": "On livre vendredi.", "decisions": [], "actions": [{"qui": "Clara", "quoi": "envoyer le devis", "echeance": ""}]}

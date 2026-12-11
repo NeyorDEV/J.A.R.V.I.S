@@ -1,5 +1,6 @@
 """Cortex neuronal 3D : messages WebSocket de la mémoire et diffusion des nouveaux souvenirs."""
 
+from core import parole
 import asyncio
 import builtins
 import json
@@ -32,7 +33,7 @@ async def _oublier_en_tache(base, eid, websocket):
     """À part : la confirmation attend un message du même WebSocket, la boucle de réception ne doit pas être bloquée."""
     from plugins.memoire_vivante_resolver import oublier_confirme
     try:
-        builtins.parler(await oublier_confirme(base, eid, websocket), print_console=True)
+        parole.parler(await oublier_confirme(base, eid, websocket), print_console=True)
     except Exception as err:  # noqa: BLE001
         print(f"[CORTEX] Oubli impossible : {type(err).__name__}")
 
@@ -54,7 +55,7 @@ async def _handle_graphe_ws(data, websocket, action, base) -> bool:
         nom = base._un("SELECT nom FROM entites WHERE id=?", (eid,))
         phrase = mv_graphe.resume_parle(base, nom[0]) if nom else None
         if phrase:
-            builtins.parler(phrase, print_console=True)
+            parole.parler(phrase, print_console=True)
         return True
     if action in ("cortex_fact_confirm", "cortex_fact_forget"):
         try:
@@ -318,7 +319,7 @@ async def handle_cortex_ws(data, websocket):
                 print(f"[CORTEX] Erreur lecture souvenir vectoriel pour parler : {err}")
                 
         if phrase:
-            builtins.parler(phrase, print_console=True)
+            parole.parler(phrase, print_console=True)
 
     elif action == "cortex_link":
         from_id = data.get("from_id")
@@ -330,7 +331,7 @@ async def handle_cortex_ws(data, websocket):
                 try:
                     with open(synapses_path, "r", encoding="utf-8") as f:
                         custom_links = json.load(f)
-                except:
+                except Exception:
                     pass
             # Éviter les doublons de liaison
             exists = any(
