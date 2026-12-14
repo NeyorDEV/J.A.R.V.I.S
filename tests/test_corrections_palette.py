@@ -3,6 +3,8 @@ import asyncio
 
 import pytest
 
+pytest.importorskip("google.genai")   # la CI n'installe pas l'appli
+
 
 def run(coro):
     return asyncio.run(coro)

@@ -6,6 +6,8 @@ import json
 import pytest
 
 import core.shared as shared
+pytest.importorskip("pyatv")   # la CI n'installe pas l'appli
+
 from module import domotique_sim, maison, meteo_domotique
 from plugins import maison_resolver as r
 
