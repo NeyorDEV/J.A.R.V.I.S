@@ -305,8 +305,9 @@ def diffuser_alarmes_hud() -> None:
     try:
         from core.web_bridge import diffuser_web_sync
         diffuser_web_sync({"action": "alarmes_liste", "alarmes": alarmes_pour_hud()})
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/alarm_manager.py:308", _exc_silencieuse)
 
 
 def lister_alarmes() -> str:
@@ -400,8 +401,9 @@ def _surveiller_alarmes():
                             import core.shared as _shared
                             _shared.STOP_PARLER = False
                             set_stop_parler(False)
-                        except Exception:
-                            pass
+                        except Exception as _exc_silencieuse:
+                            from core.trace_erreurs import noter
+                            noter("module/alarm_manager.py:403", _exc_silencieuse)
                         try:   # voix des alertes (core/voix_roles.py) ; un rappel sans ce paramètre parle quand même
                             resultat = _parler_callback(_message_sonnerie(label_alarme), role="alerte")
                         except TypeError:

@@ -89,7 +89,9 @@ async def resoudre_apps_localement(texte):
             _p = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "jarvis_config.json")  # backend/plugins/ -> racine projet
             with open(_p, "r", encoding="utf-8") as _f:
                 lien_perso = _j.load(_f).get("musique_lien", "").strip()
-        except: pass
+        except BaseException as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("plugins/app_launcher_resolver.py:92", _exc_silencieuse)
         
         
         if "youtube" in t or (lien_perso and "youtube.com" in lien_perso):
@@ -105,7 +107,9 @@ async def resoudre_apps_localement(texte):
             try:
                 subprocess.Popen(["explorer", "spotify:"], shell=False)
                 return f"C'est parti{nom_espace()}, votre playlist démarre sur Spotify."
-            except: pass
+            except BaseException as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("plugins/app_launcher_resolver.py:108", _exc_silencieuse)
         else:
             # Par défaut, on lance la playlist sur Deezer
             try:
@@ -117,13 +121,15 @@ async def resoudre_apps_localement(texte):
                 try:
                     subprocess.Popen(["explorer", "deezer:"], shell=False)
                     return f"C'est parti{nom_espace()}, votre musique démarre sur Deezer."
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("plugins/app_launcher_resolver.py:120", _exc_silencieuse)
 
     # 4. ACTIONS SYSTÈME RAPIDES
     # (« explorateur spatial / 3D » est la vue 3D de JARVIS, et « ferme ... » une
     #  fermeture : ces phrases sont laissées aux commandes locales.)
-    if any(k in t for k in ["explorateur", "mes dossiers", "mes fichiers"])             and not any(k in t for k in ["spatial", "3d", "ferme", "quitte"]):
+    if any(k in t for k in ["explorateur", "mes dossiers", "mes fichiers"])             and not any(k in t for k in ["spatial", "3d", "ferme", "quitte"]) \
+            and not re.search(r"\b(trie|trier|range|ranger|classe|classer|organise|organiser|renomme|renommer|deplace|déplace|compte|combien)\b", t):   # « trie mes fichiers » est une tâche pour l'agent PC, pas une ouverture
         subprocess.Popen(["explorer.exe"])
         return f"Explorateur de fichiers ouvert{nom_virgule()}."
     if any(k in t for k in ["notepad", "bloc-notes", "note rapide"]):

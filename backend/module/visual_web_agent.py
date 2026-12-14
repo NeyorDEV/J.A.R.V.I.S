@@ -115,8 +115,9 @@ class VisualWebAgent:
                     # Tenter d'obtenir l'URL pour s'assurer que la connexion websocket Playwright est vivante
                     _ = pages[0].url
                     is_alive = True
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("module/visual_web_agent.py:118", _exc_silencieuse)
                 
         if is_alive:
             return
@@ -196,16 +197,18 @@ class VisualWebAgent:
                     if q.url in ("about:blank", "chrome://newtab/", "") and q is not self.page:
                         try:
                             await q.close()
-                        except Exception:
-                            pass
+                        except Exception as _exc_silencieuse:
+                            from core.trace_erreurs import noter
+                            noter("module/visual_web_agent.py:199", _exc_silencieuse)
 
                 print("[VISUAL_AGENT] ✅ Navigateur d'origine Opera GX prêt (avec cookies/paramètres de Neyor sur un onglet dédié).")
                 return
             except BaseException as e:
                 try:
                     faulthandler.cancel_dump_traceback_later(); _fh.close()
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("module/visual_web_agent.py:207", _exc_silencieuse)
                 if not isinstance(e, Exception):
                     raise
                 print(f"[VISUAL_AGENT] ⚠️ Profil principal verrouillé (Opera GX est probablement déjà ouvert) : {e}")
@@ -230,13 +233,15 @@ class VisualWebAgent:
         try:
             if self.browser:
                 await self.browser.close()
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/visual_web_agent.py:233", _exc_silencieuse)
         try:
             if self._pw:
                 await self._pw.stop()
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/visual_web_agent.py:238", _exc_silencieuse)
         self.browser = self.context = self.page = self._pw = None
 
     async def stop(self):

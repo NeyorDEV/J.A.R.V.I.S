@@ -87,8 +87,10 @@ async def resoudre_echecs_localement(texte):
         "partie d echecs", "partie d'echecs", "partie d'échecs",
         "commencer les echecs", "commencer les échecs",
         "lance les echecs", "lance les échecs",
-        "lance le jeu d'echecs", "lance le jeu d'échecs"
-    ]):
+        "lance le jeu d'echecs", "lance le jeu d'échecs",
+        "ouvre les echecs", "ouvre les échecs", "affiche les echecs", "affiche les échecs",
+        "ouvre le jeu d'echecs", "ouvre le jeu d'échecs", "echiquier", "échiquier"
+    ]) and not re.search(r"\b(ferme|quitte|arrete|arrête|stop)\b", t):
         # Si la commande contient déjà l'intention de démarrer, on passe directement au démarrage ci-dessous
         if not any(k in t for k in ["lance la partie", "démarre la partie", "commence la partie", "lance le jeu", "démarre le jeu"]):
             shared.CHESS_GAME = ChessGame()

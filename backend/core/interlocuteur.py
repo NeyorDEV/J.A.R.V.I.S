@@ -31,8 +31,9 @@ def _config():
             with open(chemin, encoding="utf-8") as f:
                 _cache_config["donnees"] = json.load(f)
             _cache_config["mtime"] = mtime
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/interlocuteur.py:34", _exc_silencieuse)
     return _cache_config["donnees"]
 
 

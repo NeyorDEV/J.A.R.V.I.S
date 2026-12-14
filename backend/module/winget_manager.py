@@ -34,8 +34,9 @@ def _version_au_moins(installed, available):
             elif p1 < p2:
                 return False
         return True
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/winget_manager.py:37", _exc_silencieuse)
     return inst_clean == avail_clean
 
 def inventorier_mises_a_jour():

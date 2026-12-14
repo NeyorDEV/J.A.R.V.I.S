@@ -4,7 +4,7 @@ import pytest
 from core import repeter
 
 DEMANDES = ["répète", "Répète !", "redis", "répète ça", "répète moi ça", "peux-tu répéter", "tu peux répéter s'il te plaît", "j'ai pas compris", "je n'ai pas bien compris", "j'ai pas compris, tu peux répéter",
-            "répète ce que tu as dit", "redis-le encore", "jarvis répète", "répète ta dernière phrase", "dis encore une fois"]
+            "répète ce que tu as dit", "redis-le encore", "redis-le", "Redis le", "redis-la", "jarvis répète", "répète ta dernière phrase", "dis encore une fois"]
 PAS_DES_DEMANDES = ["répète après moi bonjour", "répète le mot chat trois fois", "mets de la musique", "quelle heure est-il", "répétition générale", "redis bonjour à Clara", ""]
 
 

@@ -7,6 +7,11 @@ import core.shared as shared
 # Ordre d'import d'origine conservé.
 _PLUGINS = [
     "plugins.repetition_resolver",
+    "plugins.audio_cibles_resolver",
+    "plugins.perso_resolver",
+    "plugins.protection_resolver",
+    "plugins.alimentation_resolver",
+    "plugins.maison_resolver",
     "plugins.quota_stt_resolver",
     "plugins.cout_llm_resolver",
     "plugins.briefing_resolver",

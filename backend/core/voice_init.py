@@ -22,8 +22,9 @@ def initialiser_vad_biometrie():
                 import json
                 with open(config_path, "r", encoding="utf-8") as f:
                     cfg_vad = json.load(f)
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/voice_init.py:25", _exc_silencieuse)
 
         if os.path.exists(VAD_MODEL_PATH) and cfg_vad.get("use_silero_vad", True):
             shared.VAD_MODEL = SileroVAD(VAD_MODEL_PATH)
@@ -61,8 +62,9 @@ def initialiser_vad_biometrie():
             if _enroles(os.path.join(os.path.dirname(os.path.abspath(__file__)), "voiceprints")):
                 shared.ACTIVE_SPEAKER = "guest"
                 builtins.ACTIVE_SPEAKER = shared.ACTIVE_SPEAKER
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/voice_init.py:64", _exc_silencieuse)
 
 
 def charger_options_config():
@@ -75,5 +77,6 @@ def charger_options_config():
             with open(chemin, "r", encoding="utf-8") as f:
                 cfg = json.load(f)
         shared._USE_LLM_INTENT = bool(cfg.get("use_llm_intent", True))
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/voice_init.py:78", _exc_silencieuse)

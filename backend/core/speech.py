@@ -124,7 +124,9 @@ async def _jouer_tts_fichier(texte, tmp_path):
     if STOP_PARLER:
         try:
             if os.path.exists(tmp_path): os.remove(tmp_path)
-        except: pass
+        except BaseException as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/speech.py:127", _exc_silencieuse)
         return
 
     envoyer_etat_hud = getattr(builtins, "envoyer_etat_hud", None)
@@ -185,7 +187,9 @@ async def _jouer_tts_fichier(texte, tmp_path):
                 pygame.mixer.music.unload()
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
-        except: pass
+        except BaseException as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/speech.py:188", _exc_silencieuse)
 
 def gestionnaire_generateur_worker():
     """Générateur d'audio en arrière-plan : génère les fichiers TTS en avance."""
@@ -224,7 +228,9 @@ def gestionnaire_lecture_worker():
             if STOP_PARLER:
                 try:
                     if os.path.exists(item["file"]): os.remove(item["file"])
-                except: pass
+                except BaseException as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("core/speech.py:227", _exc_silencieuse)
                 lecture_queue.task_done()
                 continue
                 
@@ -246,10 +252,12 @@ def gestionnaire_parole_worker():
                 if _f.startswith("jarvis_tts_") and (_f.endswith(".mp3") or _f.endswith(".wav")):
                     try:
                         os.remove(os.path.join(_base, _f))
-                    except Exception:
-                        pass
-    except Exception:
-        pass
+                    except Exception as _exc_silencieuse:
+                        from core.trace_erreurs import noter
+                        noter("core/speech.py:249", _exc_silencieuse)
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/speech.py:251", _exc_silencieuse)
 
     t_gen = threading.Thread(target=gestionnaire_generateur_worker, daemon=True)
     t_play = threading.Thread(target=gestionnaire_lecture_worker, daemon=True)
@@ -275,7 +283,9 @@ def vider_files():
             item = lecture_queue.get_nowait()
             if os.path.exists(item["file"]):
                 try: os.remove(item["file"])
-                except: pass
+                except BaseException as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("core/speech.py:278", _exc_silencieuse)
             lecture_queue.task_done()
         except Exception:
             break
@@ -292,20 +302,23 @@ def parler(texte, print_console=True, orbe=True, role=None):
         try:   # l'autre exemplaire du drapeau (shared) restait levé : la voix de JARVIS n'était plus écartée de l'écoute
             import core.shared as _sh_stop
             _sh_stop.STOP_PARLER = False
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/speech.py:295", _exc_silencieuse)
     if not texte or not texte.strip(): return
     try:   # prénom de l'interlocuteur dans la première phrase après un changement de personne (core/nommer.py)
         import core.shared as _shared
         from core import nommer
         texte = nommer.appliquer(_shared, texte)
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/speech.py:302", _exc_silencieuse)
     try:   # jamais de clé ni de jeton dit à voix haute / envoyé au TTS (core/secrets_voix.py)
         from core.secrets_voix import masquer
         texte = masquer(texte)
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/speech.py:307", _exc_silencieuse)
     if print_console:
         affiche = texte
         if i18n.en_anglais() and i18n.parait_francais(texte):   # anglais : la console montre ce qui est DIT (traduit) ; si la traduction n'est pas encore connue, le fil de la parole l'affiche une fois traduite
@@ -317,8 +330,9 @@ def parler(texte, print_console=True, orbe=True, role=None):
     try:   # « répète » : mémoire de ce qui vient d'être dit (core/repeter.py)
         from core.repeter import noter
         noter(texte)
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/speech.py:320", _exc_silencieuse)
     if not orbe:
         _SANS_ORBE.add(texte)
     if role:

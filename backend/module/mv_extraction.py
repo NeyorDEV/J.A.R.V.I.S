@@ -75,7 +75,7 @@ def ranger(base: Base, resultat: dict, source: str) -> list:
     for f in resultat["faits"][:10]:
         noms = [normaliser(str(n)) for n in f.get("entites", [])] if isinstance(f.get("entites"), list) else []
         texte = str(f.get("texte") or "").strip()
-        if texte and noms and all(n in ids for n in noms) and fait_durable(texte, source):
+        if texte and noms and all(n in ids for n in noms) and (source == "fait" or fait_durable(texte, source)):   # « retiens que… » : ordre de l'utilisateur, jamais filtré
             base.ajouter_fait(texte, [ids[n] for n in noms], source)
     for r in resultat["relations"]:
         a, b, t = normaliser(str(r.get("de") or "")), normaliser(str(r.get("vers") or "")), str(r.get("type") or "").strip()

@@ -79,8 +79,9 @@ def _enfants(acc):
     for v in tableau[:recus.value]:
         try:
             sortie.append(v.value.QueryInterface(IAccessible))
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as _exc_silencieuse:  # noqa: BLE001
+            from core.trace_erreurs import noter
+            noter("module/agent_pc_msaa.py:82", _exc_silencieuse)
     return sortie
 
 

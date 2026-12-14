@@ -35,8 +35,9 @@ def est_demande(texte: str) -> bool:
 async def _carte(titre: str, texte: str):
     try:
         await builtins.envoyer_carte_contextuelle(titre, texte, type_carte="info", icon="♪")
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("plugins/musique_resolver.py:38", _exc_silencieuse)
 
 
 async def _titre_deezer():
@@ -46,8 +47,9 @@ async def _titre_deezer():
         info = await asyncio.wait_for(get_media_info(), timeout=4)
         if info and info.get("status") == "Playing" and info.get("title") and "DEEZER_OFF" not in str(info.get("title")):
             return info["title"].title(), str(info.get("artist") or "").title()
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("plugins/musique_resolver.py:49", _exc_silencieuse)
     return None
 
 
@@ -88,8 +90,9 @@ async def resoudre_musique(cmd: str):
                 "Installez shazamio, ou ajoutez la ligne AUDD_API_TOKEN dans le fichier .env.")
     try:
         parole.parler(f"J'écoute pendant {SECONDES} secondes.")
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("plugins/musique_resolver.py:91", _exc_silencieuse)
     try:
         trouve, _fournisseur = await asyncio.get_running_loop().run_in_executor(None, _ecouter_et_reconnaitre)
     except mid.MusiqueErreur as e:

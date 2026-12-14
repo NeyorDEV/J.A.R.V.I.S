@@ -51,8 +51,9 @@ def _contexte_demande(texte):
             if getattr(m, "role", "") == "user":
                 ctx += " " + _normaliser(" ".join(getattr(p, "text", "") or "" for p in m.parts))
                 break
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/prompt_builder.py:54", _exc_silencieuse)
     return ctx
 
 
@@ -139,8 +140,8 @@ def composer_prompt_systeme(souvenirs="", texte=None):
         "trouver et executer l'action exacte.\n"
     )))
     blocs.append(('homepod_echecs', r'homepod|home pod|enceinte|audio|sejour|salle de jeux|echec|chess|partie|coup|\\b[a-h][1-8]\\b', (
-        '{"action": "homepod_action", "commande": "play/pause/stop/next/previous/volume", "valeur": 0-100, "piece": "séjour/salle de jeux"}\n'
-        '{"action": "domotic_route_audio", "source": "séjour/salle de jeux", "destination": "séjour/salle de jeux"}\n'
+        '{"action": "homepod_action", "commande": "play/pause/stop/next/previous/volume", "valeur": 0-100, "piece": "nom de la pièce"}\n'
+        '{"action": "domotic_route_audio", "source": "nom de la pièce", "destination": "nom de la pièce"}\n'
         '{"action": "chess_start"}\n'
         '{"action": "chess_play", "move": "e2 en e4"}\n'
         '{"action": "chess_stop"}\n\n'
@@ -194,7 +195,7 @@ def composer_prompt_systeme(souvenirs="", texte=None):
         '{"action": "web_agent_task", "task": "description complète de la tâche, avec tous les détails donnés (lieu, jour, spécialité, budget…)"}\n'
         "Utilise 'web_agent_task' dès que la demande exige d'AGIR sur des sites web et pas seulement de répondre : trouver ou prendre un rendez-vous "
         "(médecin, dentiste, Doctolib, garage, coiffeur), voir des créneaux ou des disponibilités, réserver (restaurant, hôtel, train, vol, billets, spectacle), "
-        "comparer des prix ou des offres sur plusieurs sites, commander ou ajouter au panier, remplir un formulaire ou une inscription, faire une démarche en ligne, "
+        "comparer des prix ou des offres sur plusieurs sites, aller sur un site NOMMÉ pour y chercher quelque chose (« va sur Leboncoin et cherche une PS5 », « cherche un vélo sur Vinted »), commander ou ajouter au panier, remplir un formulaire ou une inscription, faire une démarche en ligne, "
         "vérifier une information qui n'existe que dans un compte ou une page interactive. L'agent ouvre le navigateur, lit les pages, clique et saisit lui-même, "
         "puis rend un compte rendu ; il demande l'autorisation avant de réserver, payer ou envoyer. "
         "Pour ces demandes, émets TOUJOURS l'action : ne réponds JAMAIS que tu ne peux pas ou que rien n'est disponible sans avoir lancé l'agent. "
@@ -279,7 +280,12 @@ def composer_prompt_systeme(souvenirs="", texte=None):
         '{"action": "read_doc", "doc_id": "ID_OPT"}\n'
         '{"action": "upload_file", "local_path": "CHEMIN", "folder_id": "ID_OPT"}\n'
         '{"action": "share_file", "email": "dest@example.com", "role": "reader/writer", "file_id": "ID_OPT"}\n'
-        '{"action": "create_folder", "folder_name": "NOM_DOSSIER", "parent_folder_id": "ID_OPT"}\n\n'
+        '{"action": "create_folder", "folder_name": "NOM_DOSSIER", "parent_folder_id": "ID_OPT"}\n'
+        "RÈGLES GOOGLE : « réponds au dernier mail » sans le contenu de la réponse = demande d'abord ce qu'il faut répondre (aucune action) ; "
+        "« partage X avec Léo » sans adresse e-mail connue = demande l'adresse (aucune action, jamais rechercher_fichier) ; "
+        "« supprime / valide la tâche appeler Léo » : title = le texte complet de la tâche (« appeler Léo »), jamais un seul mot ; "
+        "« crée un Google Doc intitulé X » sans contenu : create_doc avec content vide (le document est créé vide) ; "
+        "« écris dans mon Google Doc » sans texte = demande ce qu'il faut écrire ; « modifie l'événement X » sans nouvelle valeur = demande laquelle.\n\n"
     )))
     blocs.append(('alarmes', r'alarme|reveil|minuteur|timer|chrono|rappel|reveille', (
         "ALARMES :\n"

@@ -106,8 +106,9 @@ def verifier_local():
             noms = [m.get("name", "") for m in json.loads(r.read().decode("utf-8")).get("models", [])]
         res["ollama_actif"] = res["ollama_installe"] = True
         res["modele_present"] = any(n == modele or n.startswith(modele + ":") for n in noms)
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/ws_assistant.py:109", _exc_silencieuse)
     smi = shutil.which("nvidia-smi")
     if smi:
         try:
@@ -116,8 +117,9 @@ def verifier_local():
             nom, _, mem = sortie[0].partition(",")
             vram = round(int(mem.strip()) / 1024)   # avant d'écrire quoi que ce soit : une sortie illisible ne laisse pas un résultat à moitié rempli
             res["gpu"], res["vram_go"] = nom.strip(), vram
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/ws_assistant.py:119", _exc_silencieuse)
     return res
 
 

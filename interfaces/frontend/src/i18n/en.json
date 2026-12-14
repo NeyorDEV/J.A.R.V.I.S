@@ -1,4 +1,9 @@
 {
+ "CRÉER MA MAISON": "CREATE MY HOUSE",
+ "CORRIGER MA MAISON": "FIX MY HOUSE",
+ "La cuisine est à droite du salon": "The kitchen is to the right of the living room",
+ "En bas un salon et une cuisine, à l'étage deux chambres": "Downstairs a living room and a kitchen, upstairs two bedrooms",
+ "Le plan sera approximatif : des corrections seront à faire.": "The plan will be approximate: corrections will be needed.",
  "\"cavalier f{0}\"": "\"knight f{0}\"",
  "\"e{0} en e{1}\"": "\"e{0} to e{1}\"",
  "\"pion e{0}\"": "\"pawn e{0}\"",

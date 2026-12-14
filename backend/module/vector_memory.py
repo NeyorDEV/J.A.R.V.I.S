@@ -22,8 +22,9 @@ def _patched_default_call(self, input):
     import onnxruntime as ort
     try:
         ort.set_default_logger_severity(3) # 3 = Error
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/vector_memory.py:25", _exc_silencieuse)
     # Utiliser uniquement CUDA et CPU pour éviter les avertissements et crashs TensorRT
     return ONNXMiniLM_L6_V2(preferred_providers=["CUDAExecutionProvider", "CPUExecutionProvider"])(input)
 
@@ -175,8 +176,9 @@ def rechercher_souvenirs(query_text, n_results=4, seuil=0.55):
         try:   # le HUD montre un éclat de souvenir qui rejoint le cylindre
             from core.web_bridge import diffuser_web_sync
             diffuser_web_sync({"action": "souvenir_utilise", "n": len(pertinents)})
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/vector_memory.py:178", _exc_silencieuse)
         formatted = "\n---\n".join(pertinents)
         return f"\n[SOUVENIRS DU PASSÉ RETROUVÉS]\n{formatted}\n"
 
@@ -205,8 +207,9 @@ async def _souvenirs_chroma(texte):
     if pre and pre[0] == texte:
         try:
             return await pre[1]
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/vector_memory.py:208", _exc_silencieuse)
     return await asyncio.to_thread(rechercher_souvenirs, texte)
 
 
@@ -226,8 +229,9 @@ async def souvenirs_async(texte):
         try:
             from core.web_bridge import diffuser_web_sync
             diffuser_web_sync({"action": "souvenir_utilise", "n": len(noms)})
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/vector_memory.py:229", _exc_silencieuse)
     return chroma + bloc
 
 

@@ -97,8 +97,9 @@ def _duree_mp3(path: str) -> float:
     try:
         from mutagen.mp3 import MP3
         return MP3(path).info.length
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/homepod_audio.py:100", _exc_silencieuse)
     # Estimation : edge_tts encode à ~48 kbps
     try:
         return max(1.0, os.path.getsize(path) / 6000)
@@ -136,8 +137,9 @@ async def jouer_sur_homepod(mp3_path: str, stop_checker) -> bool:
         if stop_checker():
             try:
                 await atv.remote_control.pause()
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("module/homepod_audio.py:139", _exc_silencieuse)
             break
         await asyncio.sleep(0.05)
 

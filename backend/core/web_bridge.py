@@ -125,8 +125,9 @@ def preverifier_internet():
             time.sleep(15)
             try:
                 _internet_cache["ok"], _internet_cache["t"] = _tester_internet(), time.monotonic()
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("core/web_bridge.py:128", _exc_silencieuse)
     threading.Thread(target=_boucle, daemon=True).start()
 
 

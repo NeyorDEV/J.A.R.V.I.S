@@ -44,8 +44,9 @@ def _dossier_en_cours_utilisation(chemin):
             exe = proc.info.get('exe')
             if exe and os.path.normcase(exe).startswith(racine):
                 return True
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/uninstaller_helper.py:47", _exc_silencieuse)
     return False
 
 

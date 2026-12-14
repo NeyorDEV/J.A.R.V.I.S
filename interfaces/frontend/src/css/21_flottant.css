@@ -2,7 +2,7 @@
    et son contenu (cadrans, courbes, textes) posé directement dans la scène. Validé sur maquette (scratch/maquette_hud_flottant.html).
    Chargé en dernier pour l'emporter sur 15_eclate.css et 17_fin.css. Les animations d'ouverture / fermeture dans le sol (plein_ecran.ts) sont inchangées. */
 .ec-piece .ec-in, .ec-piece.ec-fin .ec-in {
-  /* aucun fond : les arcs du décor sont masqués derrière chaque pièce par un masque (hud/eclate.ts), pas par une boîte */
+  /* aucun fond : le décor reste derrière les pièces, sans boîte */
   background: none; box-shadow: none; clip-path: none; backdrop-filter: none; border: 0; padding: 4px 4px 4px 2px;
   /* un contenu trop long est coupé au bas de sa pièce (marge de 8 px pour le repère d'angle et les lueurs), jamais déversé sur la pièce du dessous */
   overflow: clip; overflow-clip-margin: 8px;
@@ -53,15 +53,10 @@
 .ec-piece .fn-tm { background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 5px); border-color: rgba(47, 230, 255, 0.45); box-shadow: inset 0 0 10px rgba(47, 230, 255, 0.12); }
 .ec-piece .fn-tm.sel { box-shadow: inset 0 0 12px rgba(47, 230, 255, 0.3), 0 0 10px rgba(47, 230, 255, 0.6); border-color: #fff; }
 
-/* Décor commun (hud/eclate.ts) : grands arcs gradués de part et d'autre, règles de bord, repères du haut, traits vers le cylindre */
+/* Décor commun (hud/eclate.ts) : règles de bord, repères du haut, traits vers le cylindre */
 #ec-decor { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 64; opacity: 0; transition: opacity 0.7s ease-out; overflow: visible; }
 #ec-decor.on { opacity: 1; }
 #ec-decor text { font: 9px 'Share Tech Mono', Consolas, monospace; letter-spacing: 1.5px; fill: rgba(159, 244, 255, 0.85); }
-.ec-tourne { transform-box: fill-box; transform-origin: center; animation: ec-tour 140s linear infinite; }
-.ec-t0 { animation-duration: 90s; animation-direction: reverse; } .ec-t1 { animation-duration: 90s; }
-.ec-g0 { animation-duration: 140s; } .ec-g1 { animation-duration: 140s; animation-direction: reverse; }
-.ec-b0, .ec-b1 { animation-duration: 11s; } .ec-b1 { animation-direction: reverse; }
-@keyframes ec-tour { to { transform: rotate(360deg); } }
 
 /* Confirmation et notifications dans le même style (16_alertes.css les habillait encore de boîtes rouges, jaunes ou pointillées) */
 .ec-piece[data-raison="confirmation"].ec-fin .ec-in { background: none; box-shadow: none; }
@@ -98,7 +93,7 @@ body .pm-fermer, body .close-code-editor { border-radius: 0; }
 .ec-piece.ec-n .ec-lab, .ec-piece.ec-n.ec-fin .ec-lab { color: var(--nc); text-shadow: 0 0 8px var(--nc); }
 .ec-neuf .ec-corps > .al-duree { animation: none; }
 
-/* Vues 3D plein écran (échecs, radar, cortex) : panneaux sans cadre, en-tête sur trait fin ; décor d'arcs au-dessus de la vue */
+/* Vues 3D plein écran (échecs, radar, cortex) : panneaux sans cadre, en-tête sur trait fin ; décor au-dessus de la vue */
 #ec-decor.sur-vue { z-index: 100000; }
 #holo-chess-panel, #holo-cortex-panel, #network-radar-panel {
   background: rgba(2, 8, 18, 0.3) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;

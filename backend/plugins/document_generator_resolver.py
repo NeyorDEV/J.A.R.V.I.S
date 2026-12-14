@@ -249,8 +249,9 @@ async def resoudre_generation_document(cmd: str):
     if hasattr(builtins, "parler"):
         try:
             parole.parler(f"Très bien, je génère votre {type_doc} sur {sujet}, un instant.")
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("plugins/document_generator_resolver.py:252", _exc_silencieuse)
 
     if type_doc == "pptx":
         prompt = (
@@ -293,8 +294,9 @@ async def resoudre_generation_document(cmd: str):
                 "ctx_card", title="DOCUMENT GÉNÉRÉ",
                 text=f"{data['titre']} ({extension.upper()})", type="info", icon="📄"
             )
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("plugins/document_generator_resolver.py:296", _exc_silencieuse)
 
     return f"C'est fait{nom_espace()}, j'ai généré \"{data['titre']}\" et enregistré le fichier dans votre dossier JARVIS_Documents sur le Bureau."
 

@@ -5,4 +5,4 @@ useDefault = true
 
 [allowlist]
 description = "fausses clés des tests du filtre de secrets"
-paths = ['''tests/test_secrets_voix\.py''']
+paths = ['''tests/test_secrets_voix\.py''', '''tests/test_mv_filtre\.py''']

@@ -72,6 +72,10 @@ async def send_command(command: str, value: Optional[float] = None, identifier: 
                 await atv.control.next()
             elif command == "previous":
                 await atv.control.previous()
+            elif command == "volume_up":
+                await atv.audio.volume_up()
+            elif command == "volume_down":
+                await atv.audio.volume_down()
             elif command == "volume" and value is not None:
                 # pyatv utilise une échelle de 0 à 100 pour le volume
                 await atv.audio.set_volume(value)

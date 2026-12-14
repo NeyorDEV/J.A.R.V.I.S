@@ -82,6 +82,8 @@ data/suivi.json
 data/reunions/
 data/sauvegardes/
 data/appareils.json
+# Maison 3D de l'utilisateur
+data/maison.json*
 data/remote.json
 # Texte lu dans les documents de l'utilisateur
 data/documents_cache.db

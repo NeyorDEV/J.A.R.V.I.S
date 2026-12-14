@@ -69,8 +69,9 @@ def dossier_connu(nom):
         chemin = None
         try:
             chemin = _chemin_windows(_GUIDS[cle])
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/dossiers.py:72", _exc_silencieuse)
         _cache[cle] = chemin or os.path.join(os.path.expanduser("~"), _NOMS_PAR_DEFAUT[cle])
     return _cache[cle]
 

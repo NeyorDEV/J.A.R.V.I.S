@@ -53,8 +53,9 @@ def spotify_jouer_playlist(playlist_uri: str = "") -> bool:
         deja_ouvert = False
         try:
             deja_ouvert = _amener_spotify_devant()
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/spotify_controller.py:56", _exc_silencieuse)
 
         if playlist_uri and not str(playlist_uri).startswith(("spotify:", "https://open.spotify.com/")):
             print("[SPOTIFY] Lien refusé (ni spotify: ni open.spotify.com).")
@@ -73,8 +74,9 @@ def spotify_jouer_playlist(playlist_uri: str = "") -> bool:
 
         try:
             _amener_spotify_devant()
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/spotify_controller.py:76", _exc_silencieuse)
         return True
     except Exception as e:
         print(f"[SPOTIFY] Playlist non lancée : {e}")

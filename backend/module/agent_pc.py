@@ -165,8 +165,9 @@ class AgentPC:
         if self._panneau:
             try:
                 self._panneau(self._etat(texte, actif))
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as _exc_silencieuse:  # noqa: BLE001
+                from core.trace_erreurs import noter
+                noter("module/agent_pc.py:168", _exc_silencieuse)
 
     def _viser(self, nom: str, args: dict) -> None:
         """Le curseur de JARVIS se place au centre du contrôle visé (clic, saisie, choix) avant l'action."""
@@ -179,8 +180,9 @@ class AgentPC:
                 x, y, l, h = e["rect"]
                 self.curseur = (int(x + l / 2), int(y + h / 2))
                 self.cible = (int(x), int(y), int(l), int(h))
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as _exc_silencieuse:  # noqa: BLE001
+            from core.trace_erreurs import noter
+            noter("module/agent_pc.py:182", _exc_silencieuse)
 
     # ── boucle ──────────────────────────────────────────────────────────────────
     def _contenus(self, tache: str, tours: list):
@@ -204,8 +206,9 @@ class AgentPC:
             texte = await resumer(self._client, self._modeles, contenus, config)
             if texte:
                 return f"Je m'arrête ({raison}). " + texte
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as _exc_silencieuse:  # noqa: BLE001
+            from core.trace_erreurs import noter
+            noter("module/agent_pc.py:207", _exc_silencieuse)
         return f"Je m'arrête : {raison}, sans résultat concluant."
 
     async def executer(self, tache: str) -> str:
@@ -361,8 +364,9 @@ async def lancer(tache: str, origine: str = "") -> "str | None":
         try:
             from core.web_bridge import diffuser_web_sync
             diffuser_web_sync({"action": "agent_pc_etat", **etat_hud})
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as _exc_silencieuse:  # noqa: BLE001
+            from core.trace_erreurs import noter
+            noter("module/agent_pc.py:364", _exc_silencieuse)
         try:
             from module import agent_pc_repere
             agent_pc_repere.montrer(etat_hud)

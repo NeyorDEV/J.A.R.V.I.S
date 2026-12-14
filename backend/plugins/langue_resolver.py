@@ -25,8 +25,9 @@ def prevenir_hud(code: str) -> None:
     try:
         from core.web_bridge import diffuser_web_sync
         diffuser_web_sync({"action": "langue", "langue": code})
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("plugins/langue_resolver.py:28", _exc_silencieuse)
 
 
 def carte_redemarrage() -> None:
@@ -36,8 +37,9 @@ def carte_redemarrage() -> None:
         titre, avis = i18n.avis_redemarrage()
         diffuser_web_sync({"action": "ctx_card", "title": titre, "text": avis, "type": "info", "icon": "◈", "duration": 30000,
                            "bouton": {"libelle": i18n.libelle_redemarrer(), "type": "restart"}})
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("plugins/langue_resolver.py:39", _exc_silencieuse)
 
 
 async def resoudre_langue(cmd: str):

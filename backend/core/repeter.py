@@ -76,7 +76,7 @@ def ignorer_prochaine(texte) -> None:
 
 _DEMANDE = re.compile(
     r"^(?:jarvis )?(?:"
-    r"(?:peux tu |tu peux |pourrais tu |tu pourrais )?(?:repete|repeter|redis|redire|repetes)(?: moi)?(?: ca| cela| ce que tu as dit| ce que tu viens de dire| ta derniere phrase| la derniere phrase| ta reponse| la reponse)?|"
+    r"(?:peux tu |tu peux |pourrais tu |tu pourrais )?(?:repete|repeter|redis|redire|repetes)(?: moi| le| la)?(?: ca| cela| ce que tu as dit| ce que tu viens de dire| ta derniere phrase| la derniere phrase| ta reponse| la reponse)?|"
     r"(?:j ai|je n ai) pas (?:bien )?(?:compris|entendu)(?: ce que tu as dit)?|"
     r"(?:j ai|je n ai) pas (?:bien )?(?:compris|entendu) (?:peux tu |tu peux )?(?:repeter|redire)|"
     r"(?:dis|redis) (?:le |ca )?encore(?: une fois)?"

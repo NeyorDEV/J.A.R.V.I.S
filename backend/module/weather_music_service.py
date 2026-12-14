@@ -32,8 +32,9 @@ def _lire_config():
         if os.path.exists(p):
             with open(p, "r", encoding="utf-8") as f:
                 return json.load(f)
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/weather_music_service.py:35", _exc_silencieuse)
     return {}
 
 _location_cfg = _lire_config()
@@ -294,7 +295,9 @@ async def get_deezer_api_token():
             data = resp.json()
             DEEZER_API_TOKEN = data.get("results", {}).get("checkForm")
             return DEEZER_API_TOKEN
-    except: pass
+    except BaseException as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/weather_music_service.py:297", _exc_silencieuse)
     return None
 
 async def get_media_info_deezer_api():
@@ -377,8 +380,9 @@ async def get_media_info():
                 "shuffle": bool(lecture.get("aleatoire")),
                 "repeat": lecture.get("repetition"),
             }
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/weather_music_service.py:380", _exc_silencieuse)
 
     # 1. Tenter par UIA local (instantané et n'a pas besoin de réseau)
     try:
@@ -392,8 +396,9 @@ async def get_media_info():
                 "duration": "00:00",
                 "percent": 0
             }
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/weather_music_service.py:395", _exc_silencieuse)
 
     # 2. Fallback sur l'API Deezer en ligne
     info = await get_media_info_deezer_api()
@@ -423,7 +428,9 @@ async def get_media_info():
                     "artist": parts[1].replace("Deezer","").strip().upper(), 
                     "status": "Playing"
                 }
-    except: pass
+    except BaseException as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/weather_music_service.py:426", _exc_silencieuse)
     return None
 
 async def broadcast_music_stats():
@@ -439,7 +446,8 @@ async def broadcast_music_stats():
                 else:
                     msg = json.dumps({"action": "music_update", "data": {"status": "Stopped", "title": "DEEZER_OFFLINE", "artist": "APPLICATION_NON_DETECTEE"}})
                     await asyncio.gather(*[ws.send(msg) for ws in _clients()], return_exceptions=True)
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/weather_music_service.py:442", _exc_silencieuse)
         await asyncio.sleep(2)
 

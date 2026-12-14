@@ -619,8 +619,9 @@ def maj_baignade() -> bool:
         try:
             meta = requests.get(URL_BAIGNADE_JEU, headers=ENTETES, timeout=30).json()
             url = next((x["url"] for x in meta.get("resources", []) if x.get("format") == "csv"), url)
-        except Exception:  # noqa: BLE001 — l'API de data.gouv.fr est parfois indisponible : on garde l'adresse connue
-            pass
+        except Exception as _exc_silencieuse:  # noqa: BLE001 — l'API de data.gouv.fr est parfois indisponible : on garde l'adresse connue
+            from core.trace_erreurs import noter
+            noter("module/gev_donnees_fr.py:622", _exc_silencieuse)
         r = requests.get(url, headers=ENTETES, timeout=90)
         r.raise_for_status()
         sites = convertir_baignade(r.content.decode("utf-8-sig"))

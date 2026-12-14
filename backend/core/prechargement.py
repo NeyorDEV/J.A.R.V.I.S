@@ -22,8 +22,9 @@ def _importer(noms):
     for nom in noms:
         try:
             importlib.import_module(nom)
-        except Exception:
-            pass  # absent ou cassé : l'import normal le signalera, comme avant
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter   # absent ou cassé : l'import normal le signalera, comme avant
+            noter("core/prechargement.py:25", _exc_silencieuse)
 
 
 def lancer_prechargement():
@@ -32,7 +33,8 @@ def lancer_prechargement():
     try:
         import numpy  # noqa: F401
         import scipy.signal  # noqa: F401
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/prechargement.py:35", _exc_silencieuse)
     for noms in _GROUPES:
         threading.Thread(target=_importer, args=(noms,), daemon=True, name="prechargement").start()

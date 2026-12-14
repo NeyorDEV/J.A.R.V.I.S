@@ -110,51 +110,5 @@ CHESS_GAME_ACTIVE = False
 AV_LIVE_PROTECTION_ENABLED = False
 AV_LIVE_REPORTED_THREATS = set()
 
-# --- SIMULATION PROTOCOLE DOMOTIQUE (Maison de neyor) ---
-SIMULATED_DOMOTIC_STATES = {
-    # Lumières (1er Étage)
-    "light.salon": "off",
-    "light.plafond": "off",
-    "light.canapes": "off",
-    "light.lampadaire": "off",
-    "light.lampe_de_chevet_2": "off",
-    "light.grosse_boule": "off",
-    "light.petite_boule": "off",
-    "light.lsc_smart_led_strip_rgbic_cctic_5m": "off", # cuisine
-    "light.cuisine_2": "off",
-    "light.bureau": "off",
-    "light.pc": "off",
-    "light.pc_2": "off",
-    "light.chambre_parentale": "off",
-    "light.plafond_2": "off",
-
-    # Prises (1er Étage)
-    "switch.prise_salon": "off",
-    "switch.prise_bureau": "off",
-    "switch.prise_cuisine": "off",
-
-    # Entités ajoutées plus tard
-    "light.veranda": "off",
-    "light.sdb_parents": "off",
-    "light.garage": "off",
-    "light.couloir": "off",
-    "light.chambre_1": "off",
-    "light.chambre_2": "off",
-    "light.toilettes": "off",
-    "light.sdb": "off",
-
-    # Capteurs de Températures
-    "temp.salon": 20.5,
-    "temp.cuisine": 21.2,
-    "temp.parents": 19.8,
-    "temp.veranda": 16.8,
-    "temp.garage": 14.5,
-    "temp.couloir": 19.5,
-    "temp.chambre_1": 20.0,
-    "temp.chambre_2": 20.2,
-    "temp.sdb": 22.5,
-
-    # Lecteurs Audio (HomePods)
-    "media_player.homepod_salon": "playing",
-    "media_player.homepod_chambre": "paused",
-}
+# États simulés des appareils de la maison 3D, remplis à partir de data/maison.json (module/maison.initialiser_etats)
+SIMULATED_DOMOTIC_STATES = {}

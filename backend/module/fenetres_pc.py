@@ -62,8 +62,9 @@ def est_fenetre_jarvis(hwnd):
         # Vérifier par le titre de la console ou fenêtre JARVIS
         if titre_de_jarvis(win32gui.GetWindowText(hwnd)):
             return True
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/fenetres_pc.py:65", _exc_silencieuse)
     return False
 
 def trouver_fenetre_par_titre(titre_partiel):

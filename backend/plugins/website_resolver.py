@@ -81,8 +81,9 @@ async def resoudre_lancer_enigme(cmd: str):
         try:
             await builtins.envoyer_carte_contextuelle("PROTOCOLE ÉNIGME", "Lancement du coffre-fort d'énigmes d'anniversaire.",
                                                       type_carte="info", icon="🔐")
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("plugins/website_resolver.py:84", _exc_silencieuse)
     return f"Très bien{nom_espace()}, activation immédiate du protocole d'énigme secret. Bonne chance !"
 async def resoudre_creation_site_web(cmd: str):
     """

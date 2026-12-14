@@ -48,8 +48,9 @@ def purger_cache_webview_si_mise_a_jour(CURRENT_VERSION):
         if os.path.exists(marker_file):
             with open(marker_file, "r", encoding="utf-8") as f:
                 version_en_cache = f.read().strip()
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/webview_cache.py:51", _exc_silencieuse)
 
     if version_en_cache == CURRENT_VERSION:
         # Même version → rien à faire
@@ -61,8 +62,9 @@ def purger_cache_webview_si_mise_a_jour(CURRENT_VERSION):
     import subprocess
     try:
         subprocess.run(["taskkill", "/F", "/IM", "msedgewebview2.exe"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/webview_cache.py:64", _exc_silencieuse)
 
     resultats = _supprimer_caches()
     if resultats is not None:
@@ -99,7 +101,8 @@ def purger_cache_webview():
     try:
         if os.path.exists(marker_file):
             os.remove(marker_file)
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/webview_cache.py:102", _exc_silencieuse)
     return success
 

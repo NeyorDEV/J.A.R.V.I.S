@@ -82,8 +82,9 @@ async def _authentifier_distant(websocket):
         try:
             await websocket.send(json.dumps({"action": "auth_refuse"}))
             await websocket.close(code=1008, reason="Authentification refusee")
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/ws_handler.py:85", _exc_silencieuse)
         return None
     await websocket.send(json.dumps({"action": "auth_ok", "nom": appareil["nom"], "complet": bool(appareil.get("complet"))}))
     return appareil
@@ -141,8 +142,9 @@ async def gerer_connexion_ws(websocket):
         print("[WEB] ⛔ Connexion refusée : origine ou adresse non autorisée (site web distant ?).")
         try:
             await websocket.close(code=1008, reason="Origine non autorisee")
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/ws_handler.py:144", _exc_silencieuse)
         return
     appareil = None
     if mode == "distant":
@@ -198,8 +200,9 @@ async def gerer_connexion_ws(websocket):
                         agent_pc.arreter()   # et l'agent PC
                         from module import studio
                         studio.arreter()   # et le studio de création
-                    except Exception:
-                        pass
+                    except Exception as _exc_silencieuse:
+                        from core.trace_erreurs import noter
+                        noter("core/ws_handler.py:201", _exc_silencieuse)
                     print("[WEB] Signal STOP audio recu")
                 elif data.get("type") == "agent_pc_stop":   # bouton ARRÊTER du panneau de l'agent PC
                     from module import agent_pc
@@ -444,8 +447,9 @@ async def gerer_connexion_ws(websocket):
                             if shared.CONNECTED_CLIENTS:
                                 try:
                                     await asyncio.gather(*[ws.send(json.dumps(m)) for ws in shared.CONNECTED_CLIENTS], return_exceptions=True)
-                                except Exception:
-                                    pass
+                                except Exception as _exc_silencieuse:
+                                    from core.trace_erreurs import noter
+                                    noter("core/ws_handler.py:447", _exc_silencieuse)
                         antivirus_scanner.ACTIVE_SCAN_TASK = asyncio.create_task(
                             antivirus_scanner.executer_scan_antivirus(ws_diffuser, parler)
                         )
@@ -465,8 +469,9 @@ async def gerer_connexion_ws(websocket):
                         parler(text)   # synchrone (create_task(None) levait une erreur)
             except Exception as e:
                 print(f"[WEB] Message mal traité : {e}")
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/ws_handler.py:468", _exc_silencieuse)
     finally:
         shared.CONNECTED_CLIENTS.discard(websocket)
         shared.CLIENTS_EXTENSION.discard(websocket)

@@ -118,6 +118,11 @@
   window.__jarvisTraduire = tr;   // pour les tests
   function habiller(m) {   // traduit à la volée le nom, la source, les boutons, la légende, le texte d'information et les messages d'erreur d'une couche
     const rc = m.getRowControls.bind(m), gs = m.getStats.bind(m);
+    if (typeof m.setRowControlsListener === 'function') {   // GEV 0.4 refuse l'ancien crochet : la couche prévient le panneau par le `panel` que l'appli donne à init()
+      const ecoute = m.setRowControlsListener, init0 = m.init;
+      delete m.setRowControlsListener;
+      m.init = function (v, o) { if (o && o.panel) ecoute(() => o.panel.invalidate()); return init0.apply(this, arguments); };
+    }
     m.name = tr(m.name); m.source = tr(m.source);
     m.getRowControls = () => { const c = rc(); return { ...c, chips: (c.chips || []).map((x) => ({ ...x, label: tr(x.label), title: tr(x.title) })), legend: (c.legend || []).map((x) => ({ ...x, label: tr(x.label), blurb: tr(x.blurb) })), info: tr(c.info) }; };
     m.getStats = () => { const s = gs(); return s && s.error ? { ...s, error: tr(s.error) } : s; };
@@ -436,14 +441,15 @@
       });
       // du plus général (bleu, dernier de la liste) au plus strict (rouge) : chaque lot est ajouté par-dessus le précédent
       [...groupes.keys()].sort((x, y) => y - x).forEach((cle) => { const lot = new Cesium.GroundPrimitive({ geometryInstances: groupes.get(cle), appearance: new Cesium.PerInstanceColorAppearance({ translucent: true, closed: false }), classificationType: Cesium.ClassificationType.BOTH, asynchronous: true }); viewer.scene.groundPrimitives.add(lot); lot.jarvisLot = cle; nouveaux.push(lot); });
-      const debut = Date.now();
+      const debut = Date.now(); let pose = false;
       const attendre = () => {
-        if (moi !== jeton) { for (const l of nouveaux) viewer.scene.groundPrimitives.remove(l); return; }   // une vue plus récente a pris le relais
-        if (nouveaux.every((l) => l.ready) || Date.now() - debut > 25000) {
-          for (const l of nouveaux) { if (!l.ready) continue; for (const id of ids.get(l.jarvisLot) || []) { try { const at = l.getGeometryInstanceAttributes(id); at.show = Cesium.ShowGeometryInstanceAttribute.toValue(true, at.show); } catch { /* instance absente */ } } }   // tous les lots apparaissent ensemble
-          const vieux = primitives; primitives = nouveaux; for (const v of vieux) viewer.scene.groundPrimitives.remove(v); redessiner(); return;
-        }
-        setTimeout(attendre, 80);
+        if (moi !== jeton) { if (!pose) for (const l of nouveaux) viewer.scene.groundPrimitives.remove(l); return; }   // une vue plus récente a pris le relais
+        const tous = nouveaux.every((l) => l.ready), age = Date.now() - debut;
+        if (!tous && age <= (pose ? 300000 : 25000)) { setTimeout(attendre, pose ? 500 : 80); return; }
+        for (const l of nouveaux) { if (!l.ready) continue; for (const id of ids.get(l.jarvisLot) || []) { try { const at = l.getGeometryInstanceAttributes(id); at.show = Cesium.ShowGeometryInstanceAttribute.toValue(true, at.show); } catch { /* instance absente */ } } }   // tous les lots apparaissent ensemble
+        if (!pose) { pose = true; const vieux = primitives; primitives = nouveaux; for (const v of vieux) viewer.scene.groundPrimitives.remove(v); }
+        redessiner();
+        if (!tous && age <= 300000) setTimeout(attendre, 500);   // un lot lent (rendu à 1 image/s) restait invisible pour toujours après les 25 s
       };
       attendre(); redessiner();
     }
@@ -854,14 +860,8 @@
       if (g?.dataManager && g.viewer && window.__CESIUM__ && typeof window.__gevQaRegisterLayer === 'function') {
         try {
           for (const creer of [carburantsFrance, rechargeFrance, cruesFrance, seismesFrance, airFrance, dronesFrance, alertesFrance, avalancheFrance, electriciteFrance, secheresseFrance, traficFrance, sevesoFrance, baignadeFrance, parkingsFrance]) {   // une couche qui plante ne doit pas empêcher les autres
-            try { window.__gevQaRegisterLayer(g.dataManager, habiller(creer(window.__CESIUM__, g.viewer))); } catch (e) { if (/not authorized|finalized/i.test(String(e && e.message))) throw e; if (!/Duplicate/.test(String(e && e.message))) console.warn('[JARVIS] Couche non ajoutée : ' + (e && e.message)); }
+            try { const id = window.__gevQaRegisterLayer(g.dataManager, habiller(creer(window.__CESIUM__, g.viewer))); g.dataManager._publishActivity?.({ type: 'registrations', layerId: id }); } catch (e) { if (/not authorized|finalized/i.test(String(e && e.message))) throw e; if (!/Duplicate/.test(String(e && e.message))) console.warn('[JARVIS] Couche non ajoutée : ' + (e && e.message)); }
           }
-          try {   // fait apparaître la ligne dans le panneau des couches (la liste est montée une seule fois au démarrage)
-            const entree = document.querySelector('script[type="module"][src*="/src/main.js"]');
-            const { application } = await import(entree.src);
-            const { presentation } = application.getComponents().data;
-            presentation.mount(presentation.panel._toggleContainer);
-          } catch (e) { console.warn('[JARVIS] Panneau des couches non rafraîchi : ' + (e && e.message)); }
           return;
         } catch (e) { if (!/not authorized|finalized/i.test(String(e && e.message)) && !/Duplicate/.test(String(e && e.message))) { console.warn('[JARVIS] Couche non ajoutée : ' + (e && e.message)); return; } if (/Duplicate/.test(String(e.message))) return; }
       }

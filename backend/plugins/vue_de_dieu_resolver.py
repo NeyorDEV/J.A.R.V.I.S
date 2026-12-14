@@ -274,6 +274,32 @@ async def _chercher_parking(dem: dict, t: str) -> str:
     return reponse
 
 
+_COUCHE_DE_LA_VUE = re.compile(r"^(?:les |la |le |l')?(?:couches? )?(parkings?|bornes?(?: de recharge)?|carburants?|prix des carburants|crues|seismes?|qualite de l'air|trafic routier|bouchons)$")
+
+
+async def _couche_vue_fermee(t: str):
+    """« active les parkings » alors que la vue est fermée : on l'ouvre et la couche s'allume (sans cela l'IA affichait le widget météo)."""
+    t = t.strip(" .!?")
+    for rx, etat in ((_COUCHE_ON, True), (_COUCHE_OFF, False)):
+        m = rx.match(t)
+        c = _COUCHE_DE_LA_VUE.match(m.group("nom").strip()) if m else None
+        if not c:
+            continue
+        nom = m.group("nom").strip()
+        if not etat:
+            return f"La vue de Dieu n'est pas ouverte{nom_virgule()}, cette couche n'est pas affichée."
+        if not vdd.installee():
+            return await _proposer_installation()
+        reponse = await _ouvrir_vue()
+        if not reponse.startswith("J'active la vue"):
+            return reponse
+        tache = asyncio.create_task(_activer_apres_ouverture([nom]))
+        _taches.add(tache)
+        tache.add_done_callback(_taches.discard)
+        return reponse + f" J'activerai : {nom}."
+    return None
+
+
 async def resoudre_vue_de_dieu(cmd: str):
     t = _clean(cmd)
 
@@ -324,6 +350,10 @@ async def resoudre_vue_de_dieu(cmd: str):
 
     if vdd.ouverte and not vdd.installation_en_cours:
         r = await _pilotage(t)
+        if r:
+            return r
+    elif not vdd.ouverte and not vdd.installation_en_cours:
+        r = await _couche_vue_fermee(t)
         if r:
             return r
 

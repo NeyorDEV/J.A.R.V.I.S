@@ -40,8 +40,9 @@ def _carte_redemarrage(texte: str) -> None:
         from core.web_bridge import diffuser_web_sync
         diffuser_web_sync({"action": "ctx_card", "title": "Accès téléphone", "text": texte, "type": "info", "icon": "◈", "duration": 30000,
                            "bouton": {"libelle": "Redémarrer", "type": "restart"}})
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("plugins/appareils_resolver.py:43", _exc_silencieuse)
 
 
 async def _appairer() -> str:

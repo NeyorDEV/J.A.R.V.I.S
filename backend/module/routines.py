@@ -249,6 +249,9 @@ async def resoudre_routines(texte: str):
 
 def _resoudre(texte: str):
     from core.interlocuteur import nom_virgule
+    from plugins.alimentation_resolver import est_commande_alimentation
+    if est_commande_alimentation(texte):
+        return None   # « éteins le PC dans 5 minutes » : un arrêt programmé, pas une routine (plugins/alimentation_resolver.py)
     t = norm(texte)
     if re.search(r"\b(mes routines|les routines|liste des routines|quelles routines)\b", t) and not re.search(r"\b(supprime|annule|efface|enleve|desactive|active|reactive|reprends?|pause)\b", t):
         d = charger()

@@ -10,6 +10,8 @@ Un faux négatif (pas d'appel de fonction) fait simplement suivre le chemin
 historique vers interroger_ia : le dispatch est un raccourci, jamais un mur.
 """
 
+import re
+import unicodedata
 from google.genai import types
 from core.ai_clients import client_gemini as client
 
@@ -265,6 +267,31 @@ def _phrase_canonique(name: str, args: dict) -> str | None:
     return None
 
 
+_AUTRES_APPAREILS = re.compile(r"\b(tele|tv|television|homepod|home pod|tache|taches|agent|projet|video|navigateur|diaporama|presentation)\b")
+_MOTS_WIDGET = re.compile(r"\b(meteo|temps|pluie|pleuvoir|temperature|calendrier|agenda|musique|lecteur|widget|chanson)\b")
+_GOOGLE = re.compile(r"\b(e-?mails?|mails?|courriels?|messages? recus?|google docs?|docs?|document|documents|evenements?|agenda|calendrier|rendez-vous|invitation|partage\w*|tache google|google tasks?|drive|feuille de calcul|sheets?)\b")   # services Google : actions JSON du prompt, pas un agent qui pilote un navigateur
+_VERBES_LANCEMENT = re.compile(r"\b(lance|lancer|ouvre|ouvrir|demarre|demarrer|active|activer|execute|mets|mettre|charge|va sur|open|start)\b")
+
+
+def _norm(texte: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", texte.lower().replace("’", "'")) if unicodedata.category(c) != "Mn")
+
+
+def intention_coherente(texte: str, nom_fonction: str) -> bool:
+    """Garde-fou : le modèle choisit parfois une fonction sans rapport avec ce qui a été dit (« active les parkings » devenait « montre la
+    météo », « zoome » « ouvre Zoom », « reprends la télé » « reprends la musique »). La fonction n'est gardée que si la phrase d'origine la justifie."""
+    t = _norm(texte)
+    if nom_fonction == "afficher_widget":
+        return bool(_MOTS_WIDGET.search(t))
+    if nom_fonction in ("controle_musique", "volume"):
+        return not _AUTRES_APPAREILS.search(t)
+    if nom_fonction == "lancer_application":
+        return bool(_VERBES_LANCEMENT.search(t))
+    if nom_fonction in ("tache_web", "tache_pc"):
+        return not _GOOGLE.search(t)
+    return True
+
+
 async def resoudre_intention_llm(texte: str) -> str | None:
     """Retourne la phrase canonique correspondant à l'intention, ou None.
 
@@ -285,12 +312,16 @@ async def resoudre_intention_llm(texte: str) -> str | None:
         if not function_calls:
             return None
         fc = function_calls[0]
+        if not intention_coherente(texte, fc.name):
+            print(f"[INTENT] {fc.name} écartée : sans rapport avec « {texte[:60]} »")
+            return None
         phrase = _phrase_canonique(fc.name, dict(fc.args or {}))
         if phrase:
             try:
                 print(f"[INTENT] Fonction choisie : {fc.name}({dict(fc.args or {})}) -> '{phrase}'")
-            except Exception:
-                pass  # Console sans UTF-8 : le log est cosmétique
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter   # Console sans UTF-8 : le log est cosmétique
+                noter("core/intent_dispatcher.py:292", _exc_silencieuse)
         return phrase
     except Exception as e:
         print(f"[INTENT] Dispatch LLM indisponible : {e}")

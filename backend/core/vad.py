@@ -47,8 +47,9 @@ def _telecharger_atomique(url, destination, timeout=60, taille_min=10_000):
         if os.path.exists(partiel):
             try:
                 os.remove(partiel)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("core/vad.py:50", _exc_silencieuse)
         raise
 
 
@@ -210,8 +211,9 @@ class SpeakerBiometrics:
                     try:
                         if np.load(chemin).shape == (self.dim,):
                             continue
-                    except Exception:
-                        pass
+                    except Exception as _exc_silencieuse:
+                        from core.trace_erreurs import noter
+                        noter("core/vad.py:213", _exc_silencieuse)
                 wav = chemin[:-4] + ".wav"
                 emb = None
                 if os.path.exists(wav):
@@ -335,8 +337,9 @@ class SpeakerBiometrics:
                             if username not in voiceprints:
                                 voiceprints[username] = []
                             voiceprints[username].append(emb)
-                        except Exception:
-                            pass
+                        except Exception as _exc_silencieuse:
+                            from core.trace_erreurs import noter
+                            noter("core/vad.py:338", _exc_silencieuse)
         return voiceprints
         
     def identify_speaker(self, raw_audio_bytes, sample_rate=16000, threshold=0.60):

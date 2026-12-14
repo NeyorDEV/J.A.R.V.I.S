@@ -44,6 +44,8 @@ async def resoudre_agent_pc(cmd: str):
     m = _TACHE.match(cmd)
     r = _REPRISE.fullmatch(t)
     reprise = agent_pc.reprise(r.group(1).strip()) if r and not m else None
+    if r and not m and not reprise and ("tache" in t or "autrement" in t):   # « refais-le » seul reste libre pour les autres resolvers
+        return f"Je n'ai pas de tâche récente de l'agent PC à reprendre{nom_virgule()}."
     if not m and not reprise and not _MODIF.match(t):
         return None
     demande = m.group(1).strip() if m else reprise[0] if reprise else cmd.strip()

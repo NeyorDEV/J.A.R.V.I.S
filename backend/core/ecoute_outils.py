@@ -43,8 +43,9 @@ def _noter_stt(service, raw_audio_bytes, sample_rate, ok=True, code=None):
         from core.usage_stt import compteur
         for alerte in compteur().noter(service, len(raw_audio_bytes) / 2 / float(sample_rate or 16000), ok, code):
             print(f"[STT QUOTA] {alerte}")
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/ecoute_outils.py:46", _exc_silencieuse)
 
 
 def _code_erreur(e):
@@ -230,8 +231,9 @@ def _protocole_enrolement_vocal(commande, queue_ecoute, RATE, CHUNK, SILENCE_LIM
         # Indiquer visuellement l'écoute sur le HUD
         try:
             asyncio.run(envoyer_etat_hud("listening"))
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/ecoute_outils.py:233", _exc_silencieuse)
 
         # Vider la file d'écoute audio pour enlever les bruits accumulés pendant le TTS
         while not queue_ecoute.empty():
@@ -302,8 +304,9 @@ def _protocole_enrolement_vocal(commande, queue_ecoute, RATE, CHUNK, SILENCE_LIM
 
         try:
             asyncio.run(envoyer_etat_hud("idle"))
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/ecoute_outils.py:305", _exc_silencieuse)
 
         if enrolement_annule:
             break

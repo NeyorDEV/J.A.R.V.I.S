@@ -128,10 +128,10 @@ const PAR_CATEGORIE: Record<string, string[]> = {
   ],
   "JARVIS": [
     "Ouvre les paramètres", "Ferme les paramètres", "Active les sous-titres", "Désactive les sous-titres", "Active le clavier", "Ferme le clavier",
-    "Active l'accélération graphique", "Prends la voix d'homme", "Prends la voix de femme", "Silence", "Tais-toi",
+    "Prends la voix d'homme", "Prends la voix de femme", "Silence", "Tais-toi",
     "Active le mode local", "Repasse en mode hybride", "Liste tes commandes",
     "Mes quotas", "Combien j'ai dépensé en IA ?", "Mes habitudes", "Transforme l'habitude 2 en routine", "Répète", "Passe en anglais",
-    "Active le mode Iron Man", "Désactive le mode Iron Man", "Désactive le mode local", "Désactive l'accélération graphique", "Passe en français", "Switch to English", "Teste les voix", "Voix de lecture féminine", "Voix des alertes masculine", "Réinitialise les voix", "Active la conversation continue", "C'est tout", "Mes macros", "Teste à blanc mode cinéma", "Qu'as-tu remarqué ?", "Combien de requêtes Groq ?", "Combien coûte Gemini aujourd'hui ?", "Budget IA", "Redis-le", "Ouvre la config",
+    "Désactive le mode local", "Passe en français", "Switch to English", "Teste les voix", "Voix de lecture féminine", "Voix des alertes masculine", "Réinitialise les voix", "Active la conversation continue", "C'est tout", "Mes macros", "Teste à blanc mode cinéma", "Qu'as-tu remarqué ?", "Combien de requêtes Groq ?", "Combien coûte Gemini aujourd'hui ?", "Budget IA", "Redis-le", "Ouvre la config",
   ],
   "ASSISTANT": [
     "Quelle heure est-il ?", "On est quel jour ?", "Quelle date sommes-nous ?", "C'est quel mois ?", "On est en quelle année ?", "J'ai quel âge ?",
@@ -140,7 +140,7 @@ const PAR_CATEGORIE: Record<string, string[]> = {
     "Lance une pièce", "Lance un dé", "Épelle bonjour",
     "Combien de jours avant Noël ?", "Analyse mon écran", "Explique cette erreur", "Aide-moi", "Regarde mon écran", "Lance la caméra", "Regarde-moi",
     "Clique sur le bouton Valider", "Tape le texte bonjour",
-    "Pile ou face", "Jette le dé", "Génère un nombre aléatoire entre 1 et 100", "Génère un mot de passe de 16 caractères", "Combien de jours avant le Nouvel An ?", "Comment dit-on merci en anglais ?", "Fais-moi de l'humour", "Inspire-moi", "Qui t'a fait ?", "Salut", "Ça va ?", "Quel est ton nom ?", "Montre-moi comment changer le fond d'écran", "Suivant", "Arrête le guide",
+    "Pile ou face", "Jette le dé", "Génère un nombre aléatoire entre 1 et 100", "Génère un mot de passe de 16 caractères", "Combien de jours avant le Nouvel An ?", "Comment dit-on merci en anglais ?", "Fais-moi de l'humour", "Inspire-moi", "Qui t'a fait ?", "Salut", "Ça va ?", "Quel est ton nom ?", "Montre-moi comment changer le fond d'écran", "Suivant", 
   ],
 };
 

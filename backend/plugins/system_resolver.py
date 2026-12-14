@@ -4,6 +4,7 @@ import pyautogui
 import builtins
 import random
 import re
+import time
 from core.interlocuteur import nom_virgule
 
 def nettoyer_accent(texte):
@@ -87,6 +88,26 @@ def _date_heure_du_jour(t):
     return None
 
 
+_Q_UPTIME = re.compile(r"\buptime\b|\bdepuis (?:combien de temps|quand) (?:le pc|l'ordinateur|l'ordi|la machine|windows)\b.*\b(?:allume|tourne|demarre|en marche)\b"
+                       r"|\b(?:pc|ordinateur|ordi|machine)\b.*\ballume depuis (?:combien|quand)\b")
+
+
+def _duree_en_francais(secondes):
+    """« 3 heures et 25 minutes », « 1 jour et 2 heures » : les deux plus grosses unités non nulles."""
+    m = int(secondes // 60)
+    if m < 1:
+        return "moins d'une minute"
+    j, reste = divmod(m, 1440)
+    h, mn = divmod(reste, 60)
+    def u(n, mot):
+        return f"{n} {mot}" + ("s" if n > 1 else "")
+    if j:
+        return u(j, "jour") + (f" et {u(h, 'heure')}" if h else "")
+    if h:
+        return u(h, "heure") + (f" et {u(mn, 'minute')}" if mn else "")
+    return u(mn, "minute")
+
+
 async def traiter_infos_systeme(cmd):
     """Donne l'heure, la date et des informations sur l'état du PC."""
     t = nettoyer_accent(cmd.lower().strip()).replace("’", "'").rstrip(" ?!.")
@@ -95,6 +116,9 @@ async def traiter_infos_systeme(cmd):
     reponse = _date_heure_du_jour(t)
     if reponse:
         return reponse
+
+    if _Q_UPTIME.search(t):
+        return f"Le PC est allumé depuis {_duree_en_francais(time.time() - psutil.boot_time())}{nom_virgule()}."
 
     if "processeur" in t or "cpu" in mots:
         usage = psutil.cpu_percent(interval=1)

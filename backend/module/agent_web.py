@@ -255,8 +255,9 @@ class AgentWeb:
         if self._pilote:   # nouvelle page ou nouvel onglet : le bandeau suit
             try:
                 await self.page.evaluate("() => window.__jactif && window.__jactif(true)")
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("module/agent_web.py:258", _exc_silencieuse)
         v = await self.page.evaluate(_JS_VUE, MAX_ELEMENTS)
         self._refs = {e["r"]: e for e in v["elements"]}
         for e in v["elements"]:   # adresses COMPLÈTES réellement vues (l'agent n'en voit que des versions courtes : il inventait des liens)
@@ -282,8 +283,9 @@ class AgentWeb:
         for pg in pages:
             try:
                 await pg.evaluate("(on) => window.__jactif && window.__jactif(on)", on)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("module/agent_web.py:285", _exc_silencieuse)
 
     async def _curseur(self, loc, clic: bool = False) -> None:
         """Amène le curseur visible de JARVIS sur l'élément (comme on voit Claude se déplacer), puis attend la fin du trajet."""
@@ -293,15 +295,17 @@ class AgentWeb:
             if boite:
                 await self.page.evaluate("([x, y, c]) => window.__jc && window.__jc(x, y, c)", [boite["x"] + boite["width"] / 2, boite["y"] + boite["height"] / 2, clic])
                 await asyncio.sleep(DELAI_CURSEUR)
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/agent_web.py:296", _exc_silencieuse)
 
     async def _stabiliser(self, max_s: float = 4.0) -> None:
         """Attend que le DOM ne bouge plus (250 ms de calme) : après un filtre ou un clic, la liste se recharge après coup. Sans cela, l'agent lisait l'ancienne liste."""
         try:
             await self.page.wait_for_load_state("networkidle", timeout=1200)
-        except Exception:
-            pass   # sites qui interrogent en continu : on ne bloque pas
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter   # sites qui interrogent en continu : on ne bloque pas
+            noter("module/agent_web.py:303", _exc_silencieuse)
         try:
             await self.page.evaluate("""(max) => new Promise((fin) => {
                 let t = setTimeout(fin, 250); const debut = Date.now();
@@ -309,21 +313,24 @@ class AgentWeb:
                 o.observe(document, { childList: true, subtree: true, attributes: true, characterData: true });
                 setTimeout(() => { o.disconnect(); fin(); }, max + 200);
             })""", max_s * 1000)
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/agent_web.py:312", _exc_silencieuse)
 
     async def _apres_action(self) -> None:
         try:
             await self.page.wait_for_load_state("domcontentloaded", timeout=8000)
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/agent_web.py:318", _exc_silencieuse)
         pages = self.page.context.pages
         if pages and pages[-1] is not self.page and not pages[-1].is_closed():   # le clic a ouvert un nouvel onglet : on le suit
             self.page = pages[-1]
             try:
                 await self.page.wait_for_load_state("domcontentloaded", timeout=6000)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("module/agent_web.py:325", _exc_silencieuse)
         await self._stabiliser()
 
     def _element(self, ref):
@@ -355,8 +362,9 @@ class AgentWeb:
                 self.liste_filtree, self._a_lire = apres, True
             elif nom in ("lire_texte", "defiler") and apres == self.liste_filtree:
                 self._a_lire = False
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/agent_web.py:358", _exc_silencieuse)
 
     async def _lire_avant_de_quitter(self) -> str:
         """Garde-fou : l'agent veut quitter une liste filtrée qu'il n'a pas lue. On ne navigue pas : on lui donne le texte de la liste, c'est lui qui décide ensuite."""
@@ -484,8 +492,9 @@ class AgentWeb:
             texte = await resumer(self._client, self._modeles, contenus, config)
             if texte:
                 return f"Je m'arrête ({raison}). " + texte
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/agent_web.py:487", _exc_silencieuse)
         return f"Je m'arrête : {raison}, sans résultat concluant."
 
     async def executer(self, tache: str) -> str:
@@ -508,8 +517,9 @@ class AgentWeb:
             await self.page.evaluate(_JS_CURSEUR)
             self._pilote = True
             await self.activer(True)
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/agent_web.py:511", _exc_silencieuse)
         vue = await self.vue()
         vue_txt = vue_texte(vue)
         self._rapport("Agent web : démarrage.")
@@ -686,8 +696,9 @@ async def lancer(tache: str) -> str | None:
         try:
             from core.web_bridge import diffuser_web_sync
             diffuser_web_sync({"action": "ctx_card", "title": "Agent web", "text": texte, "type": "info", "icon": "◈", "duration": 6000})
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/agent_web.py:689", _exc_silencieuse)
 
     async def confirmer(question):
         return await a_son_tour(lambda: demander_confirmation(None, f"Agent web. {question}", timeout=60.0))   # 60 s : la réponse peut venir du téléphone

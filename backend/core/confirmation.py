@@ -91,8 +91,9 @@ async def demander_confirmation(websocket, message: str, timeout: float = 20.0, 
         for ws in destinataires:
             try:
                 await ws.send(demande)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("core/confirmation.py:94", _exc_silencieuse)
         # Session vocale ouverte : « oui » / « non » sans redire « Jarvis » (avant, une
         # confirmation demandée depuis le HUD ignorait la réponse vocale sans mot de réveil).
         import time
@@ -100,8 +101,9 @@ async def demander_confirmation(websocket, message: str, timeout: float = 20.0, 
         shared.dernier_message = time.time()
         try:
             parole.parler(f"{message} Répondez par oui ou par non." if question else f"{message} Dites oui pour confirmer, ou non pour annuler.")
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/confirmation.py:103", _exc_silencieuse)
 
         try:
             resultat = await asyncio.wait_for(future, timeout=timeout)
@@ -123,8 +125,9 @@ async def demander_confirmation(websocket, message: str, timeout: float = 20.0, 
         for ws in destinataires:
             try:
                 await ws.send(fermeture)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("core/confirmation.py:126", _exc_silencieuse)
 
 
 _files: dict = {}   # boucle asyncio -> verrou
@@ -155,8 +158,9 @@ async def demander_reponse(question: str, timeout: float = 120.0) -> "str | None
         _bandeau(question, "JARVIS vous pose une question", "Répondez à la voix ou au clavier.")
         try:
             parole.parler(question)
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/confirmation.py:158", _exc_silencieuse)
         reponse = await asyncio.wait_for(demande["future"], timeout)
         return reponse if isinstance(reponse, str) else None
     except asyncio.TimeoutError:
@@ -249,8 +253,9 @@ def resoudre_confirmation_vocale(texte: str, accord_permis: bool = True) -> bool
             and not any(e in " " + _normaliser_reponse(texte) + " " for e in _NEGATIONS_EXPRESSIONS):
         try:   # un oui assorti d'une condition ou d'une demande : on annule et on le dit
             parole.parler("Je n'ai pas entendu un oui net, j'annule.")
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/confirmation.py:252", _exc_silencieuse)
     if decision and not accord_permis:
         print("🔒 [CONFIRMATION] « oui » d'une voix non reconnue ignoré : seul un refus est accepté d'un invité.")
         return True   # consommé, sans valider

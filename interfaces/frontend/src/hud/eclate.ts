@@ -129,7 +129,7 @@ function decoder(el: HTMLElement, t: number): void {
   lab.textContent = s;
 }
 
-// ── Décor commun : grands arcs gradués, règles de bord et repères (css/21_flottant.css) ──
+// ── Décor commun : règles de bord et repères (css/21_flottant.css) ──
 const NS = "http://www.w3.org/2000/svg";
 const NOMS_DECOR: Record<string, string> = {   // nom lisible (avec accents) de chaque jeu de pièces, pour le texte « SYS // … » du décor
   "vue3d": "vue 3d", "widget-meteo": "météo", "widget-calendrier": "calendrier", "widget-musique": "musique", "ecran-module": "résultats", systeme: "système", winget: "mises à jour", desinstallation: "désinstallation",
@@ -147,23 +147,8 @@ const leDecor = (): SVGSVGElement => {
 
 function tracerDecor(): void {
   const d = leDecor(), g = orb.geometrie(), L = g.largeur, H = g.hauteur;
-  const C = "#2fe6ff", r = Math.min(300, H * 0.43), cy = H * 0.5;
-  // masque : le décor (arcs, graduations, repère lumineux) disparaît derrière chaque pièce, sans aucune boîte dessinée
-  const panneaux3d = avecDecor.has("vue3d") ? ["#holo-chess-panel", "#holo-cortex-panel", "#network-radar-panel", "#holo-close-btn"].map((s) => document.querySelector(s) as HTMLElement | null).filter((e): e is HTMLElement => !!e && e.offsetWidth > 0) : [];
-  const trous = [...[...avecDecor].flatMap((n) => ouverts.get(n)?.els ?? []), ...panneaux3d].map((el) => el.getBoundingClientRect())
-    .map((q) => `<rect x="${(q.left - 8).toFixed(0)}" y="${(q.top - 8).toFixed(0)}" width="${(q.width + 16).toFixed(0)}" height="${(q.height + 16).toFixed(0)}" fill="#000"/>`).join("");
-  let s = `<defs><mask id="ec-m" maskUnits="userSpaceOnUse" x="0" y="0" width="${L}" height="${H}"><rect width="${L}" height="${H}" fill="#fff"/>${trous}</mask></defs><g mask="url(#ec-m)">`;
-  for (const [k, cx] of [0, L].entries()) {
-    // anneaux fixes + graduations qui tournent lentement (sens opposés à gauche et à droite), anneau pointillé en sens inverse, repère lumineux qui parcourt l'arc
-    s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${C}" stroke-width=".7" opacity=".25"/><circle cx="${cx}" cy="${cy}" r="${r + 18}" fill="none" stroke="${C}" stroke-width=".5" opacity=".2"/>`;
-    s += `<g class="ec-tourne ec-t${k}"><circle cx="${cx}" cy="${cy}" r="${r - 14}" fill="none" stroke="${C}" stroke-width=".7" stroke-dasharray="1 7" opacity=".5"/></g><g class="ec-tourne ec-g${k}">`;
-    for (let i = 0; i < 180; i++) {
-      const a = (i / 180) * 2 * Math.PI, l = i % 6 === 0 ? 9 : 4;
-      s += `<line x1="${(cx + r * Math.cos(a)).toFixed(1)}" y1="${(cy + r * Math.sin(a)).toFixed(1)}" x2="${(cx + (r - l) * Math.cos(a)).toFixed(1)}" y2="${(cy + (r - l) * Math.sin(a)).toFixed(1)}" stroke="${C}" stroke-width=".7" opacity=".45"/>`;
-    }
-    s += `</g><g class="ec-tourne ec-b${k}" style="transform-box:view-box;transform-origin:${cx}px ${cy}px"><path d="M${cx + r} ${cy} A${r} ${r} 0 0 1 ${(cx + r * Math.cos(0.7)).toFixed(1)} ${(cy + r * Math.sin(0.7)).toFixed(1)}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #2fe6ff)"/></g>`;
-  }
-  s += "</g>";
+  const C = "#2fe6ff";
+  let s = "";
   for (const [k, x] of [22, L - 22].entries()) {
     for (let i = 0; i < Math.floor((H - 120) / 9.5); i++) { const y = 60 + i * 9.5, l = i % 8 === 0 ? 12 : i % 4 === 0 ? 8 : 4; s += `<line x1="${x}" y1="${y}" x2="${k ? x - l : x + l}" y2="${y}" stroke="${C}" stroke-width=".7" opacity=".45"/>`; }
   }
@@ -200,7 +185,7 @@ window.addEventListener("pointermove", (e) => {
   parallaxe = requestAnimationFrame(() => { parallaxe = 0; if (couche) { couche.style.setProperty("--px", ptx.toFixed(3)); couche.style.setProperty("--py", pty.toFixed(3)); } });
 }, { passive: true });
 
-/** Décor commun pendant une vue 3D plein écran (maison, cortex, échecs, radar, explorateur) : arcs et règles de bord, au-dessus de la vue. */
+/** Décor commun pendant une vue 3D plein écran (maison, cortex, échecs, radar, explorateur) : règles de bord, au-dessus de la vue. */
 export function decorVue3D(actif: boolean): void {
   if (actif) { avecDecor.add("vue3d"); tracerDecor(); const d = leDecor(); d.classList.add("sur-vue"); window.setTimeout(() => d.classList.add("on"), 50); }
   else { avecDecor.delete("vue3d"); if (decor) { decor.classList.remove("on"); window.setTimeout(() => { if (!avecDecor.has("vue3d")) decor?.classList.remove("sur-vue"); }, 800); } }

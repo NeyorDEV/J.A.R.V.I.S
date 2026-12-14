@@ -110,8 +110,9 @@ async def handle_cortex_ws(data, websocket):
                         user_text = line[6:].strip()
                     elif line.startswith("Assistant: "):
                         model_text = line[11:].strip()
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("module/cortex_service.py:113", _exc_silencieuse)
                 
             souvenirs_vecteurs.append({
                 "id": entry_id,
@@ -331,8 +332,9 @@ async def handle_cortex_ws(data, websocket):
                 try:
                     with open(synapses_path, "r", encoding="utf-8") as f:
                         custom_links = json.load(f)
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("module/cortex_service.py:334", _exc_silencieuse)
             # Éviter les doublons de liaison
             exists = any(
                 (l.get("from") == from_id and l.get("to") == to_id) or 

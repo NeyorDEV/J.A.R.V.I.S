@@ -137,8 +137,9 @@ def _fenetre_discord():
                 _, pid = win32process.GetWindowThreadProcessId(hwnd)
                 if psutil.Process(pid).name().lower() == "discord.exe" and droite - gauche > 300:
                     trouvees.append(hwnd)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("module/discord_service.py:140", _exc_silencieuse)
         return True
 
     win32gui.EnumWindows(rappel, None)

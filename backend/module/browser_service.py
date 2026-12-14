@@ -34,8 +34,9 @@ class AutonomousBrowser:
                 if await page.is_visible(selector, timeout=1000):
                     await page.click(selector)
                     break
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/browser_service.py:37", _exc_silencieuse)
 
     async def get_page_content(self, url: str) -> str:
         """Navigue vers une URL et extrait le texte structuré."""

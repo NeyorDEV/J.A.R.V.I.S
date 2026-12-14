@@ -71,8 +71,9 @@ def _adb_command_sync(cmd_shell):
         if device is not None:
             try:
                 device.close()
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("plugins/tv_resolver.py:74", _exc_silencieuse)
 
 # --- LOGIQUE TECHNIQUE ---
 
@@ -129,8 +130,9 @@ async def tv_volume(direction, steps=5):
         if device is not None:
             try:
                 device.close()
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("plugins/tv_resolver.py:132", _exc_silencieuse)
 
 async def tv_lancer_app(app_name):
     apps = {
@@ -180,7 +182,7 @@ async def resoudre_tv_localement(texte):
 
     # Sans TV_IP, une vraie commande de télé reçoit une explication claire (au lieu d'un échec réseau)
     if (not _tv_ip() and re.search(r"\b(tele|teles|tv|television|televiseur|philips(?!\s+hue))\b", t)
-            and re.search(r"\b(allume|demarre|lance|eteins|arrete|ferme|quitte|monte|baisse|augmente|diminue|mets|joue|ouvre|pause|stop|volume|son)\b", t)):
+            and re.search(r"\b(allume|demarre|lance|eteins|arrete|ferme|quitte|monte|baisse|augmente|diminue|mets|joue|ouvre|pause|stop|volume|son|reprends|reprend|reprendre|continue)\b", t)):
         return _MSG_TV_NON_CONFIGUREE
 
     # Mots entiers : « tele » était trouvé dans téléphone, téléchargement, téléverser…
@@ -203,6 +205,11 @@ async def resoudre_tv_localement(texte):
             m = re.search(r"\bde (\d+)\b", t) or re.search(r"(\d+)\s*(?:crans?|points?|fois)", t)
             if m: steps = int(m.group(1))
             return await tv_volume(direction, steps)
+
+        # Reprise de la lecture (« pause la télé » envoie la touche lecture / pause : « reprends » envoie « lecture », sans rien basculer)
+        if re.search(r"\b(reprends|reprend|reprendre|continue|remets la lecture|relance la lecture)\b", t):
+            await adb_command("input keyevent 126")
+            return f"Lecture reprise sur la télé{nom_virgule()}."
 
         # Allumage / Extinction
         # (sans limite de longueur : « allume la télé du salon » n'était pas compris ;

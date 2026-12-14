@@ -34,8 +34,9 @@ def dossier_steam():
             chemin = os.path.normpath(winreg.QueryValueEx(cle, "SteamPath")[0])
             if os.path.isdir(chemin):
                 return chemin
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("controller/steam_controller.py:37", _exc_silencieuse)
     for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles")):
         if base and os.path.isdir(os.path.join(base, "Steam")):
             return os.path.join(base, "Steam")

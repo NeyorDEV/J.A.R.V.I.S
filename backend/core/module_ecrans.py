@@ -266,5 +266,6 @@ def _tele():
         if device is not None:
             try:
                 device.close()
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("core/module_ecrans.py:269", _exc_silencieuse)

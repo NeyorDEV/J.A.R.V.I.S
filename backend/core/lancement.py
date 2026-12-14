@@ -45,8 +45,9 @@ def _console_start_bat() -> int:
             if p.name().lower() == "cmd.exe" and "start.bat" in " ".join(p.cmdline()).lower():
                 return p.pid
             p = p.parent()
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/lancement.py:48", _exc_silencieuse)
     return 0
 
 
@@ -86,8 +87,9 @@ def _est_instance_jarvis(proc):
     try:
         if os.path.normcase(proc.cwd()).startswith(racine):
             return True
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/lancement.py:89", _exc_silencieuse)
     try:
         return any(racine in os.path.normcase(arg) for arg in proc.cmdline())
     except Exception:
@@ -142,8 +144,9 @@ def lancer_frontend(timeout_vite=6.0):
                 ["taskkill", "/F", "/IM", "msedgewebview2.exe"],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
             )
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/lancement.py:145", _exc_silencieuse)
 
     def _service_ecoute_sur(port, timeout=4.0):
         """Indique si un service répond déjà sur ce port."""
@@ -208,8 +211,9 @@ def lancer_frontend(timeout_vite=6.0):
                                 print("[JARVIS] --- LOGS VITE ---")
                                 print(logs)
                                 print("[JARVIS] -----------------")
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("core/lancement.py:211", _exc_silencieuse)
         except Exception as e:
             print(f"[JARVIS] Vite non utilisé : {e}")
             frontend_process = None
@@ -310,8 +314,9 @@ def ouvrir_interface(frontend_process, FRONTEND_URL):
                 _nr._radar_active = False
                 if _nr._radar_task and not _nr._radar_task.done():
                     _nr._radar_task.cancel()
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("core/lancement.py:313", _exc_silencieuse)
             if frontend_process:
                 subprocess.run(
                     ["taskkill", "/F", "/T", "/PID", str(frontend_process.pid)],

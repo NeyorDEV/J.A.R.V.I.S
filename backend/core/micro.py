@@ -26,8 +26,9 @@ def _lire_config() -> dict:
             import json
             with open(_JARVIS_CONFIG_PATH, "r", encoding="utf-8") as f:
                 return json.load(f)
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/micro.py:29", _exc_silencieuse)
     return {}
 
 
@@ -96,8 +97,9 @@ def choisir_microphone() -> int | None:
                             continue
                             
                         raw_devices.append({"index": i, "clean_name": nom_propre})
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("core/micro.py:99", _exc_silencieuse)
             p.terminate()
 
             # Déduplication intelligente par longueur décroissante (priorité aux noms complets non tronqués)
@@ -122,9 +124,10 @@ def choisir_microphone() -> int | None:
 
             if not inputs:
                 print("[MIC] ⚠ PyAudio ne voit aucune entrée audio.")
-        except Exception:
+        except Exception as _exc_silencieuse:
             # print(f"[MIC] Impossible de lister les périphériques : {e}")
-            pass
+            from core.trace_erreurs import noter
+            noter("core/micro.py:125", _exc_silencieuse)
     else:
         inputs = []
         # print("[MIC] PyAudio absent — mode fallback speech_recognition uniquement.")
@@ -169,8 +172,9 @@ def choisir_microphone() -> int | None:
                 p = pyaudio.PyAudio()
                 idx_reel = p.get_default_input_device_info().get("index", None)
                 p.terminate()
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("core/micro.py:172", _exc_silencieuse)
         nom_defaut = next((n for i, n in inputs if i == idx_reel), "Défaut système")
         print(f"[MIC] [OK] Micro retenu (défaut) : [{idx_reel}] {nom_defaut}")
         _ecrire_config({"mic_device_index": idx_reel})

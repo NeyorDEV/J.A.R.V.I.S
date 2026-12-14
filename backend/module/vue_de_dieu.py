@@ -558,16 +558,11 @@ function jarvisRadarsFrance() {
   };
 }
 
-// Départ de la vue : l'appli s'ouvre sur Austin (src/camera.js, flyToAustin) ; on l'ouvre sur la France (Saint-Étienne, vue d'ensemble puis descente). Mêmes règles que les autres surcharges :
+// Départ de la vue : depuis la 0.4.0 l'appli s'ouvre sur le pays du visiteur (src/standalone/controls.js, homeCountryView) ; on l'ouvre sur la France, centrée sur Saint-Étienne. Mêmes règles que les autres surcharges :
 // chaque remplacement est indépendant et sans effet si la phrase cherchée disparaît (verifier_surcharges() le dit dans le journal).
 function jarvisDepartFrance() {
   const MODIFS = {
-    '/src/camera.js': [
-      ['Cesium.Cartesian3.fromDegrees(-97.7431, 30.2672, 25000)', 'Cesium.Cartesian3.fromDegrees(4.39, 45.43, 2000000)'],
-      ['Cesium.Cartesian3.fromDegrees(-97.7431, 30.2672, 600)', 'Cesium.Cartesian3.fromDegrees(4.39, 45.43, 400000)'],
-      ['heading: Cesium.Math.toRadians(15),', 'heading: Cesium.Math.toRadians(0),'],
-      ['pitch: Cesium.Math.toRadians(-30),', 'pitch: Cesium.Math.toRadians(-90),']],
-    '/src/app/controls.js': [["t('Flying to Austin, TX...')", "t('Flying to Saint-Étienne, France...')"]],
+    '/src/standalone/controls.js': [['startView: homeCountryView(),', 'startView: { lon: 4.39, lat: 45.43, height: 2000000 },']],   // Saint-Étienne, vue d'ensemble de la France
   };
   return {
     name: 'jarvis-depart-france',
@@ -611,7 +606,6 @@ if (RADAR_FR) METEOSAT['radar-france'] = {
   description: 'Météo-France radar mosaic: 500 m rain depth over 5 minutes, converted to a reflectivity equivalent (Marshall-Palmer), every 5 minutes. Not a rain forecast or a warning.',
 };
 function jarvisMeteosat() {
-  const NL = String.fromCharCode(10);
   const metas = new Map(), images = new Map(), enCours = new Map(), attente = [];
   let octetsCache = 0, actifs = 0, minute = 0, compte = 0;
   const json = (res, code, corps) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...(code === 429 ? { 'Retry-After': '2' } : {}) }); res.end(JSON.stringify(corps)); };
@@ -671,6 +665,7 @@ function jarvisMeteosat() {
     return { schemaVersion: 1, product: produit, title: spec.title, coverage: spec.coverage, description: spec.description, source: spec.relais ? 'Météo-France radar' : 'EUMETSAT EUMETView', attribution: spec.relais ? 'Source : Météo-France (Licence Ouverte 2.0)' : 'Contains modified EUMETSAT Meteosat data ' + new Date().getUTCFullYear(),
       bounds: m?.bounds ?? null, times: m?.times ?? [], latest: t, time: t, observedAt: t, fetchedAt: m?.at ?? null, stale: m?.stale ?? true, unavailable: !m, reason: !m ? 'Weather imagery unavailable' : m.stale ? 'Cached weather metadata; upstream unavailable' : null,
       tileSize: 256, maxLevel: 6, tilingScheme: 'geographic',
+      display: spec.relais ? { source: 'Météo-France radar', credit: 'Source : Météo-France (Licence Ouverte 2.0)' } : { source: 'EUMETSAT EUMETView', credit: 'Contains modified EUMETSAT Meteosat data ' + new Date().getUTCFullYear() },
       tileTemplate: t ? `/api/weather/tile?product=${produit}&time=${encodeURIComponent(t)}&z={z}&x={x}&y={y}` : null, imageUrl: t ? `/api/weather/image?product=${produit}&time=${encodeURIComponent(t)}` : null, imageSize: { width: 4096, height: 2048 } };
   }
   const arrondi = (n) => Math.round(n / 0.25) * 0.25 + 0;
@@ -745,65 +740,77 @@ function jarvisMeteosat() {
       json(res, e.status === 400 || e.status === 429 ? e.status : 503, { error: e.status === 400 || e.status === 429 ? e.code : 'weather_upstream_unavailable' }); }
   };
   const installer = (server) => { server.middlewares.use('/api/weather', relais); };
+  const NL = String.fromCharCode(10);
+  const KINDS_RADAR = RADAR_FR ? `  'radar-france': Object.freeze({
+    ...KINDS_BASE.radar,
+    label: () => t('Rain radar · France'),
+    heading: () => t('RAIN RADAR · Météo-France · dBZ equivalent'),
+    coverage: () => t('France · gaps ≠ no rain'),
+    region: () => 'France',
+    viewCoverage: () => t('View France radar'),
+    infoTitle: () => 'Météo-France radar mosaic (500 m rain depth over 5 minutes, shown as a dBZ equivalent by the Marshall-Palmer relation): precipitation patterns, not a rain forecast or a warning. Metropolitan France and nearby seas; gaps are not proof of no rain. History fills in as frames arrive (up to 13).',
+  }),
+` : '';
+  // Produits ajoutés au tableau KINDS de la couche météo (texte de chaque produit : titre, couverture, légende) : insérés dans index.js à la place de `const utc`
+  const KINDS_JARVIS = `const LI_STOPS = [['1', '#FFFFCC'], ['5', '#FFA400'], ['10', '#FF4500'], ['20+', '#8B0020']];
+const KINDS = Object.freeze({
+  ...KINDS_BASE,
+  'clouds-europe': Object.freeze({
+    ...KINDS_BASE['clouds-regional'],
+    delayMs: 45 * 60_000,
+    heading: () => t('METEOSAT INFRARED · ~10 min'),
+    coverage: () => t('Europe + Africa · infrared imagery'),
+    region: () => t('Europe + Africa'),
+    chip: () => t('Europe'),
+    chipTitle: () => t('Meteosat clouds over Europe and Africa; 10-minute updates'),
+  }),
+  'lightning-europe': Object.freeze({
+    ...KINDS_BASE.lightning,
+    delayMs: 45 * 60_000,
+    label: () => t('Lightning · Meteosat 5 min'),
+    heading: () => t('METEOSAT LIGHTNING · 5 min accumulated flash area'),
+    coverage: () => t('Europe + Africa · flashes counted per pixel'),
+    region: () => t('Europe + Africa'),
+    units: () => t('flashes / 5 min'),
+    stops: LI_STOPS,
+    blurb: (value) => t('{value} flashes per 5 minutes', { value }),
+    viewCoverage: () => t('View Europe & Africa'),
+    infoTitle: () => 'Meteosat Third Generation Lightning Imager (EUMETSAT): optical flashes counted per 2 km pixel over 5 minutes; Europe, Africa and the Atlantic, 70°S–70°N. Not a safety warning.',
+  }),
+${KINDS_RADAR}});`;
+  // Puces « France / US » de la couche radar (vide sans la clé Météo-France)
+  const CHIPS_RADAR = RADAR_FR ? `...(radar ? [['radar-france', t('France')], ['radar', t('US')]].map(([value, label]) => ({ id: value, label, active: product === value, params: { product: value }, title: value === 'radar' ? t('NOAA MRMS radar; contiguous US') : t('Météo-France radar mosaic; metropolitan France') })) : []),${NL}          ` : '';
   const MODIFS = {
-    '/src/layers/weather/source.js': [[/'clouds-regional',(\s*)'lightning',/, (m, s) => `'clouds-regional',${s}'clouds-europe',${s}'lightning',${s}'lightning-europe',`],
+    '/src/layers/weather/source.js': [
       ["lightning: Object.freeze({ width: 4096, height: 2048 }),", "lightning: Object.freeze({ width: 4096, height: 2048 }), 'lightning-europe': Object.freeze({ width: 4096, height: 2048 }),"],
       ["'clouds-regional': Object.freeze({ width: 4096, height: 2048 }),", "'clouds-regional': Object.freeze({ width: 4096, height: 2048 }), 'clouds-europe': Object.freeze({ width: 4096, height: 2048 }),"]],
-    '/src/layers/weather/infraredImage.js': [["product === 'clouds' || product === 'clouds-regional'", "product === 'clouds' || product === 'clouds-regional' || product === 'clouds-europe'"]],
-    '/src/layers/weather/rendering.js': [[/snapshot\.product === 'lightning'(\s*\? 3)/, (m, a) => `(snapshot.product === 'lightning' || snapshot.product === 'lightning-europe')${a}`], ["snapshot.product === 'clouds-regional'", "(snapshot.product === 'clouds-regional' || snapshot.product === 'clouds-europe')"],
-      [": 'NOAA nowCOAST · NESDIS GOES / global satellite partners',", ": snapshot.product.endsWith('-europe') ? 'Contains modified EUMETSAT Meteosat data' : 'NOAA nowCOAST · NESDIS GOES / global satellite partners',"]],
-    '/src/layers/weather/shellRendering.js': [["'clouds-regional': 5_800,", "'clouds-regional': 5_800, 'clouds-europe': 5_800,"], ["lightning: 6_600,", "lightning: 6_600, 'lightning-europe': 6_600,"],
-      ["product === 'clouds' || product === 'clouds-regional'", "product === 'clouds' || product === 'clouds-regional' || product === 'clouds-europe'"]],
+    '/src/layers/weather/imageryOrder.js': [["'clouds-regional': 'clouds',", "'clouds-regional': 'clouds', 'clouds-europe': 'clouds', 'lightning-europe': 'lightning',"],
+      ["'clouds-regional': 2,", "'clouds-regional': 2, 'clouds-europe': 2, 'lightning-europe': 4,"]],
+    '/src/layers/weather/infraredImage.js': [[/product === 'clouds' \|\| product === 'clouds-regional'/g, "product === 'clouds' || product === 'clouds-regional' || product === 'clouds-europe'"]],
+    '/src/layers/weather/rendering.js': [["snapshot.product === 'clouds-regional'", "(snapshot.product === 'clouds-regional' || snapshot.product === 'clouds-europe')"]],
+    '/src/layers/weather/shellPlacement.js': [["'clouds-regional': 5_800,", "'clouds-regional': 5_800, 'clouds-europe': 5_800,"], ["lightning: 6_600,", "lightning: 6_600, 'lightning-europe': 6_600,"]],
+    '/src/layers/weather/shellRendering.js': [["product === 'clouds' || product === 'clouds-regional'", "product === 'clouds' || product === 'clouds-regional' || product === 'clouds-europe'"]],
     '/src/data/layerState.js': [[/('weather-lightning': Object\.freeze\(\[\s*enumOption\('opacity', 'o', 'strong', \['light', 'strong'\], \{\s*light: 'l',\s*strong: 's',\s*\}\),)/, (m, a) => `${a} enumOption('product', 'p', 'lightning-europe', ['lightning', 'lightning-europe'], { lightning: 'a', 'lightning-europe': 'e' }, { absentValue: 'lightning' }),`], [/'clouds-regional',(\s*)\['clouds', 'clouds-regional'\],(\s*)\{ clouds: 'g', 'clouds-regional': 'r' \},/, (m, a, b) => `'clouds-europe',${a}['clouds', 'clouds-regional', 'clouds-europe'],${b}{ clouds: 'g', 'clouds-regional': 'r', 'clouds-europe': 'e' }, { absentValue: 'clouds-regional' },`]],
     '/src/layers/weather/index.js': [
-      ["lightning ? 'lightning' : 'clouds-regional'", "lightning ? 'lightning-europe' : 'clouds-europe'"],
-      ["['clouds', 'clouds-regional'].includes(params.product)", "['clouds', 'clouds-regional', 'clouds-europe'].includes(params.product)"],
-      ["(product === 'clouds' ? 240 : lightning ? 45 : 20)", "(product === 'clouds' ? 240 : lightning || product === 'clouds-europe' ? 45 : 20)"],
-      [": t('GOES INFRARED · ~5 min')", ": product === 'clouds-europe' ? t('METEOSAT INFRARED · ~10 min') : t('GOES INFRARED · ~5 min')"],
-      [": t('North America · infrared imagery')", ": product === 'clouds-europe' ? t('Europe + Africa · infrared imagery') : t('North America · infrared imagery')"],
-      [/(\? t\('Global · 60°S–60°N'\)\s*): t\('North America'\),/, (m, a) => `${a}: product === 'clouds-europe' ? t('Europe + Africa') : t('North America'),`],
-      ["['clouds-regional', t('N. America')],", "['clouds-europe', t('Europe')], ['clouds-regional', t('N. America')],"],
-      [/satellite &&(\s*)\['clouds', 'clouds-regional', 'clouds-europe'\]\.includes\(params\.product\) &&/, (m, a) => `(satellite || lightning) &&${a}(satellite ? ['clouds', 'clouds-regional', 'clouds-europe'] : ['lightning', 'lightning-europe']).includes(params.product) &&`],
-      ["(lightning && lon > 0 && lon < 110)", "(lightning && product === 'lightning' && lon > 0 && lon < 110)"],
-      [/const b = lightning(\s*\? \{ west: 110)/, (m, a) => `const b = lightning && product === 'lightning'${a}`],
-      ["? t('LIGHTNING DENSITY · 15 min accumulation')", "? (product === 'lightning-europe' ? t('METEOSAT LIGHTNING · 5 min accumulated flash area') : t('LIGHTNING DENSITY · 15 min accumulation'))"],
-      ["t('Americas + Pacific · not individual strikes')", "(product === 'lightning-europe' ? t('Europe + Africa · flashes counted per pixel') : t('Americas + Pacific · not individual strikes'))"],
-      ["t('Color: strikes/km²/min ×10³')", "(product === 'lightning-europe' ? t('Color: flashes per 5 min') : t('Color: strikes/km²/min ×10³'))"],
-      ["? t('Lightning density · 15 min')", "? (product === 'lightning-europe' ? t('Lightning · Meteosat 5 min') : t('Lightning density · 15 min'))"],
-      ["? t('Americas + Pacific')", "? (product === 'lightning-europe' ? t('Europe + Africa') : t('Americas + Pacific'))"],
-      ["lightning ? t('strikes/km²/min ×10³') : ''", "lightning ? (product === 'lightning-europe' ? t('flashes / 5 min') : t('strikes/km²/min ×10³')) : ''"],
-      ["? t('View Americas & Pacific')", "? (product === 'lightning-europe' ? t('View Europe & Africa') : t('View Americas & Pacific'))"],
-      ["const LIGHTNING_STOPS = [", "const LI_STOPS = [['1', '#FFFFCC'], ['5', '#FFA400'], ['10', '#FF4500'], ['20+', '#8B0020']];" + NL + "const LIGHTNING_STOPS = ["],
-      ["(lightning ? LIGHTNING_STOPS : STOPS)", "(lightning ? (product === 'lightning-europe' ? LI_STOPS : LIGHTNING_STOPS) : STOPS)"],
-      ["? t('{value} strikes/km²/min ×10³ (15-minute density)', {", "? t(product === 'lightning-europe' ? '{value} flashes per 5 minutes' : '{value} strikes/km²/min ×10³ (15-minute density)', {"],
-      [/'NOAA\/NWS 15-minute lightning density derived from Vaisala NLDN\/GLD360\. Coverage 110°E[^']*'/, (m) => `(product === 'lightning-europe' ? 'Meteosat Third Generation Lightning Imager (EUMETSAT): optical flashes counted per 2 km pixel over 5 minutes; Europe, Africa and the Atlantic, 70°S–70°N. Not a safety warning.' : ${m})`],
-      [/\.\.\.\['light', 'strong'\]\.map\(\(value\) => \(\{/, (m) => `...(lightning ? [['lightning-europe', t('Europe')], ['lightning', t('Americas')]].map(([value, label]) => ({ id: value, label, active: product === value, params: { product: value }, title: value === 'lightning' ? t('NOAA 15-minute lightning density; Americas and Pacific') : t('Meteosat 5-minute accumulated flash area; Europe and Africa') })) : []),${NL}          ${m}`],
-      [/\{(\s*)id: 'opacity',(\s*)label: t\('OPACITY'\),/, (m, a, b) => `...(lightning ? [{ id: 'region', label: t('REGION'), chips: controls.chips.filter(({ params }) => params.product) }] : []), {${a}id: 'opacity',${b}label: t('OPACITY'),`],
-      ["source: 'NOAA nowCOAST · OBSERVED',", "get source() { return product.endsWith('-europe') ? 'EUMETSAT Meteosat · OBSERVED' : 'NOAA nowCOAST · OBSERVED'; },"],
-      [": t('GOES regional clouds; approximately 5-minute updates')", ": value === 'clouds-europe' ? t('Meteosat clouds over Europe and Africa; 10-minute updates') : t('GOES regional clouds; approximately 5-minute updates')"]],
+      ['const KINDS = Object.freeze({', 'const KINDS_BASE = Object.freeze({'],
+      ['const utc = (value) =>', KINDS_JARVIS + NL + 'const utc = (value) =>'],
+      ["let product = radar ? 'radar' : lightning ? 'lightning' : 'clouds-regional';", `let product = radar ? '${RADAR_FR ? 'radar-france' : 'radar'}' : lightning ? 'lightning-europe' : 'clouds-europe';`],
+      [/satellite &&(\s*)\['clouds', 'clouds-regional'\]\.includes\(params\.product\) &&/, (m, a) => `(satellite ? ['clouds', 'clouds-regional', 'clouds-europe'] : lightning ? ['lightning', 'lightning-europe'] : ${RADAR_FR ? "radar ? ['radar', 'radar-france'] : " : ''}[]).includes(params.product) &&`],
+      ["['clouds-regional', 'clouds'].map((value) => ({", "['clouds-europe', 'clouds-regional', 'clouds'].map((value) => ({"],
+      [": lightning && lon > 0 && lon < 110));", ": lightning && product === 'lightning' && lon > 0 && lon < 110));"],
+      [/\(lightning(\s*\? \{ west: 110)/, (m, a) => `(lightning && product === 'lightning'${a}`],
+      ["source: sourceName ?? 'NOAA nowCOAST · OBSERVED',", "get source() { return sourceName ?? (product.endsWith('-europe') ? 'EUMETSAT Meteosat · OBSERVED' : product === 'radar-france' ? 'Météo-France · OBSERVED' : 'NOAA nowCOAST · OBSERVED'); },"],
+      [/\.\.\.\['light', 'strong'\]\.map\(\(value\) => \(\{/, (m) => `...(lightning ? [['lightning-europe', t('Europe')], ['lightning', t('Americas')]].map(([value, label]) => ({ id: value, label, active: product === value, params: { product: value }, title: value === 'lightning' ? t('NOAA 15-minute lightning density; Americas and Pacific') : t('Meteosat 5-minute accumulated flash area; Europe and Africa') })) : []),${NL}          ${CHIPS_RADAR}${m}`],
+      [/\{(\s*)id: 'opacity',(\s*)label: t\('OPACITY'\),/, (m, a, b) => `...(lightning${RADAR_FR ? ' || radar' : ''} ? [{ id: 'region', label: t('REGION'), chips: controls.chips.filter(({ params }) => params.product) }] : []), {${a}id: 'opacity',${b}label: t('OPACITY'),`],
+      ...(RADAR_FR ? [[/return radar(\s*)\? \{ opacity \}/, (m, s) => `return radar${s}? { product, opacity }`]] : [])],
     '/src/data/dataCredits.js': [[/\{(\s*)key: 'weather-noaa',/, (m, s) => `{ key: 'weather-eumetsat', html: 'Satellite clouds: Contains modified <a href="https://www.eumetsat.int/" target="_blank" rel="noopener">EUMETSAT</a> Meteosat data ' + new Date().getFullYear() + ' (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; images resampled and filtered for display)' },${NL}  { key: 'effis', html: 'Burnt areas in Europe: <a href="https://forest-fire.emergency.copernicus.eu/" target="_blank" rel="noopener">EFFIS</a> (European Commission, Joint Research Centre), <a href="https://forest-fire.emergency.copernicus.eu/about-effis/data-license" target="_blank" rel="noopener">CC BY 4.0</a>; geometry rounded, areas in hectares' },${NL}  {${s}key: 'weather-noaa',`]],
   };
   if (RADAR_FR) {   // radar de pluie français : appliqué APRÈS les remplacements ci-dessus (ceux de index.js partent de leur résultat)
     const ajouter = (fichier, liste) => { (MODIFS[fichier] ||= []).push(...liste); };
-    ajouter('/src/layers/weather/source.js', [[/'radar',(\s*)'clouds',/, (m, s) => `'radar',${s}'radar-france',${s}'clouds',`],
-      ["radar: Object.freeze({ width: 4096, height: 2048 }),", "radar: Object.freeze({ width: 4096, height: 2048 }), 'radar-france': Object.freeze({ width: 4096, height: 2048 }),"]]);
-    ajouter('/src/layers/weather/rendering.js', [[/snapshot\.product === 'radar'(\s*\? 2)/, (m, a) => `(snapshot.product === 'radar' || snapshot.product === 'radar-france')${a}`],
-      [/snapshot\.product === 'radar'(\s*)\? 'NOAA nowCOAST · NWS\/OAR MRMS'/, (m, s) => `snapshot.product === 'radar-france'${s}? 'Source : Météo-France'${s}: snapshot.product === 'radar'${s}? 'NOAA nowCOAST · NWS/OAR MRMS'`]]);
-    ajouter('/src/layers/weather/shellRendering.js', [["radar: 6_200,", "radar: 6_200, 'radar-france': 6_200,"]]);
+    ajouter('/src/layers/weather/source.js', [["radar: Object.freeze({ width: 4096, height: 2048 }),", "radar: Object.freeze({ width: 4096, height: 2048 }), 'radar-france': Object.freeze({ width: 4096, height: 2048 }),"]]);
+    ajouter('/src/layers/weather/imageryOrder.js', [["radar: 'radar',", "radar: 'radar', 'radar-france': 'radar',"], ["radar: 3,", "radar: 3, 'radar-france': 3,"]]);
+    ajouter('/src/layers/weather/shellPlacement.js', [["radar: 6_200,", "radar: 6_200, 'radar-france': 6_200,"]]);
     ajouter('/src/data/layerState.js', [[/('weather-radar': Object\.freeze\(\[\s*enumOption\('opacity', 'o', 'strong', \['light', 'strong'\], \{\s*light: 'l',\s*strong: 's',\s*\}\),)/, (m, a) => `${a} enumOption('product', 'p', 'radar-france', ['radar', 'radar-france'], { radar: 'a', 'radar-france': 'f' }, { absentValue: 'radar' }),`]]);
-    ajouter('/src/layers/weather/index.js', [
-      ["radar ? 'radar' : lightning ? 'lightning-europe'", "radar ? 'radar-france' : lightning ? 'lightning-europe'"],
-      ["(satellite || lightning) &&", "(satellite || lightning || radar) &&"],
-      [": ['lightning', 'lightning-europe']).includes(params.product)", ": radar ? ['radar', 'radar-france'] : ['lightning', 'lightning-europe']).includes(params.product)"],
-      [/return radar(\s*)\? \{ opacity \}/, (m, s) => `return radar${s}? { product, opacity }`],
-      ["...(lightning ? [['lightning-europe', t('Europe')],", "...(radar ? [['radar-france', t('France')], ['radar', t('US')]].map(([value, label]) => ({ id: value, label, active: product === value, params: { product: value }, title: value === 'radar' ? t('NOAA MRMS radar; contiguous US') : t('Météo-France radar mosaic; metropolitan France') })) : [])," + NL + "          ...(lightning ? [['lightning-europe', t('Europe')],"],
-      ["...(lightning ? [{ id: 'region',", "...(lightning || radar ? [{ id: 'region',"],
-      ["t('RADAR REFLECTIVITY · dBZ')", "(product === 'radar-france' ? t('RAIN RADAR · Météo-France · dBZ equivalent') : t('RADAR REFLECTIVITY · dBZ'))"],
-      ["t('Contiguous US · gaps ≠ no rain')", "(product === 'radar-france' ? t('France · gaps ≠ no rain') : t('Contiguous US · gaps ≠ no rain'))"],
-      ["t('Rain radar · US')", "(product === 'radar-france' ? t('Rain radar · France') : t('Rain radar · US'))"],
-      ["? 'CONUS'", "? (product === 'radar-france' ? 'France' : 'CONUS')"],
-      ["t('View US radar')", "(product === 'radar-france' ? t('View France radar') : t('View US radar'))"],
-      [/'NOAA MRMS radar echoes[^']*'/, (m) => `(product === 'radar-france' ? 'Météo-France radar mosaic (500 m rain depth over 5 minutes, shown as a dBZ equivalent by the Marshall-Palmer relation): precipitation patterns, not a rain forecast or a warning. Metropolitan France and nearby seas; gaps are not proof of no rain. History fills in as frames arrive (up to 13).' : ${m})`]]);
     ajouter('/src/data/dataCredits.js', [[/\{(\s*)key: 'weather-noaa',/, (m, s) => `{ key: 'weather-meteofrance', html: 'Rain radar France: Source <a href="https://meteo.data.gouv.fr/" target="_blank" rel="noopener">Météo-France</a> (Licence Ouverte 2.0); rain depth converted to a reflectivity equivalent, resampled for display' },${NL}  {${s}key: 'weather-noaa',`]]);
   }
   return {
@@ -832,22 +839,18 @@ const DONNEES_DIR = process.env.JARVIS_DONNEES_DIR || '';
 const PLACEMENT_COUCHES = [
   ["'bikeshare',", "'bikeshare', 'fuel-prices-fr', 'ev-chargers-fr', 'road-traffic-fr', 'bathing-water-fr', 'parkings-fr',"],
   ["'earthquakes',", "'earthquakes', 'earthquakes-fr',"],
-  [/('air-quality',)(\s*'wind',)/, (m, a, b) => `${a} 'air-quality-fr',${b}`],
-  [/('weather-cyclones',)(\s*\],\s*\},\s*\{\s*label: msg\('Utilities'\))/, (m, a, b) => `${a} 'flood-vigilance-fr', 'weather-alerts-fr', 'avalanche-fr', 'drought-fr',${b}`],
-  ["ids: ['directions', 'radio'],", "ids: ['directions', 'radio', 'drone-zones-fr', 'electricity-fr', 'seveso-fr'],"],
+  ["'drone-airspace',", "'drone-airspace', 'drone-zones-fr', 'electricity-fr', 'seveso-fr',"],
+  ["ids: WEATHER_PANEL_LAYER_IDS,", "ids: [...WEATHER_PANEL_LAYER_IDS, 'air-quality-fr', 'flood-vigilance-fr', 'weather-alerts-fr', 'avalanche-fr', 'drought-fr'],"],
 ];
-// Français : langue ajoutée à la liste de l'appli (src/i18n/locale.js, index.js) et choisie PAR DÉFAUT à la place de la langue du navigateur ; le choix du sélecteur de langue (stocké) ou ?lang= reste prioritaire.
-// Le catalogue (src/i18n/locales/fr.json) est écrit dans l'appli par `_ecrire_config` à chaque lancement.
+// Français : depuis la 0.4.0 l'appli le traduit elle-même (src/i18n/locales/fr.json). JARVIS le choisit seulement PAR DÉFAUT à la place de la langue du navigateur ; le choix du sélecteur de langue (stocké) ou ?lang= reste prioritaire.
+// Les phrases des surcharges de JARVIS (couches ajoutées, produits Meteosat…) que le catalogue de l'appli ne connaît pas viennent de jarvis-fr.json (module/gev_fr_jarvis.json), fusionné dans fr.json : celui de l'appli passe toujours avant.
+const FR_EXTRA = path.join(path.dirname(fileURLToPath(import.meta.url)), 'jarvis-fr.json');
 const MODIFS_FR = {
   '/src/i18n/locale.js': [
-    ["export const LOCALES = Object.freeze(['en', 'es', 'ru', 'zh-CN']);", "export const LOCALES = Object.freeze(['en', 'es', 'ru', 'zh-CN', 'fr']);"],
-    ["'zh-CN': '简体中文',", "'zh-CN': '简体中文', fr: 'Français',"],
     ["  for (const candidate of Array.isArray(languages) ? languages : []) {", "  if (LOCALES.includes('fr')) return 'fr';   // JARVIS : français par défaut\n  for (const candidate of Array.isArray(languages) ? languages : []) {"],
   ],
-  '/src/i18n/index.js': [
-    ["import zhCN from './locales/zh-CN.json' with { type: 'json' };", "import zhCN from './locales/zh-CN.json' with { type: 'json' };\nimport fr from './locales/fr.json' with { type: 'json' };"],
-    ["const CATALOGS = Object.freeze({ es, ru, 'zh-CN': zhCN });", "const CATALOGS = Object.freeze({ es, ru, 'zh-CN': zhCN, fr });"],
-  ],
+  // Le serveur de développement renvoie un catalogue .json?import en text/javascript : le navigateur refuse alors l'import dynamique « with { type: 'json' } » de l'appli (page en anglais, erreur « Expected a JSON module script »). Sans l'attribut, Vite sert un module JavaScript qui marche.
+  '/src/i18n/index.js': [[/,\s*\{\s*with:\s*\{\s*type:\s*'json'\s*\}\s*\}/g, '']],
   '/src/ui/layerPanel.js': PLACEMENT_COUCHES,
   // villes du tiroir POSITION : New York, Paris et Tokyo en premier (avant : Austin, San Francisco, New York), les autres gardent leur ordre
   '/src/cityPois.js': [[/\n\};\s*$/, (m) => m + "\nfor (const cle of ['nyc', 'paris', 'tokyo', ...Object.keys(CITY_POIS).filter((k) => !['nyc', 'paris', 'tokyo'].includes(k))]) { const ville = CITY_POIS[cle]; delete CITY_POIS[cle]; CITY_POIS[cle] = ville; }\n"]],
@@ -858,6 +861,10 @@ function jarvisCouches() {
     enforce: 'pre',
     transform(code, id) {
       const chemin = id.split(String.fromCharCode(92)).join('/').split('?')[0];
+      if (chemin.endsWith('/src/i18n/locales/fr.json')) {
+        try { return { code: JSON.stringify({ ...JSON.parse(fs.readFileSync(FR_EXTRA, 'utf8')), ...JSON.parse(code) }), map: null }; }
+        catch (e) { console.warn('[JARVIS] Phrases françaises de JARVIS non ajoutées : ' + (e && e.message)); return null; }
+      }
       const cle = Object.keys(MODIFS_FR).find((k) => chemin.endsWith(k));
       if (!cle) return null;
       let resultat = code;
@@ -1175,10 +1182,9 @@ def _ecrire_config(dossier: str) -> None:
             _ecrire_si_different(os.path.join(dossier, "jarvis-couches.js"), f.read())
     except OSError:
         pass
-    try:   # traduction française complète (catalogue de l'appli, module/gev_fr.json) : un fichier de plus à côté de es.json / ru.json, enregistré par la surcharge de src/i18n
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gev_fr.json"), encoding="utf-8") as f:
-            os.makedirs(os.path.join(dossier, "src", "i18n", "locales"), exist_ok=True)
-            _ecrire_si_different(os.path.join(dossier, "src", "i18n", "locales", "fr.json"), f.read())
+    try:   # phrases françaises de nos surcharges seulement (le reste du français est celui de l'appli) : fusionnées dans son fr.json par le plugin jarvisCouches
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gev_fr_jarvis.json"), encoding="utf-8") as f:
+            _ecrire_si_different(os.path.join(dossier, "jarvis-fr.json"), f.read())
     except OSError:
         pass
     _ecrire_si_different(os.path.join(dossier, "jarvis-transit-fr.json"), _catalogue_transit_fr())
@@ -1193,29 +1199,30 @@ _ACCROCHES = (
     ("src/layers/alpr/source.js", "export function createAlprTileSource({", "radars français (source de données)"),
     ("src/layers/alpr/visuals.js", "export function alprLabelDetails(record, source) {", "radars français (fiche)"),
     ("src/layers/alpr/presentation.js", "layerName: 'ALPR Cameras',", "radars français (nom du calque)"),
-    ("src/camera.js", "Cesium.Cartesian3.fromDegrees(-97.7431, 30.2672, 600)", "ouverture de la vue sur la France"),
+    ("src/standalone/controls.js", "startView: homeCountryView(),", "ouverture de la vue sur la France"),
     ("src/layers/weather/source.js", "'clouds-regional': Object.freeze({ width: 4096, height: 2048 }),", "nuages Meteosat (produit)"),
     ("src/layers/weather/infraredImage.js", "product === 'clouds' || product === 'clouds-regional'", "nuages Meteosat (traitement de l'image)"),
     ("src/layers/weather/rendering.js", "snapshot.product === 'clouds-regional'", "nuages Meteosat (rendu)"),
-    ("src/layers/weather/shellRendering.js", "'clouds-regional': 5_800,", "nuages Meteosat (rendu 3D)"),
-    ("src/layers/weather/index.js", "['clouds-regional', t('N. America')],", "nuages Meteosat (bouton Europe)"),
+    ("src/layers/weather/shellPlacement.js", "'clouds-regional': 5_800,", "nuages Meteosat (rendu 3D)"),
+    ("src/i18n/index.js", "{ with: { type: 'json' } }", "français (chargement du catalogue dans le serveur de développement)"),
+    ("src/layers/weather/index.js", "const KINDS = Object.freeze({", "produits Meteosat et radar (tableau des produits de la couche)"),
+    ("src/layers/weather/imageryOrder.js", "'clouds-regional': 'clouds',", "produits Meteosat (ordre d'affichage)"),
+    ("src/layers/weather/index.js", "['clouds-regional', 'clouds'].map((value) => ({", "nuages Meteosat (bouton Europe)"),
     ("src/layers/weather/index.js", "lightning ? 'lightning' : 'clouds-regional'", "nuages Meteosat (produit par défaut)"),
     ("src/data/layerState.js", "{ clouds: 'g', 'clouds-regional': 'r' },", "nuages Meteosat (état partagé)"),
     ("src/layers/weather/source.js", "lightning: Object.freeze({ width: 4096, height: 2048 }),", "foudre Meteosat (produit)"),
     ("src/layers/weather/index.js", "const LIGHTNING_STOPS = [", "foudre Meteosat (légende)"),
-    ("src/layers/weather/index.js", "? t('View Americas & Pacific')", "foudre Meteosat (textes et bouton Europe)"),
+    ("src/layers/weather/index.js", "const lightning = id === 'weather-lightning';", "foudre Meteosat (produit par défaut)"),
     ("src/data/layerState.js", "'weather-lightning': Object.freeze([", "foudre Meteosat (état partagé)"),
     ("src/data/dataCredits.js", "key: 'weather-noaa',", "crédits Meteosat et EFFIS"),
-    ("src/ui/layerPanel.js", "ids: ['directions', 'radio'],", "couches ajoutées par JARVIS : rangement dans les catégories du panneau"),
+    ("src/ui/layerPanel.js", "ids: WEATHER_PANEL_LAYER_IDS,", "couches ajoutées par JARVIS : rangement dans les catégories du panneau"),
     ("src/cityPois.js", "export const CITY_POIS = {", "ordre des villes du tiroir POSITION"),
-    ("src/i18n/locale.js", "export const LOCALES = Object.freeze(['en', 'es', 'ru', 'zh-CN']);", "français (liste des langues)"),
     ("src/i18n/locale.js", "for (const candidate of Array.isArray(languages) ? languages : []) {", "français par défaut"),
-    ("src/i18n/index.js", "const CATALOGS = Object.freeze({ es, ru, 'zh-CN': zhCN });", "français (catalogue)"),
     ("src/app/data.js", "window.__gevQaRegisterLayer = (targetManager, layerModule) => {", "couches ajoutées par JARVIS (carburants…) : point d'entrée de l'appli"),
     ("src/main.js", "allowQaRegistration: import.meta.env.DEV,", "couches ajoutées par JARVIS (carburants…) : mode développement"),
     ("src/layers/weather/source.js", "radar: Object.freeze({ width: 4096, height: 2048 }),", "radar de pluie Météo-France (produit)"),
     ("src/layers/weather/rendering.js", "? 'NOAA nowCOAST · NWS/OAR MRMS'", "radar de pluie Météo-France (rendu)"),
-    ("src/layers/weather/shellRendering.js", "radar: 6_200,", "radar de pluie Météo-France (rendu 3D)"),
+    ("src/layers/weather/shellPlacement.js", "radar: 6_200,", "radar de pluie Météo-France (rendu 3D)"),
     ("src/data/layerState.js", "'weather-radar': Object.freeze([", "radar de pluie Météo-France (état partagé)"),
     ("src/layers/weather/index.js", "t('Rain radar · US')", "radar de pluie Météo-France (textes)"),
     ("src/layers/weather/index.js", "t('View US radar')", "radar de pluie Météo-France (bouton France)"),
@@ -1354,8 +1361,9 @@ def _tuer(p) -> None:
     except Exception:
         try:
             p.terminate()
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/vue_de_dieu.py:1357", _exc_silencieuse)
 
 
 _job = None   # poignée du « job » Windows qui tue le serveur de la vue quand JARVIS disparaît (doit rester vivante tant que JARVIS tourne)
@@ -1539,8 +1547,9 @@ def _arreter_serveur_orphelin() -> bool:
                 print("[VUE DE DIEU] Ancien serveur arrêté")
                 return True
             time.sleep(0.25)
-    except Exception:  # noqa: BLE001 : jamais bloquant, on retombe sur la réutilisation
-        pass
+    except Exception as _exc_silencieuse:  # noqa: BLE001 : jamais bloquant, on retombe sur la réutilisation
+        from core.trace_erreurs import noter
+        noter("module/vue_de_dieu.py:1542", _exc_silencieuse)
     return not en_ecoute()
 
 
@@ -1620,8 +1629,9 @@ def arreter() -> None:
         from module import gev_radar_fr, gev_donnees_fr
         gev_radar_fr.arreter()
         gev_donnees_fr.arreter()
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as _exc_silencieuse:  # noqa: BLE001
+        from core.trace_erreurs import noter
+        noter("module/vue_de_dieu.py:1623", _exc_silencieuse)
 
 
 def signaler_hud(visible: bool) -> None:

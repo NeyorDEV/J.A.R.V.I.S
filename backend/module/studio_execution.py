@@ -180,5 +180,6 @@ class ExecuteurDocker:
             ids = [i for i in sortie.split() if re.fullmatch(r"[0-9a-f]{6,64}", i)] if code == 0 else []
             if ids:
                 self._run(["docker", "rm", "-f", *ids], 30)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as _exc_silencieuse:  # noqa: BLE001
+            from core.trace_erreurs import noter
+            noter("module/studio_execution.py:183", _exc_silencieuse)

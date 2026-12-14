@@ -180,8 +180,9 @@ async def ws_uninstall_program(websocket, data):
         _memoriser_traces(traces)
         if traces:
             details.append({"t": "Données", "d": f"{len(traces)} dossier(s) : " + ", ".join(os.path.basename(t["path"]) for t in traces[:2])})
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/ws_systeme.py:183", _exc_silencieuse)
     if not await demander_confirmation(websocket, f"Désinstaller {app_name} ?", details=details):
         await websocket.send(json.dumps({
             "type": "uninstall_complete",

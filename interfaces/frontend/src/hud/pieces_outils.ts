@@ -14,7 +14,7 @@ import { orb } from "./orb_state";
 import { CATEGORIES } from "../orb_themes";
 import { esc } from "../panels/pm_utils";
 import { wsRef } from "../ws_link";
-import { DEVICES, ROOMS } from "../domotic_map";
+import { DEVICES, NIVEAUX, ROOMS } from "../domotic_map";
 import { appelerServiceHA, entitesHA, type EntiteHA } from "../ha_dashboard";
 
 const sansAccent = (t: string): string => [...t.toLowerCase()].map((ch) => ch.normalize("NFD").replace(/[̀-ͯ]/g, "")).join("");
@@ -224,16 +224,12 @@ export const piecesMinuteurs = (): PieceDef[] => {
 // ═════════════════════════════════════════ MAISON ═════════════════════════════════════════
 // Le plan vient de domotic_map.ts (ROOMS : emplacement et taille de chaque pièce, DEVICES : lumières par pièce) : il n'est décrit qu'une fois.
 // Températures et humidités : capteurs Home Assistant reconnus par leur classe d'appareil et leur nom ; sans capteur, la pièce écrit « — ».
-const MOTS_PIECE: Record<string, string[]> = {
-  salon: ["salon", "sejour"], cuisine: ["cuisine"], parents: ["parent"], veranda: ["veranda"], garage: ["garage"], couloir: ["couloir"],
-  chambre_1: ["ma chambre", "chambre_1", "chambre 1"], chambre_2: ["chambre_2", "chambre 2"], sdb: ["sdb", "salle de bain", "salle_de_bain"], toilettes: ["wc", "toilette"],
-};
-const NIVEAUX: [number, string][] = [[1, "ÉT. 2"], [0, "ÉT. 1"], [-1, "RDC"]];
-let maison = { niveau: 0, piece: "salon" };
+const nomNiveau = (n: number): string => NIVEAUX[n] ?? (n === 0 ? "RDC" : n < 0 ? "SOUS-SOL" : `ÉT. ${n}`);
+let maison = { niveau: 0, piece: "" };
 
 const nomHA = (e: EntiteHA): string => sansAccent(`${e.entity_id} ${e.attributes.friendly_name ?? ""}`);
 const valide = (e: EntiteHA): boolean => e.state !== "unavailable" && e.state !== "unknown" && !Number.isNaN(parseFloat(e.state));
-const dansPiece = (e: EntiteHA, id: string): boolean => (MOTS_PIECE[id] ?? [id]).some((m) => nomHA(e).includes(m));
+const dansPiece = (e: EntiteHA, id: string): boolean => (ROOMS.find((r) => r.id === id)?.mots ?? [id, sansAccent(ROOMS.find((r) => r.id === id)?.name ?? id)]).some((m) => nomHA(e).includes(m));
 
 function capteur(id: string, grandeur: "temperature" | "humidity"): number | null {
   const e = entitesHA().find((x) => x.entity_id.startsWith("sensor.") && valide(x) && dansPiece(x, id)
@@ -246,7 +242,10 @@ const climatPiece = (id: string): EntiteHA | undefined => entitesHA().find((e) =
 const degres = (v: number | null): string => (v === null ? "—" : `${v.toFixed(1).replace(".", ",")}°`);
 
 function rendrePlan(c: HTMLElement): void {
+  if (!ROOMS.length) { c.innerHTML = `<div class="ec-sub" style="padding:8px 0">Aucune maison. Dites « crée ma maison : » puis décrivez vos pièces.</div>`; return; }
+  if (!ROOMS.some((r) => r.level === maison.niveau)) maison.niveau = ROOMS[0].level;
   const salles = ROOMS.filter((r) => r.level === maison.niveau);
+  if (!salles.some((r) => r.id === maison.piece)) maison.piece = salles[0].id;
   const parAire = [...salles].sort((p, q) => q.size.x * q.size.z - p.size.x * p.size.z);   // la cuisine est dans le séjour : les grandes pièces sont dessinées d'abord, les petites restent cliquables dessus
   const x0 = Math.min(...salles.map((r) => r.pos.x - r.size.x / 2)), x1 = Math.max(...salles.map((r) => r.pos.x + r.size.x / 2));
   const z0 = Math.min(...salles.map((r) => r.pos.z - r.size.z / 2)), z1 = Math.max(...salles.map((r) => r.pos.z + r.size.z / 2));
@@ -261,7 +260,7 @@ function rendrePlan(c: HTMLElement): void {
       <text x="${(x + 4).toFixed(1)}" y="${yTemp.toFixed(1)}" font-size="9.5" fill="#fff">${degres(capteur(r.id, "temperature"))}</text>
       <circle cx="${(x + w - 7).toFixed(1)}" cy="${(y + 7).toFixed(1)}" r="3" fill="${ls.length ? (allumee ? "#ffe27a" : "#355") : "none"}" stroke="${ls.length ? "none" : "rgba(0,229,255,.3)"}" ${allumee ? 'style="filter:drop-shadow(0 0 5px #ffe27a)"' : ""}/></g>`;
   }).join("");
-  const onglets = NIVEAUX.filter(([n]) => ROOMS.some((r) => r.level === n)).map(([n, nom]) => bouton(`data-niv="${n}"`, nom, `pt${n === maison.niveau ? " on" : ""}`)).join("");
+  const onglets = [...new Set(ROOMS.map((r) => r.level))].sort((a, b) => b - a).map((n) => bouton(`data-niv="${n}"`, nomNiveau(n), `pt${n === maison.niveau ? " on" : ""}`)).join("");
   c.innerHTML = `<div style="margin-bottom:4px">${onglets}</div><svg width="176" height="136" viewBox="0 0 176 136" style="display:block">${plan}</svg>`;
   surClic(c, (cible) => {
     const r = cible.closest("[data-r]") as HTMLElement | null, n = cible.closest("[data-niv]") as HTMLElement | null;
@@ -275,7 +274,9 @@ function rendrePlan(c: HTMLElement): void {
 }
 
 function rendrePieceChoisie(c: HTMLElement): void {
-  const r = ROOMS.find((q) => q.id === maison.piece) ?? ROOMS[0], t = capteur(r.id, "temperature"), h = capteur(r.id, "humidity");
+  const r = ROOMS.find((q) => q.id === maison.piece) ?? ROOMS[0];
+  if (!r) { c.innerHTML = `<div class="ec-sub">AUCUNE PIÈCE</div>`; return; }
+  const t = capteur(r.id, "temperature"), h = capteur(r.id, "humidity");
   const ls = lumieresPiece(r.id), on = ls.filter((l) => l.state === "on").length, cl = climatPiece(r.id);
   const consigne = cl && typeof cl.attributes.temperature === "number" ? (cl.attributes.temperature as number) : null;
   c.innerHTML = `<div class="ec-lab" style="color:#e8fbff;margin-bottom:4px">${esc(r.name)}</div>
@@ -313,6 +314,7 @@ function rendreLumieres(c: HTMLElement): void {
 const fermerMaison = (): void => { brut("ha-panel-close-btn")?.click(); };
 export const piecesMaison = (): PieceDef[] => {
   if (!entitesHA().length) envoyerWs({ type: "ha_get_states" });
+  envoyerWs({ type: "spatial_action", action: "domotic_list" });   // le plan de la maison
   maison = { niveau: ROOMS.find((r) => r.id === maison.piece)?.level ?? 0, piece: maison.piece };
   return [
     { id: "plan", cote: "g", rang: 0, w: 200, h: 236, titre: "PLAN", croix: fermerMaison, rendre: rendrePlan },

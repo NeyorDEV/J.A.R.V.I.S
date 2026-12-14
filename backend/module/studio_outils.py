@@ -497,8 +497,9 @@ class OutilsDev:
                 self.ci_ecrite = True
             if self.projets.modifie(self.projet):
                 self.projets.figer(self.projet, "fin de tâche")
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as _exc_silencieuse:  # noqa: BLE001
+            from core.trace_erreurs import noter
+            noter("module/studio_outils.py:500", _exc_silencieuse)
         return self.bilan()
 
     # ── versions ─────────────────────────────────────────────────────────────────

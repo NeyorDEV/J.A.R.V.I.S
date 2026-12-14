@@ -13,7 +13,7 @@ def _norm(t: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", t.lower().replace("’", "'")) if unicodedata.category(c) != "Mn")
 
 
-_ARRET = re.compile(r"\b(?:arrete|stoppe|stop|annule|interromps|coupe)\b.{0,20}\bagents?\b(?: (web|pc)\b)?")
+_ARRET = re.compile(r"\b(?:arrete|stoppe|stop|annule|interromps|coupe)\b.{0,20}\b(?:agents?|autopilote)\b(?: (web|pc)\b)?")   # « stop l'autopilote » : sans cela le mot « autopilote » le lançait
 _ARRET_TOUT = re.compile(r"(?:jarvis[, ]+)?(?:arrete|stoppe|stop) tout")
 _ETAT = re.compile(r"\b(?:ou en est|ou il en est|ou ca en est|etat de)\b.{0,15}\bagent\b|\bagent\b.{0,15}\b(?:avance|en est)\b")
 
@@ -30,8 +30,9 @@ async def _executer(tache: str):
                 try:
                     from core.web_bridge import diffuser_web_sync
                     diffuser_web_sync({"action": "ctx_card", "title": "Agent web : résultat", "text": texte[:900], "type": "info", "icon": "◈", "duration": 60000})
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("plugins/agent_web_resolver.py:33", _exc_silencieuse)
             parole.parler(texte)
     except Exception as e:
         print(f"[AGENT WEB] Erreur : {e}")

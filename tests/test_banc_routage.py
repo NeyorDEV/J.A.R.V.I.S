@@ -28,3 +28,17 @@ def test_le_routage_des_phrases_n_a_pas_change(tmp_path):
               if (obtenu.get(phrase, {}).get("resolveur"), obtenu.get(phrase, {}).get("module")) != (attendu[phrase]["resolveur"], attendu[phrase]["module"])]
     assert not ecarts, "\n".join(ecarts[:15])
     assert set(obtenu) == set(attendu), sorted(set(obtenu) ^ set(attendu))[:10]
+
+
+def test_les_phrases_de_la_palette_sont_comprises(tmp_path):
+    """Chaque phrase d'exemple de la palette de commandes (aide_commandes.ts) passe par la chaîne locale, avec toutes les actions bloquées
+    (réseau, processus, clavier, suppressions : voir gardes.py). Le resolver doit être celui de reference_palette.json."""
+    sys.path.insert(0, DOSSIER)
+    import phrases_palette as pp
+    obtenu = pp.passer_le_banc(pp.extraire())
+    with open(pp.REFERENCE, encoding="utf-8") as f:
+        attendu = json.load(f)
+    plantees = [p for p, r in obtenu.items() if (r.get("reponse") or "").startswith("EXCEPTION")]
+    assert not plantees, plantees[:10]
+    ecarts = [f"{p!r} : {attendu.get(p, 'ABSENTE')} -> {r['resolveur']}" for p, r in obtenu.items() if attendu.get(p, "ABSENTE") != r["resolveur"]]
+    assert not ecarts, "\n".join(ecarts[:15]) + "\n(changement voulu : python tools/banc_routage/phrases_palette.py)"

@@ -11,8 +11,9 @@ import core.shared as shared
 try:   # compte les jetons et le coût de TOUS les appels Gemini (core/mesure_gemini.py) ; un échec de mesure ne doit jamais empêcher le démarrage
     from core.mesure_gemini import installer as _installer_mesure_gemini
     _installer_mesure_gemini()
-except Exception:
-    pass
+except Exception as _exc_silencieuse:
+    from core.trace_erreurs import noter
+    noter("core/ai_clients.py:14", _exc_silencieuse)
 
 
 try:

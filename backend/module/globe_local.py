@@ -82,8 +82,9 @@ def _position_configuree():
         lat, lon = cfg.get("latitude"), cfg.get("longitude")
         if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
             return float(lat), float(lon), cfg.get("city") or ""
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/globe_local.py:85", _exc_silencieuse)
     return None
 
 
@@ -257,6 +258,9 @@ async def traiter_globe_local(texte: str):
         if any(m in t for m in _mots_zoom):
             await envoyer_commande_globe(globe_action="zoom_in")
             return f"Je me rapproche{nom_virgule()}."
+    elif re.match(r"^(?:jarvis[ ,]+)?(?:d[ée]zoom(?:e|er)?|zoom(?:e|er)?)(?: (?:avant|arri[èe]re))?[\s.!?]*$", t):
+        # « zoome » seul finissait dans le lanceur d'applications (« je lance Zoom »)
+        return f"Aucune carte n'est affichée{nom_virgule()}. Dites « affiche la Terre » pour en ouvrir une."
 
     return None
 

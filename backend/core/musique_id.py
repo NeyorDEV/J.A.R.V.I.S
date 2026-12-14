@@ -144,8 +144,9 @@ def reconnaitre_shazam(wav: bytes, timeout: float = 30.0) -> "dict | None":
         finally:
             try:
                 await s.close()
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("core/musique_id.py:147", _exc_silencieuse)
     if not shazam_disponible():
         raise MusiqueErreur("La bibliothèque Shazam n'est pas installée.")
     try:

@@ -90,8 +90,9 @@ def _journal(cible, voie, message, ok):
     try:
         from core.audit_log import consigner
         consigner("discord_envoi", cible=cible, voie=voie, longueur=len(message), ok=ok)  # jamais le contenu
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("plugins/discord_resolver.py:93", _exc_silencieuse)
 
 
 builtins.resoudre_discord = resoudre_discord

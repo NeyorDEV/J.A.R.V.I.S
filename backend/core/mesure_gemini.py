@@ -23,10 +23,12 @@ def _noter(modele, reponse):
             if niveau >= 100:
                 try:
                     parole.parler("Attention, j'ai atteint le plafond de dépenses Gemini pour aujourd'hui.")
-                except Exception:
-                    pass
-    except Exception:
-        pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("core/mesure_gemini.py:26", _exc_silencieuse)
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/mesure_gemini.py:28", _exc_silencieuse)
 
 
 def _echec(e):

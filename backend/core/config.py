@@ -33,8 +33,9 @@ try:  # voix choisie dans l'assistant de premier lancement (jarvis_config.json, 
         _voix = _json.load(_f).get("voix_jarvis")
     if _voix in ("homme", "femme"):
         VOIX_ACTUELLE = _voix
-except Exception:
-    pass
+except Exception as _exc_silencieuse:
+    from core.trace_erreurs import noter
+    noter("core/config.py:36", _exc_silencieuse)
 
 # --- CONSTANTES ---
 SESSION_TIMEOUT = 30

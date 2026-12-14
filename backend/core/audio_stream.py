@@ -35,8 +35,9 @@ def _envoyer_niveau_hud(niveau):
         from core import shared
         from core.web_bridge import _safe_ws_send
         _safe_ws_send(json.dumps({"action": "mic_level", "level": 0.0 if getattr(shared, "MIC_MUTED", False) else round(niveau, 2)}))
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/audio_stream.py:38", _exc_silencieuse)
 
 
 def _filtre_anticrenelage():
@@ -96,9 +97,10 @@ class AudioStreamManager:
                     cfg = json.load(f)
                     self.software_gain = float(cfg.get("mic_software_gain", 1.0))
                 # print(f"[AudioStreamManager] Gain logiciel chargé : {self.software_gain}x")
-        except Exception:
+        except Exception as _exc_silencieuse:
             # print(f"[AudioStreamManager] Erreur lecture gain : {e}")
-            pass
+            from core.trace_erreurs import noter
+            noter("core/audio_stream.py:99", _exc_silencieuse)
 
     def subscribe(self):
         import queue

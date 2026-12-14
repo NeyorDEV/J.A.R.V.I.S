@@ -88,8 +88,9 @@ def marquer(source: str, texte: str = "") -> list:
         try:
             from core.audit_log import consigner
             consigner("injection_suspectee", source=source, formules=sorted({x.nom for x in trouvees}), extrait=trouvees[0].extrait)
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/injection.py:91", _exc_silencieuse)
     return trouvees
 
 

@@ -73,8 +73,9 @@ def identite() -> dict:
             d = json.load(f)
         if d.get("salle") and d.get("secret") and d.get("cle"):
             return {"salle": d["salle"], "secret": d["secret"], "cle": C.pem_vers_cle(d["cle"])}
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/remote_control.py:76", _exc_silencieuse)
     d = {"salle": secrets.token_hex(16), "secret": secrets.token_hex(32), "cle": C.cle_vers_pem(C.nouvelle_cle())}
     os.makedirs(os.path.dirname(FICHIER), exist_ok=True)
     tmp = FICHIER + ".tmp"
@@ -275,8 +276,9 @@ class HoteRelais:
         if self._ws is not None:
             try:
                 await self._ws.send(json.dumps({"c": cid, "t": "fermer"}))
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("core/remote_control.py:278", _exc_silencieuse)
 
 
 # ── démarrage et arrêt (appelés depuis la boucle du serveur WebSocket) ────────────────────────────────────────────────────

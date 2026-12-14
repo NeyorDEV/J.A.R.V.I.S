@@ -94,8 +94,9 @@ def boucle_ecoute():
             import json
             with open(config_path, "r", encoding="utf-8") as f:
                 cfg_eco = json.load(f)
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/ecoute.py:97", _exc_silencieuse)
     ENERGY_THRESHOLD = cfg_eco.get("energy_threshold", 250)
     SILENCE_LIMIT = 0.7 if shared.VAD_MODEL is not None else 1.0  # s de silence avant de couper
     # Durée maximale d'un énoncé capté avant troncature (garde-fou mémoire)
@@ -162,7 +163,9 @@ def boucle_ecoute():
                 _safe_ws_send(json.dumps({"action": "jarvis_text", "text": ""}))
                 try:
                     asyncio.run(envoyer_etat_hud("idle"))
-                except: pass
+                except BaseException as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("core/ecoute.py:165", _exc_silencieuse)
                 
                 # Consolidation automatique de la mémoire en arrière-plan (non bloquante)
                 try:
@@ -230,7 +233,9 @@ def boucle_ecoute():
                 if not is_recording:
                     if not get_is_speaking():
                         try: asyncio.run(envoyer_etat_hud("listening"))
-                        except: pass
+                        except BaseException as _exc_silencieuse:
+                            from core.trace_erreurs import noter
+                            noter("core/ecoute.py:233", _exc_silencieuse)
                     is_recording = True
                     audio_buffer = [data]
                     boucle_ecoute._buffer_sature = False
@@ -275,7 +280,9 @@ def boucle_ecoute():
                     if shared.VAD_MODEL is not None:
                         shared.VAD_MODEL.reset_states()
                     try: asyncio.run(envoyer_etat_hud("idle"))
-                    except: pass
+                    except BaseException as _exc_silencieuse:
+                        from core.trace_erreurs import noter
+                        noter("core/ecoute.py:278", _exc_silencieuse)
                     
                     raw_audio = b"".join(audio_buffer)
                     
@@ -487,8 +494,9 @@ def _envoyer_interim(audio_chunks, rate):
                 recognizer = sr.Recognizer()
                 audio_data = sr.AudioData(raw, rate, 2)
                 texte = recognizer.recognize_google(audio_data, language=i18n.stt_google()).lower().strip()
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("core/ecoute.py:490", _exc_silencieuse)
         else:
             # Sinon on utilise Groq Whisper pour une précision maximale
             if not shared.groq_client:
@@ -522,5 +530,6 @@ def _envoyer_interim(audio_chunks, rate):
             if is_speaking_active and _contient_stop(texte):
                 _interrompre_parole("barge-in interim")
                 boucle_ecoute._recorded_during_speech = True
-    except Exception:
-        pass  # Silencieux — l'interim est cosmétique, pas critique
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter   # Silencieux — l'interim est cosmétique, pas critique
+        noter("core/ecoute.py:525", _exc_silencieuse)

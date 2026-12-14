@@ -151,8 +151,9 @@ async def executer_fichier_sandbox(
     except asyncio.TimeoutError:
         try:
             process.kill()
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("module/sandbox_executor.py:154", _exc_silencieuse)
         return {
             "success": False,
             "return_code": -1,

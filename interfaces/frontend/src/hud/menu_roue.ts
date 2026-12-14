@@ -15,7 +15,7 @@ import { langueActuelle, t } from "../i18n/i18n";
 
 const TAU = Math.PI * 2, CX = 450, BY = 452, RX = 108, HF = 345, K = 0.22, TOP0 = BY - HF;
 const ry0 = RX * K;
-const NLIG = 8, NCOL = Math.ceil(CATEGORIES.length / NLIG), PAS_COL = TAU / NCOL, NSOUS = 5;   // cartes par colonne, colonnes, sous-catégories affichées
+const NLIG = 8, NCOL = Math.ceil(CATEGORIES.length / NLIG), PAS_COL = TAU / NCOL;   // cartes par colonne, colonnes
 
 /** Commande d'une sous-catégorie : « #id » = bouton historique du carrousel (caché) ; sinon la phrase envoyée à JARVIS. Sans entrée : « sous-catégorie catégorie ». */
 const COMMANDES: Record<string, string> = {
@@ -122,19 +122,19 @@ export function initMenuRoue(): void {
 
   // ── Carte en bande courbe (même construction que la recherche vocale) : texte et icône plaqués tranche par tranche ──
   const textures = new Map<string, HTMLCanvasElement>();
-  interface Opts { demi: number; R: number; dep: number; titre: string; sous: string; gi: number; sel: number; fs: number; badge: [string, boolean] | null }
+  interface Opts { demi: number; R: number; dep: number; titre: string; sous: string; gi: number; sel: number; fs: number; badge: [string, boolean] | null; hl?: number }
   function texture(o: Opts): HTMLCanvasElement {
-    const cle = `${langueActuelle()}|${o.gi}|${o.titre}|${o.sous}|${Math.round(o.demi * 100)}|${o.sel > 0.5 ? 1 : 0}|${o.fs}|${o.badge ? o.badge.join("") : ""}`, dej = textures.get(cle);
+    const cle = `${langueActuelle()}|${o.gi}|${o.titre}|${o.sous}|${Math.round(o.demi * 100)}|${o.sel > 0.5 ? 1 : 0}|${o.fs}|${o.badge ? o.badge.join("") : ""}|${o.hl ?? ""}`, dej = textures.get(cle);
     if (dej) return dej;
-    const k = 3, wl = Math.max(40, Math.round(2 * o.demi * o.R)), hl = 28, c = document.createElement("canvas");
+    const k = 3, wl = Math.max(40, Math.round(2 * o.demi * o.R)), hl = o.hl ?? 28, c = document.createElement("canvas");   // carte serrée : dessinée à sa hauteur (pas écrasée), titre seul au milieu
     c.width = wl * k; c.height = hl * k;
     const x = c.getContext("2d") as CanvasRenderingContext2D;
     x.scale(k, k);
     x.save(); x.translate(11 - 6, hl / 2 - hl * 0.29); x.scale((hl * 0.58) / 24, (hl * 0.58) / 24);
     x.lineWidth = 1.4 / ((hl * 0.58) / 24); x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = o.sel > 0.5 ? "#ffffff" : "#bfeaff"; x.stroke(icones[o.gi]); x.restore();
     const lsx = x as unknown as { letterSpacing: string };
-    lsx.letterSpacing = "1px"; x.fillStyle = "#fff"; x.font = `600 ${o.fs}px Orbitron,Consolas,monospace`; x.textBaseline = "middle"; x.textAlign = "left"; x.fillText(o.titre, 24, hl / 2 - hl * 0.12);
-    lsx.letterSpacing = "0.6px"; x.fillStyle = "rgba(130,225,255,.9)"; x.font = "600 6.5px Rajdhani,Consolas,monospace"; x.fillText(o.sous, 24, hl / 2 + hl * 0.28);
+    lsx.letterSpacing = "1px"; x.fillStyle = "#fff"; x.font = `600 ${o.fs}px Orbitron,Consolas,monospace`; x.textBaseline = "middle"; x.textAlign = "left"; x.fillText(o.titre, 24, o.hl ? hl / 2 : hl / 2 - hl * 0.12);
+    lsx.letterSpacing = "0.6px"; x.fillStyle = "rgba(130,225,255,.9)"; x.font = "600 6.5px Rajdhani,Consolas,monospace"; if (!o.hl) x.fillText(o.sous, 24, hl / 2 + hl * 0.28);
     if (o.badge) {   // dans le coin haut droit de la carte, sans toucher au titre
       lsx.letterSpacing = "0.5px"; x.font = "700 6px Rajdhani,Consolas,monospace";
       const bw = x.measureText(o.badge[0]).width + 12, bx = wl - bw - 6, by = 2, ok = o.badge[1];
@@ -198,15 +198,18 @@ export function initMenuRoue(): void {
     const clipHaut = TOP0 + ry0 * 0.6 + 4, clipBas = BY - ry0 - 12, R = RX * 0.9, DEP = ry0 * 0.9, y0 = TOP0 + ry0 + 22;
     const pivot = (x: number): number => 1 - Math.pow(1 - cl(x / 0.38, 0, 1), 3);
     const fondu = (yy: number): number => cl((yy + hb / 2 - clipHaut) / (gap * 0.8), 0, 1) * cl((clipBas - (yy + hb / 2)) / (gap * 0.8), 0, 1);
-    const colO = ouv >= 0 ? col(ouv) : -1, rs = ouv >= 0 ? ouv - colO * NLIG : 0, sousO = ouv >= 0 ? CATEGORIES[ouv].sous.slice(0, NSOUS) : [];
-    const defil = Math.max(0, rs - 1) * gap * expand;
+    const colO = ouv >= 0 ? col(ouv) : -1, rs = ouv >= 0 ? ouv - colO * NLIG : 0, sousO = ouv >= 0 ? CATEGORIES[ouv].sous : [];
+    // Toutes les sous-catégories tiennent sous leur catégorie : elle monte à la première ligne s'il le faut, puis les cartes se resserrent
+    const nS = sousO.length, place = clipBas - y0 - 0.6 * gap - hb / 2, haut = (nS + 1) * gap <= place ? Math.min(rs, 1) : 0;
+    const gS = nS > 1 ? Math.min(gap, (place - (haut + 1) * gap) / (nS - 1)) : gap;   // la première reste à un rang entier sous sa catégorie
+    const defil = (ouv >= 0 ? rs - haut : 0) * gap * expand;
     const elements: { z: number; f: () => void }[] = [];
     CATEGORIES.forEach((cat, i) => {
       const cl_ = col(i), r = i - cl_ * NLIG, p = pivot(tt - tNiv - 0.08 - r * 0.045 - cl_ * 0.1);
       if (p <= 0) return;
       const dth = (hash(i * 7.3) - 0.5) * 0.3, demi = 0.72 + hash(i * 3.1) * 0.3, dh = 0.82 + hash(i * 5.9) * 0.36;
       const th = cl_ * PAS_COL + rho + dth - (1 - p) * (Math.PI / 2);
-      const yy0 = cl_ === colO ? y0 + r * gap - defil + (r > rs ? expand * sousO.length * gap : 0) : y0 + r * gap, hc = hb * dh, y = yy0 + (hb - hc) / 2;
+      const yy0 = cl_ === colO ? y0 + r * gap - defil + (r > rs ? expand * (gap + (nS - 1) * gS) : 0) : y0 + r * gap, hc = hb * dh, y = yy0 + (hb - hc) / 2;
       const a = aff * cl(p * 3, 0, 1) * fondu(y), estSel = i === sel || i === ouv;
       if (a <= 0.01) return;
       const o: Opts = { demi, R, dep: DEP, titre: t(cat.nom), sous: cat.sous.slice(0, 2).map((k) => norm(t(k.nom))).join(" · "), gi: i, sel: estSel ? 1 : 0, fs: 9.5, badge: badgeDe(cat.nom) };
@@ -215,10 +218,12 @@ export function initMenuRoue(): void {
     if (ouv >= 0 && expand > 0.01) sousO.forEach((sub, i) => {
       const p = expandCible ? pivot(tt - tExp - 0.1 - i * 0.09) : 1;
       if (p <= 0) return;
-      const th = colO * PAS_COL + rho + 0.3 - (1 - p) * (Math.PI / 2), y = y0 + rs * gap - defil + (i + 1) * gap * expand, a = aff * cl(p * 3, 0, 1) * fondu(y) * Math.min(1, expand * 3);
+      const th = colO * PAS_COL + rho + 0.3 - (1 - p) * (Math.PI / 2), y = y0 + rs * gap - defil + (gap + i * gS) * expand, a = aff * cl(p * 3, 0, 1) * fondu(y) * Math.min(1, expand * 3);
       if (a <= 0.01) return;
       const o: Opts = { demi: 0.7, R, dep: DEP, titre: norm(t(sub.nom)), sous: t(CATEGORIES[ouv].nom), gi: ouv, sel: i === selSous ? 1 : 0, fs: 8.5, badge: null };
-      elements.push({ z: Math.cos(th), f: () => bande(th, y, hb - 2, a, o, { cat: ouv, sous: i }) });
+      const hs = Math.min(hb - 2, gS - 1);
+      if (hs < 20) { o.hl = Math.round(hs); o.fs = Math.min(8.5, o.hl * 0.75); }
+      elements.push({ z: Math.cos(th), f: () => bande(th, y, hs, a, o, { cat: ouv, sous: i }) });
     });
     g.save(); g.beginPath(); g.rect(CX - RX - 6, clipHaut, 2 * RX + 12, clipBas - clipHaut); g.clip();
     elements.sort((u, v) => u.z - v.z).forEach((e) => e.f());
@@ -233,7 +238,7 @@ export function initMenuRoue(): void {
     if (cle === apercuCle) return;
     apercuCle = cle;
     const esc = (v: string): string => v.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-    const lignes = cat.sous.slice(0, 8).map((k, j) => `<li class="${ouv >= 0 && j === selSous ? "on" : ""}">${esc(t(k.nom))}</li>`).join("");
+    const lignes = cat.sous.map((k, j) => `<li class="${ouv >= 0 && j === selSous ? "on" : ""}">${esc(t(k.nom))}</li>`).join("");
     apercu.innerHTML = `<div class="ma-titre">${esc(t("APERÇU"))} · ${esc(t(cat.nom))}</div>${b ? `<div class="ma-live ${b[1] ? "ok" : ""}">${esc(b[0])}</div>` : ""}<ul>${lignes}</ul>`
       + `<div class="ma-aide">${esc(t("CLIC : OUVRIR · MOLETTE : TOURNER · ÉCHAP : FERMER"))}</div>`;
   }
@@ -290,7 +295,7 @@ export function initMenuRoue(): void {
   const pointer = (e: MouseEvent): void => { sx = (e.clientX - origX) / s; sy = (e.clientY - origY) / s; };
   let tDefil = 0;   // dernier défilement (molette / flèches) : pendant 700 ms, bouger la souris ne reprend pas la main sur la sélection
   cv.addEventListener("mousemove", () => { if (performance.now() - tDefil > 700) survol = true; });
-  const sousVue = (): number => (ouv >= 0 ? Math.min(NSOUS, CATEGORIES[ouv].sous.length) : 0);
+  const sousVue = (): number => (ouv >= 0 ? CATEGORIES[ouv].sous.length : 0);
   cv.addEventListener("mousemove", pointer);
   cv.addEventListener("mouseleave", () => { sx = -1; });
   cv.addEventListener("click", (e) => {

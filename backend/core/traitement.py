@@ -122,7 +122,7 @@ _INTERJECTIONS = {
 # répond à toute phrase ressemblant à un ancien échange) reste en tout dernier.
 _ORDRE_RESOLVEURS = [
     # Commandes précises (phrases ou mots-clés explicites)
-    "resoudre_repetition", "resoudre_guide", "resoudre_documents", "resoudre_services", "resoudre_quota_stt", "resoudre_cout_llm", "resoudre_briefing", "resoudre_journal", "resoudre_sauvegarde", "resoudre_macros", "resoudre_presse_papiers", "resoudre_dictee", "resoudre_conversation", "resoudre_habitudes", "resoudre_ecran", "resoudre_voix_roles", "resoudre_reunion", "resoudre_suivi", "resoudre_memoire_vivante", "resoudre_appareils", "resoudre_agent_web", "resoudre_agent_pc", "resoudre_langue", "resoudre_musique", "resoudre_dom_hud", "resoudre_developpement", "resoudre_uninstaller_localement", "resoudre_local_mode",
+    "resoudre_repetition", "resoudre_audio_cibles", "resoudre_perso", "resoudre_protection", "resoudre_alimentation", "resoudre_maison", "resoudre_guide", "resoudre_documents", "resoudre_services", "resoudre_quota_stt", "resoudre_cout_llm", "resoudre_briefing", "resoudre_journal", "resoudre_sauvegarde", "resoudre_macros", "resoudre_presse_papiers", "resoudre_dictee", "resoudre_conversation", "resoudre_habitudes", "resoudre_ecran", "resoudre_voix_roles", "resoudre_reunion", "resoudre_suivi", "resoudre_memoire_vivante", "resoudre_appareils", "resoudre_agent_web", "resoudre_agent_pc", "resoudre_langue", "resoudre_musique", "resoudre_dom_hud", "resoudre_developpement", "resoudre_uninstaller_localement", "resoudre_local_mode",
     "resoudre_lancer_enigme", "resoudre_os_autopilot", "resoudre_creation_plugin",
     "resoudre_generation_document", "resoudre_images_locales", "resoudre_modifier_image",
     "resoudre_recipe", "resoudre_connexions_reseau", "resoudre_vue_de_dieu",
@@ -143,7 +143,7 @@ _ORDRE_RESOLVEURS = [
 # code ou des fichiers. (Les commandes sensibles de commandes_locales — coffre-fort,
 # compétences, fermeture des navigateurs — vérifient le locuteur elles-mêmes.)
 _INTERDITS_INVITE = {
-    "resoudre_os_autopilot", "resoudre_creation_plugin", "resoudre_dev_swarm",
+    "resoudre_os_autopilot", "resoudre_creation_plugin", "resoudre_dev_swarm", "resoudre_audio_cibles", "resoudre_perso", "resoudre_protection", "resoudre_alimentation", "resoudre_maison",
     "resoudre_lance_sandbox", "resoudre_creation_site_web", "resoudre_uninstaller_localement",
     "resoudre_local_mode", "resoudre_generation_document", "resoudre_modifier_image",
     "resoudre_memoire_locale", "resoudre_developpement", "resoudre_steam_jeux",
@@ -205,8 +205,9 @@ def _consigner_commande(texte, resolveur):
     try:
         from core import audit_log
         audit_log.consigner("commande", texte=str(texte).strip()[:80], resolveur=resolveur)
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/traitement.py:208", _exc_silencieuse)
 
 
 async def _resoudre_localement(texte_utilisateur):
@@ -268,8 +269,9 @@ async def gerer_reponse_ia(texte_utilisateur, from_voice=False, de_confiance=Fal
         shared.is_thinking = False
         try:
             await envoyer_etat_hud("idle")
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/traitement.py:271", _exc_silencieuse)
 
 
 async def _traiter_reponse_ia_impl(texte_utilisateur, from_voice=False, de_confiance=False, profil=None):
@@ -278,8 +280,9 @@ async def _traiter_reponse_ia_impl(texte_utilisateur, from_voice=False, de_confi
     try:   # « répète » : une nouvelle commande ouvre un nouveau tour de parole (core/repeter.py)
         from core.repeter import nouveau_tour
         nouveau_tour()
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/traitement.py:281", _exc_silencieuse)
 
     # Une confirmation d'action destructrice est en attente : "oui"/"non" doit
     # la résoudre immédiatement, AVANT le verrou de traitement (traiter_lock),
@@ -416,8 +419,9 @@ async def _traiter_reponse_ia_impl(texte_utilisateur, from_voice=False, de_confi
                 if action and action != "auto_memoriser":
                     contient_action_systeme = True
                     break
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("core/traitement.py:419", _exc_silencieuse)
 
         # 2. PAROLE (avant d'exécuter les actions pour respecter l'ordre naturel d'énonciation)
         texte_a_parler = "" if contient_action_systeme else reponse_propre

@@ -314,6 +314,7 @@ from core.micro import surveiller_claps
 from core.lancement import afficher_statut_services, ouvrir_interface
 from module.antivirus_live import boucle_surveillance_av
 from module.domotique_sim import broadcast_ha_stats, update_homepods_metadata_loop
+from module import maison
 from module.system_stats import diffuser_stats_systeme
 import module.cortex_service  # noqa: F401  (abonnement aux nouveaux souvenirs du cortex 3D)
 
@@ -372,6 +373,7 @@ def demarrer_ia():
         asyncio.create_task(diffuser_stats_systeme())
         asyncio.create_task(broadcast_weather_stats())
         asyncio.create_task(broadcast_music_stats())
+        maison.initialiser_etats()
         asyncio.create_task(broadcast_ha_stats())
         asyncio.create_task(update_homepods_metadata_loop())
         asyncio.create_task(boucle_surveillance_av())

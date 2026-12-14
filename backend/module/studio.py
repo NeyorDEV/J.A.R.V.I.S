@@ -141,8 +141,9 @@ class AgentDev:
         if self._panneau:
             try:
                 self._panneau(self._etat(texte, actif))
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as _exc_silencieuse:  # noqa: BLE001
+                from core.trace_erreurs import noter
+                noter("module/studio.py:144", _exc_silencieuse)
 
     def _contenus(self, demande: str, tours: list):
         return contenus_tours("Demande", demande, tours, self._image)
@@ -163,8 +164,9 @@ class AgentDev:
             texte = await resumer(self._client, self._modeles, contenus, config)
             if texte:
                 return f"Je m'arrête ({raison}). " + texte + " " + self.outils.bilan()
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as _exc_silencieuse:  # noqa: BLE001
+            from core.trace_erreurs import noter
+            noter("module/studio.py:166", _exc_silencieuse)
         return f"Je m'arrête : {raison}, sans résultat concluant."
 
     async def executer(self, demande: str) -> str:
@@ -252,8 +254,9 @@ def arreter() -> bool:
         if ex is not None:
             ex.arreter_tout()
         _courant.outils.arreter_apercu_sync()
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as _exc_silencieuse:  # noqa: BLE001
+        from core.trace_erreurs import noter
+        noter("module/studio.py:255", _exc_silencieuse)
     return True
 
 
@@ -305,8 +308,9 @@ async def lancer(demande: str, projet: "str | None" = None) -> "str | None":
         try:
             from core.web_bridge import diffuser_web_sync
             diffuser_web_sync({"action": "studio_etat", **etat_hud})
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as _exc_silencieuse:  # noqa: BLE001
+            from core.trace_erreurs import noter
+            noter("module/studio.py:308", _exc_silencieuse)
 
     modeles = ["gemini-4-hydrogen"] + [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m]
     outils = OutilsDev(projets, nom, confirmer, audit_log.consigner, executeur=ExecuteurDocker(), ctx_docker=etat_docker, hote=studio_hote.executer)
@@ -323,8 +327,9 @@ async def lancer(demande: str, projet: "str | None" = None) -> "str | None":
         try:
             outils.executeur.arreter_tout()
             outils.arreter_apercu_sync()
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as _exc_silencieuse:  # noqa: BLE001
+            from core.trace_erreurs import noter
+            noter("module/studio.py:326", _exc_silencieuse)
         _courant = None
     audit_log.consigner("studio_fin", projet=nom, etapes=agent.etape, jetons=agent.jetons)
     mv_sources.alimenter("studio", f"Projet « {nom} » : {demande[:200]}. Résultat : {resultat}")

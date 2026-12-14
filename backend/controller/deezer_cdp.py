@@ -79,8 +79,9 @@ async def _attendre(corps_js, params=None, timeout=10, intervalle=0.3):
             v = await evaluer(corps_js, params)
             if v:
                 return v
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/deezer_cdp.py:82", _exc_silencieuse)
         await asyncio.sleep(intervalle)
     return None
 

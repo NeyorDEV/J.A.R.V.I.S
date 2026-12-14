@@ -12,7 +12,9 @@ def _relire_listes():
         try:
             with open(_LISTES_PATH, "r", encoding="utf-8") as f:
                 return json.load(f)
-        except: pass
+        except BaseException as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("plugins/list_manager.py:15", _exc_silencieuse)
     return {"courses": [], "notes": [], "todo": []}
 
 def _ecrire_listes(data):
@@ -21,7 +23,9 @@ def _ecrire_listes(data):
         os.makedirs(os.path.dirname(_LISTES_PATH), exist_ok=True)
         with open(_LISTES_PATH, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=4, ensure_ascii=False)
-    except: pass
+    except BaseException as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("plugins/list_manager.py:24", _exc_silencieuse)
 
 async def _notifier_web():
     """Notifie le frontend d'ouvrir le panneau courses et lui envoie la liste à jour."""
@@ -38,6 +42,8 @@ async def resoudre_listes_locales(texte):
     t = texte.strip().strip('"').strip("'").lower().strip()
     if "google" in t or "tasks" in t:
         return None
+    if re.search(r"\bfichier\b", t):
+        return None   # « ouvre / analyse le fichier notes » : un fichier du PC, pas la liste de notes
     data = _relire_listes()
     
     # 1. AJOUT
@@ -111,6 +117,19 @@ async def resoudre_listes_locales(texte):
         await _notifier_web()
         return f"La liste de courses a été vidée{nom_virgule()}."
 
+    # Vider toutes les notes ou toutes les tâches (la liste de courses a son bloc plus haut) : confirmation, le fichier est réécrit
+    for cle, motif, nom in (("notes", r"\bmes notes\b|\btoutes (?:mes|les) notes\b|\bma liste de notes\b", "toutes vos notes"),
+                            ("todo", r"\bmes t[âa]ches\b|\btoutes (?:mes|les) t[âa]ches\b|\bma liste de t[âa]ches\b|\bma to-?do\b", "toute votre liste de tâches")):
+        if re.search(motif, t) and re.search(r"\b(vide|vider|efface|effacer|supprime|supprimer)\b", t):
+            if not data.get(cle):
+                return f"Cette liste est déjà vide{nom_virgule()}."
+            from core.confirmation import demander_confirmation
+            if not await demander_confirmation(None, f"Effacer {nom} ?"):
+                return f"D'accord{nom_virgule()}, je les laisse telles quelles."
+            data[cle] = []
+            _ecrire_listes(data)
+            return f"C'est fait{nom_virgule()}, {nom} {'ont' if cle == 'notes' else 'a'} été effacée{'s' if cle == 'notes' else ''}."
+
     is_read = any(k in t for k in ["qu'est-ce qu'il y a", "affiche", "montre", "lire", "lis ", "ouvre", "y'a quoi", "y a quoi", "qu'est-ce que j'ai", "quoi dans", "contenu", "liste"])
 
     if is_course and (is_read or t in ["courses", "mes courses"]):
@@ -119,6 +138,8 @@ async def resoudre_listes_locales(texte):
         if not items: return f"Votre liste de courses est vide{nom_virgule()}."
         items_propres = [i.replace("[x] ", "✓ ") if i.startswith("[x] ") else f"• {i}" for i in items]
         return f"Voici votre liste de courses : " + ", ".join(items_propres)
+    elif re.search(r"\bmes t[âa]ches\b|\bma liste de t[âa]ches\b|\bma to-?do\b", t) and is_read and data.get("todo"):
+        return "Voici vos tâches : " + ", ".join(data["todo"]) + "."
     elif is_note and is_read:
         items = data.get("notes", [])
         if not items: return f"Vous n'avez aucune note enregistrée{nom_virgule()}."

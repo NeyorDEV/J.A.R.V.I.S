@@ -195,5 +195,6 @@ def commande_locale() -> None:
     try:
         if _session is not None and _session.actif():
             _session.effacer()
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as _exc_silencieuse:  # noqa: BLE001
+        from core.trace_erreurs import noter
+        noter("module/ecran_session.py:198", _exc_silencieuse)

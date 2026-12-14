@@ -82,7 +82,9 @@ async def ws_get_settings(websocket, data):
                     if _propre.lower() in ["microphone", ""]:
                         continue
                     _raw.append({"index": _i, "clean_name": _propre})
-            except: pass
+            except BaseException as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("core/ws_reglages.py:85", _exc_silencieuse)
         _pya.terminate()
         # Déduplication par longueur décroissante
         _raw.sort(key=lambda d: len(d["clean_name"]), reverse=True)
@@ -95,7 +97,9 @@ async def ws_get_settings(websocket, data):
                 _filtered.append(_dev)
         _filtered.sort(key=lambda d: d["index"])
         mic_list = [{"index": d["index"], "name": d["clean_name"]} for d in _filtered]
-    except: pass
+    except BaseException as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/ws_reglages.py:98", _exc_silencieuse)
     config_data["mic_list"] = mic_list
 
     # Infos en lecture seule pour les pièces éclatées des réglages (voix, mot d'éveil, profils vocaux)
@@ -112,8 +116,9 @@ async def ws_get_settings(websocket, data):
             _dossier = os.path.join(_rep, _nom)
             if os.path.isdir(_dossier):
                 profils.append({"nom": _nom, "echantillons": len([f for f in os.listdir(_dossier) if f.startswith("sample_") and f.endswith(".npy") and ".court_" not in f])})
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/ws_reglages.py:115", _exc_silencieuse)
     config_data["profils_vocaux"] = profils
 
     await websocket.send(json.dumps({"type": "settings_data", "data": config_data}))
@@ -184,5 +189,7 @@ async def ws_update_settings(websocket, data):
     try:
         from controller.app_launcher import _charger_custom_apps
         _charger_custom_apps()
-    except: pass
+    except BaseException as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/ws_reglages.py:187", _exc_silencieuse)
     print("[WEB] Paramètres enregistrés.")

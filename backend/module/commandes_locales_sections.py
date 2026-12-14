@@ -21,6 +21,7 @@ from core.web_bridge import _safe_ws_send
 from core import module_catalogue
 from module.file_manager import disposer_fenetres_dossiers, afficher_dossier
 from core.interlocuteur import nom_espace, nom_virgule
+from module import maison
 
 # Fermeture forcée permise si la demande de fermeture est ignorée au bout de 3 s : musique,
 # messageries, lanceurs (ils se cachent dans la zone de notification au lieu de quitter).
@@ -128,16 +129,22 @@ async def _commandes_identite_hud(t):
     if any(k in t for k in [
         "affiche ma maison", "affiche la maison", "carte domotique", "mode carte 3d", "mode carte", 
         "carte 3d", "affiche la carte 3d", "affiche la carte de la maison", "affiche la carte domotique", 
-        "ma maison 3d"
+        "ma maison 3d", "maison 3d", "maison en 3d", "vue 3d de la maison", "ouvre la maison", "ouvre ma maison"
     ]):
         module_catalogue.annoncer("JEUX ET 3D", "Maison 3D")
+        if not maison.charger()["pieces"]:
+            return (f"Vous n'avez pas encore de maison 3D{nom_virgule()}. Dites « crée ma maison : » puis décrivez vos pièces. "
+                    "Le plan sera approximatif : des corrections seront à faire.")
+        _safe_ws_send(maison.message_hud())
         _safe_ws_send(json.dumps({"action": "open_domotic_map"}))
         return f"Déploiement de la carte domotique 3D{nom_virgule()}."
 
     # --- RECHERCHE SÉMANTIQUE VISUELLE CORTEX ---
-    if any(p in t for p in ["cherche dans mon cortex", "cherche dans le cortex", "trouve dans mon cortex", "trouve dans le cortex"]):
+    _prefixes_cortex = ["cherche dans mon cortex", "cherche dans le cortex", "trouve dans mon cortex", "trouve dans le cortex",
+                        "cherche dans mes souvenirs", "trouve dans mes souvenirs", "cherche dans mon cerveau"]
+    if any(p in t for p in _prefixes_cortex):
         query = t
-        for prefix in ["cherche dans mon cortex", "cherche dans le cortex", "trouve dans mon cortex", "trouve dans le cortex"]:
+        for prefix in _prefixes_cortex:
             if prefix in query:
                 query = query.replace(prefix, "").strip()
         query = query.replace("?", "").strip()
@@ -316,7 +323,9 @@ async def _commandes_apps_musique(t):
                     with open(_p, "r", encoding="utf-8") as _f:
                         cfg_temp = _j.load(_f)
                         musique_lien = cfg_temp.get("musique_lien")
-            except: pass
+            except BaseException as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("module/commandes_locales_sections.py:319", _exc_silencieuse)
 
             if musique_lien:
                 musique_lien_lower = musique_lien.lower()
@@ -331,7 +340,9 @@ async def _commandes_apps_musique(t):
                         ok = await asyncio.to_thread(spotify_jouer_playlist, musique_lien)   # time.sleep(3 à 7 s) dedans : hors de la boucle
                         if ok:
                             return f"C'est parti{nom_espace()}, je lance votre musique sur Spotify."
-                    except: pass
+                    except BaseException as _exc_silencieuse:
+                        from core.trace_erreurs import noter
+                        noter("module/commandes_locales_sections.py:334", _exc_silencieuse)
                     return f"Je n'ai pas réussi à ouvrir Spotify{nom_virgule()}."
                 elif "deezer" in musique_lien_lower:
                     ok = await deezer_lancer_playlist(musique_lien)
@@ -422,8 +433,9 @@ async def _commandes_apps_musique(t):
             if shared.CONNECTED_CLIENTS:
                 try:
                     await asyncio.gather(*[ws.send(json.dumps(msg)) for ws in shared.CONNECTED_CLIENTS], return_exceptions=True)
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("module/commandes_locales_sections.py:425", _exc_silencieuse)
 
         if any(m in t for m in ["verrouille", "ferme", "bloque"]):
             voice_vault.lock_vault()

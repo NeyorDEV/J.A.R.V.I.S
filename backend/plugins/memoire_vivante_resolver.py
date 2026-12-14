@@ -28,16 +28,18 @@ def _annoncer(categorie: str, sous: str) -> None:
     try:
         from core import module_catalogue
         module_catalogue.annoncer(categorie, sous)
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as _exc_silencieuse:  # noqa: BLE001
+        from core.trace_erreurs import noter
+        noter("plugins/memoire_vivante_resolver.py:31", _exc_silencieuse)
 
 
 def _diffuser(msg: dict) -> None:
     try:
         from core.web_bridge import diffuser_web_sync
         diffuser_web_sync(msg)
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as _exc_silencieuse:  # noqa: BLE001
+        from core.trace_erreurs import noter
+        noter("plugins/memoire_vivante_resolver.py:39", _exc_silencieuse)
 
 # mot de la phrase -> source (une phrase peut en citer plusieurs)
 _MOTS = [

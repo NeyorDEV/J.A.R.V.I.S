@@ -188,8 +188,9 @@ class UIAReel(UIA):
             return f"Aucun élément n°{ref} : relis la fenêtre."
         try:
             c.GetExpandCollapsePattern().Expand()
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as _exc_silencieuse:  # noqa: BLE001
+            from core.trace_erreurs import noter
+            noter("module/agent_pc_uia.py:191", _exc_silencieuse)
         item = c.ListItemControl(SubName=option)
         if item.Exists(1, 0.2):
             item.Click(simulateMove=False)

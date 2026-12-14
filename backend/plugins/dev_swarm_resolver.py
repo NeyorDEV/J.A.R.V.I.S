@@ -257,8 +257,9 @@ async def diffuser_dev_swarm(data):
         async def send_safe(ws):
             try:
                 await asyncio.wait_for(ws.send(msg), timeout=2.0)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("plugins/dev_swarm_resolver.py:260", _exc_silencieuse)
                 
         await asyncio.gather(*[send_safe(ws) for ws in builtins.CONNECTED_CLIENTS], return_exceptions=True)
 
@@ -519,8 +520,9 @@ async def process_generated_images(code_text: str, project_dir: str) -> str:
                 "action": "website_builder_update",
                 "images_count": {"generated": images_generated_count, "total": max(images_generated_count, images_total_count)}
             }))
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("plugins/dev_swarm_resolver.py:522", _exc_silencieuse)
 
     return code_text
 
@@ -697,8 +699,9 @@ Réponds uniquement avec un objet JSON valide :
                     try:
                         with open(full_f, 'r', encoding='utf-8', errors='ignore') as f_in:
                             written_files[rel_f] = f_in.read()
-                    except Exception:
-                        pass
+                    except Exception as _exc_silencieuse:
+                        from core.trace_erreurs import noter
+                        noter("plugins/dev_swarm_resolver.py:700", _exc_silencieuse)
 
     logs = [f"[{time.strftime('%H:%M:%S')}] [PM] Architecture '{project_name}' validée ({len(files_list)} fichiers) dans {project_dir}"]
 
@@ -1051,8 +1054,9 @@ Renvoye le code corrigé complet sans aucun bloc markdown."""
         
     try:
         os.startfile(project_dir)
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("plugins/dev_swarm_resolver.py:1054", _exc_silencieuse)
 
 async def resoudre_dev_swarm(cmd):
     """Résout et intercepte les commandes d'essaim d'agents."""

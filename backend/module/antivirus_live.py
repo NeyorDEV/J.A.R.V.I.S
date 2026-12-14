@@ -19,8 +19,9 @@ def _alerter(menace, phrase, quarantaine=None):
                                              return_exceptions=True))
     try:
         parler(phrase)
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/antivirus_live.py:22", _exc_silencieuse)
 
 
 async def boucle_surveillance_av():
@@ -105,8 +106,9 @@ async def boucle_surveillance_av():
                                             # Rendre le fichier modifiable/supprimable
                                             try:
                                                 os.chmod(filepath, stat.S_IWRITE)
-                                            except Exception:
-                                                pass
+                                            except Exception as _exc_silencieuse:
+                                                from core.trace_erreurs import noter
+                                                noter("module/antivirus_live.py:108", _exc_silencieuse)
 
                                             # Déplacer vers quarantaine
                                             quarantine_dir = os.path.join(shared.RACINE_PROJET, "quarantine")

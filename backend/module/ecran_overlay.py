@@ -196,8 +196,9 @@ class Overlay:
         racine.after(30, pomper)
         try:
             racine.mainloop()
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as _exc_silencieuse:  # noqa: BLE001
+            from core.trace_erreurs import noter
+            noter("module/ecran_overlay.py:199", _exc_silencieuse)
         self._ok = False
 
 

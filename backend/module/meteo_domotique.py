@@ -121,8 +121,9 @@ def get_meteo_fallback_wttr_sync(city_name):
             desc_fr = translations.get(desc.lower(), desc.lower())
             temp = round(float(curr.get("temp_C", 0)))
             return f"À {city_name}, il fait {temp} degrés et le ciel est {desc_fr}. C'est tout."
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/meteo_domotique.py:124", _exc_silencieuse)
     return None
 
 def meteo_du_moment(ville=None):

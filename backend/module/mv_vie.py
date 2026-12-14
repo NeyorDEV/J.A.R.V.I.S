@@ -82,9 +82,10 @@ def estomper(base: Base, maintenant: float | None = None) -> int:
 
 def confirmer_les_repetes(base: Base, fois: int = 3) -> int:
     """Un fait revu `fois` fois est une certitude : il ne s'estompe plus. C'est ainsi que JARVIS retient seul, sans validation."""
-    n = base._un("SELECT COUNT(*) FROM faits WHERE etat='actif' AND confirme=0 AND usages>=?", (fois,))[0]
+    sources = "source IN ('conversation', 'fait')"   # un agenda ou un mail rejoué, ou un élément de file repris après un plantage, n'est pas l'utilisateur qui se répète
+    n = base._un(f"SELECT COUNT(*) FROM faits WHERE etat='actif' AND confirme=0 AND usages>=? AND {sources}", (fois,))[0]
     if n:
-        base._ecrire("UPDATE faits SET confirme=1 WHERE etat='actif' AND confirme=0 AND usages>=?", (fois,))
+        base._ecrire(f"UPDATE faits SET confirme=1 WHERE etat='actif' AND confirme=0 AND usages>=? AND {sources}", (fois,))
     return n
 
 
@@ -92,7 +93,7 @@ def archiver_le_bruit(base: Base) -> int:
     """Passe à l'archive (jamais supprimé) les faits automatiques qui ne sont pas durables : même filtre qu'à l'extraction, appliqué aux anciens faits. Les faits confirmés et ceux du profil restent."""
     from module.mv_extraction import fait_durable
     n = 0
-    for fid, texte, source in base._tous("SELECT id, texte, source FROM faits WHERE etat='actif' AND confirme=0 AND source<>'profil'"):
+    for fid, texte, source in base._tous("SELECT id, texte, source FROM faits WHERE etat='actif' AND confirme=0 AND source NOT IN ('profil', 'fait')"):
         if not fait_durable(texte, source):
             base._ecrire("UPDATE faits SET etat='archive' WHERE id=?", (fid,))
             n += 1

@@ -1,11 +1,12 @@
 /* ============================================================
    domotic_map.ts — Carte Domotique 3D Immersive (Simulation)
-   Modélise la vraie maison de Neyor sur 3 niveaux verticaux.
+   Dessine la maison décrite par l'utilisateur (backend : module/maison.py).
    Prend en charge l'interaction gestuelle AR & la navigation souris.
    ============================================================ */
 
 import * as THREE from 'three';
 import { geste2Mains } from "./gestes_deux_mains";
+import { boutonMaison } from "./hud/maison_saisie";
 
 // ── Types & Configuration ─────────────────────────────────────
 
@@ -24,75 +25,42 @@ export interface RoomData {
   pos: THREE.Vector3;
   size: THREE.Vector3;
   color: number;
+  mots?: string[];     // mots qui désignent la pièce dans les noms Home Assistant
+  sansSol?: boolean;   // pièce ouverte dans une autre : ni sol ni étiquette
 }
 
-export const ROOMS: RoomData[] = [
-  // Level 1: Premier Étage (Y = 0)
-  { id: 'salon', name: 'SÉJOUR', level: 0, pos: new THREE.Vector3(0, 0, -0.5), size: new THREE.Vector3(5.0, 0.8, 5.0), color: 0x00e5ff },
-  { id: 'cuisine', name: 'CUISINE', level: 0, pos: new THREE.Vector3(-1.25, 0, -1.75), size: new THREE.Vector3(2.5, 0.8, 2.5), color: 0x00e5ff },
-  { id: 'parents', name: 'CHAMBRE PARENTS', level: 0, pos: new THREE.Vector3(0.8, 0, -4.1), size: new THREE.Vector3(2.6, 0.8, 2.2), color: 0x00e5ff },
-  { id: 'veranda', name: 'VÉRANDA', level: 0, pos: new THREE.Vector3(3.8, 0, 0), size: new THREE.Vector3(2.6, 0.8, 3.0), color: 0x00e5ff },
+// La maison vient du backend (data/maison.json, message « maison_plan ») : vide tant que l'utilisateur ne l'a pas créée.
+export const ROOMS: RoomData[] = [];
+export const DEVICES: DeviceNodeData[] = [];
+export const NIVEAUX: Record<string, string> = {};   // noms d'étage choisis, clé = niveau
+let escaliers: number[][] = [];
+let version = "";
 
-  // Level 0: RDC (Y = -2.5) - Positionné sous le 2ème étage à gauche
-  { id: 'garage', name: 'GARAGE', level: -1, pos: new THREE.Vector3(-6.5, -2.5, 0.0), size: new THREE.Vector3(4.5, 0.8, 6.0), color: 0x00e5ff },
-
-  // Level 2: Deuxième Étage (Y = 2.5) - Aligné à gauche de l'escalier montant (X = -4.5)
-  { id: 'couloir', name: 'COULOIR', level: 1, pos: new THREE.Vector3(-5.8, 2.5, -0.4), size: new THREE.Vector3(1.5, 0.8, 3.2), color: 0x00e5ff },
-  { id: 'chambre_1', name: 'MA CHAMBRE', level: 1, pos: new THREE.Vector3(-7.9, 2.5, -1.9), size: new THREE.Vector3(2.2, 0.8, 5.0), color: 0x00e5ff },
-  { id: 'chambre_2', name: 'CHAMBRE 2', level: 1, pos: new THREE.Vector3(-7.0, 2.5, 2.4), size: new THREE.Vector3(3.8, 0.8, 2.4), color: 0x00e5ff },
-  { id: 'sdb', name: 'SALLE DE BAIN', level: 1, pos: new THREE.Vector3(-5.4, 2.5, -3.2), size: new THREE.Vector3(2.2, 0.8, 2.4), color: 0x00e5ff },
-  { id: 'toilettes', name: 'WC', level: 1, pos: new THREE.Vector3(-4.45, 2.5, -1.4), size: new THREE.Vector3(1.2, 0.8, 1.2), color: 0x00e5ff }
-];
-
-export const DEVICES: DeviceNodeData[] = [
-  // Salon
-  { id: 'light.salon', name: 'Salon Principal', type: 'light', room: 'salon', relPos: new THREE.Vector3(0, 0.3, 0) },
-  { id: 'light.plafond', name: 'Plafond Salon', type: 'light', room: 'salon', relPos: new THREE.Vector3(-1.2, 0.3, -1.0) },
-  { id: 'light.canapes', name: 'Lumière Canapés', type: 'light', room: 'salon', relPos: new THREE.Vector3(1.2, 0.3, 1.0) },
-  { id: 'light.lampadaire', name: 'Lampadaire', type: 'light', room: 'salon', relPos: new THREE.Vector3(-1.8, 0.2, 1.2) },
-  { id: 'switch.prise_salon', name: 'Prise TV', type: 'plug', room: 'salon', relPos: new THREE.Vector3(1.8, -0.2, -1.2) },
-  { id: 'temp.salon', name: 'Temp Salon', type: 'sensor', room: 'salon', relPos: new THREE.Vector3(0, -0.2, 1.2) },
-
-  // Cuisine
-  { id: 'light.lsc_smart_led_strip_rgbic_cctic_5m', name: 'LED Strip Cuisine', type: 'light', room: 'cuisine', relPos: new THREE.Vector3(0, 0.3, 0) },
-  { id: 'light.cuisine_2', name: 'Cuisine Secondaire', type: 'light', room: 'cuisine', relPos: new THREE.Vector3(-0.6, 0.3, -0.6) },
-  { id: 'switch.prise_cuisine', name: 'Cafetière', type: 'plug', room: 'cuisine', relPos: new THREE.Vector3(0.6, -0.2, 0.6) },
-  { id: 'temp.cuisine', name: 'Temp Cuisine', type: 'sensor', room: 'cuisine', relPos: new THREE.Vector3(0.6, -0.2, -0.6) },
-
-  // Chambre Parents
-  { id: 'light.chambre_parentale', name: 'Chambre Parents', type: 'light', room: 'parents', relPos: new THREE.Vector3(0, 0.3, 0) },
-  { id: 'light.plafond_2', name: 'Liseuse Parents', type: 'light', room: 'parents', relPos: new THREE.Vector3(-0.7, 0.3, 0.7) },
-  { id: 'temp.parents', name: 'Temp Parents', type: 'sensor', room: 'parents', relPos: new THREE.Vector3(0.7, -0.2, -0.7) },
-
-  // Véranda
-  { id: 'light.veranda', name: 'Véranda', type: 'light', room: 'veranda', relPos: new THREE.Vector3(0, 0.3, 0) },
-  { id: 'temp.veranda', name: 'Temp Véranda', type: 'sensor', room: 'veranda', relPos: new THREE.Vector3(0, -0.2, 0.8) },
-
-  // Garage
-  { id: 'light.garage', name: 'Garage', type: 'light', room: 'garage', relPos: new THREE.Vector3(0, 0.3, 0) },
-  { id: 'temp.garage', name: 'Temp Garage', type: 'sensor', room: 'garage', relPos: new THREE.Vector3(0, -0.2, 1.5) },
-
-  // Couloir
-  { id: 'light.couloir', name: 'Couloir', type: 'light', room: 'couloir', relPos: new THREE.Vector3(0, 0.3, 0) },
-  { id: 'temp.couloir', name: 'Temp Couloir', type: 'sensor', room: 'couloir', relPos: new THREE.Vector3(0, -0.2, 1.0) },
-
-  // Ma chambre
-  { id: 'light.chambre_1', name: 'Ma Chambre', type: 'light', room: 'chambre_1', relPos: new THREE.Vector3(0, 0.3, 0) },
-  { id: 'temp.chambre_1', name: 'Temp Ma Chambre', type: 'sensor', room: 'chambre_1', relPos: new THREE.Vector3(0.5, -0.2, -0.5) },
-
-  // Chambre 2
-  { id: 'light.chambre_2', name: 'Chambre 2', type: 'light', room: 'chambre_2', relPos: new THREE.Vector3(0, 0.3, 0) },
-  { id: 'temp.chambre_2', name: 'Temp Chambre 2', type: 'sensor', room: 'chambre_2', relPos: new THREE.Vector3(0.5, -0.2, -0.5) },
-
-  // SdB & WC
-  { id: 'light.sdb', name: 'SdB Étage', type: 'light', room: 'sdb', relPos: new THREE.Vector3(0, 0.3, 0) },
-  { id: 'temp.sdb', name: 'Temp SdB Étage', type: 'sensor', room: 'sdb', relPos: new THREE.Vector3(0.5, -0.2, -0.5) },
-  { id: 'light.toilettes', name: 'WC Étage', type: 'light', room: 'toilettes', relPos: new THREE.Vector3(0, 0.3, 0) },
-
-  // HomePods (Haut-Parleurs)
-  { id: 'media_player.homepod_salon', name: 'HomePod Séjour', type: 'speaker', room: 'salon', relPos: new THREE.Vector3(1.5, -0.1, -1.2) },
-  { id: 'media_player.homepod_chambre', name: 'HomePod Ma Chambre', type: 'speaker', room: 'chambre_1', relPos: new THREE.Vector3(-0.6, -0.1, 0.8) }
-];
+/** Remplace le plan. Rend vrai s'il a changé. */
+export function chargerMaison(plan: any): boolean {
+  const brut = JSON.stringify(plan);
+  if (brut === version) return false;
+  version = brut;
+  ROOMS.length = 0; DEVICES.length = 0;
+  for (const p of plan.pieces ?? []) {
+    ROOMS.push({ id: p.id, name: p.nom, level: p.niveau, pos: new THREE.Vector3(p.x, p.niveau * 2.5, p.z),
+      size: new THREE.Vector3(p.largeur, 0.8, p.profondeur), color: 0x00e5ff, mots: p.mots, sansSol: p.sans_sol });
+  }
+  // Un appareil sans position est posé en rond autour du centre de sa pièce.
+  const rang: Record<string, number> = {};
+  for (const a of plan.appareils ?? []) {
+    const piece = ROOMS.find((r) => r.id === a.piece);
+    if (!piece) continue;
+    const n = (rang[a.piece] = (rang[a.piece] ?? -1) + 1), angle = n * 2.4, rayon = n ? Math.min(piece.size.x, piece.size.z) * 0.3 : 0;
+    const rel = a.rel ? new THREE.Vector3(...(a.rel as [number, number, number]))
+      : new THREE.Vector3(Math.cos(angle) * rayon, a.type === "light" ? 0.3 : -0.2, Math.sin(angle) * rayon);
+    DEVICES.push({ id: a.id, name: a.nom, type: a.type, room: a.piece, relPos: rel });
+  }
+  for (const k of Object.keys(NIVEAUX)) delete NIVEAUX[k];
+  Object.assign(NIVEAUX, plan.niveaux ?? {});
+  escaliers = plan.escaliers ?? [];
+  return true;
+}
 
 const COLORS = {
   wireframe: 0x00e5ff,
@@ -356,6 +324,7 @@ export class DomoticMap {
 
   // Bannière HUD Simulation
   private hudBanner: HTMLDivElement | null = null;
+  private saisie: HTMLElement | null = null;
 
   // Suivi gestuel (MediaPipe Gestures v2)
   private lastTwoPos0: THREE.Vector3 | null = null;
@@ -432,8 +401,8 @@ export class DomoticMap {
       roomGroup.add(wireframe);
       this.roomWalls.set(r.id, wireframe);
 
-      // B. Sol semi-transparent (uniquement si ce n'est pas la cuisine)
-      if (r.id !== 'cuisine') {
+      // B. Sol semi-transparent
+      if (!r.sansSol) {
         const floorGeo = new THREE.PlaneGeometry(r.size.x, r.size.z);
         const floorMat = new THREE.MeshBasicMaterial({
           color: COLORS.wireframe,
@@ -506,11 +475,7 @@ export class DomoticMap {
   }
 
   private _buildStaircases() {
-    // 1. Escalier de gauche descendant : Salon Y=0 -> Garage Y=-2.5 (Placé à Z = -0.2, juste à côté de la cuisine)
-    this._createStairsLine(new THREE.Vector3(-2.2, 0, -0.2), new THREE.Vector3(-4.5, -2.5, -0.2));
-
-    // 2. Escalier de gauche montant : Salon Y=0 -> Couloir Y=2.5 (Placé à Z = 0.2, juste à côté de l'autre escalier)
-    this._createStairsLine(new THREE.Vector3(-2.2, 0, 0.2), new THREE.Vector3(-4.5, 2.5, 0.2));
+    for (const [x1, y1, z1, x2, y2, z2] of escaliers) this._createStairsLine(new THREE.Vector3(x1, y1, z1), new THREE.Vector3(x2, y2, z2));
   }
 
   private _createStairsLine(start: THREE.Vector3, end: THREE.Vector3) {
@@ -601,27 +566,8 @@ export class DomoticMap {
   }
 
   animateAudioRouting(sourceRoom: string, destRoom: string) {
-    const roomMap: Record<string, string> = {
-      'salon': 'salon',
-      'sejour': 'salon',
-      'séjour': 'salon',
-      'chambre': 'chambre_1',
-      'ma chambre': 'chambre_1',
-      'chambre 2': 'chambre_2',
-      'salle de jeux': 'chambre_2',
-      'jeux': 'chambre_2',
-      'chambre parentale': 'parents',
-      'parents': 'parents',
-      'cuisine': 'cuisine',
-      'veranda': 'veranda',
-      'garage': 'garage',
-      'couloir': 'couloir',
-      'sdb': 'sdb',
-      'salle de bain': 'sdb'
-    };
-
-    const srcId = roomMap[sourceRoom.toLowerCase()] || sourceRoom;
-    const destId = roomMap[destRoom.toLowerCase()] || destRoom;
+    const trouver = (nom: string) => ROOMS.find((r) => [r.id, r.name, ...(r.mots ?? [])].some((m) => m.toLowerCase() === nom.toLowerCase()))?.id ?? nom;
+    const srcId = trouver(sourceRoom), destId = trouver(destRoom);
 
     const startPos = new THREE.Vector3();
     const endPos = new THREE.Vector3();
@@ -991,6 +937,19 @@ export class DomoticMap {
     this.deviceNodes.forEach(node => node.update(dt, time));
   }
 
+  /** Plan modifié (« corrige ma maison ») : la vue ouverte est redessinée. */
+  reconstruire() {
+    if (!this.active) return;
+    this._clearScene();
+    this.group.clear();   // les escaliers ne sont suivis nulle part ailleurs
+    this.scene.add(this.group);   // _clearScene l'a retiré de la scène
+    this._buildRooms();
+    this._buildStaircases();
+    this._buildDevices();
+    this._send('domotic_list');
+    this._createBoutonMaison();   // créer -> corriger dès qu'un plan existe
+  }
+
   private _clearScene() {
     this.deviceNodes.forEach((node) => {
       this.group.remove(node.group);
@@ -1043,16 +1002,25 @@ export class DomoticMap {
     this.hudBanner.style.fontFamily = "'Courier New', monospace";
     this.hudBanner.style.fontSize = '11px';
     this.hudBanner.style.letterSpacing = '2px';
-    this.hudBanner.style.zIndex = '120';
+    this.hudBanner.style.zIndex = '10000';   // au-dessus de la vue 3D (#holo-overlay : 9999)
     this.hudBanner.style.borderRadius = '4px';
     this.hudBanner.style.textShadow = '0 0 10px rgba(255, 140, 0, 0.5)';
     this.hudBanner.style.backdropFilter = 'blur(10px)';
     this.hudBanner.textContent = '◈ PROTOCOLE_SIMULATION_DOMOTIQUE_ACTIF ◈';
 
     document.body.appendChild(this.hudBanner);
+    this._createBoutonMaison();
+  }
+
+  private _createBoutonMaison() {
+    this.saisie?.remove();
+    this.saisie = boutonMaison(ROOMS.length > 0, (text) => { if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ type: 'user_input', text })); });
+    document.body.appendChild(this.saisie);
   }
 
   private _removeHudBanner() {
+    this.saisie?.remove();
+    this.saisie = null;
     if (this.hudBanner && this.hudBanner.parentNode) {
       this.hudBanner.parentNode.removeChild(this.hudBanner);
       this.hudBanner = null;

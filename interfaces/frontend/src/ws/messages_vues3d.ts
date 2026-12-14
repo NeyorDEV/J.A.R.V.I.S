@@ -1,4 +1,6 @@
 import { cardManager } from "../cards";
+import { chargerMaison } from "../domotic_map";
+import { rafraichirPieces } from "../hud/eclate";
 import { handleHAMessage } from "../ha_dashboard";
 import { updateMusicUI, updateWeatherUI } from "../widgets";
 import { majPrevisions, type Previsions } from "../weather_vues";
@@ -114,6 +116,14 @@ export function handleVues3DMessage(data: JarvisMessage): boolean {
   }
 
   // ── Domotic Map 3D ──
+
+  if (data.action === "maison_plan") {
+    if (chargerMaison(data)) {
+      (window as any)._domoticMap?.reconstruire();
+      rafraichirPieces("domotique");
+    }
+    return true;
+  }
 
   if (data.action === "domotic_map_update") {
     const domMap = (window as any)._domoticMap;

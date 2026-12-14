@@ -34,8 +34,9 @@ def _localiser_exe(noms_exe: list, chemins_hints: list = None) -> str:
                     p = os.path.expandvars(path.strip('"'))
                     if os.path.exists(p):
                         return p
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("controller/app_launcher.py:37", _exc_silencieuse)
     except ImportError:
         pass
 
@@ -67,8 +68,9 @@ def _demarrer_appli_travail(label: str, noms_exe: list,
             try:
                 subprocess.Popen([env_val])
                 return True
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/app_launcher.py:70", _exc_silencieuse)
 
     # Détection automatique (registre → PATH → hints)
     exe_path = _localiser_exe(noms_exe, chemins_hints)
@@ -76,8 +78,9 @@ def _demarrer_appli_travail(label: str, noms_exe: list,
         try:
             subprocess.Popen([exe_path])
             return True
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/app_launcher.py:79", _exc_silencieuse)
 
     # Pas trouvé — on log silencieusement, aucune popup Windows
     print(f"[BOULOT] {label} absent de ce PC (registre, PATH et emplacements usuels sans résultat)")
@@ -106,8 +109,9 @@ def _arreter_appli(noms_process: list, forcer: bool = False):
             try:
                 if (proc.info['name'] or "").lower() in cibles:
                     trouves.append(proc)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/app_launcher.py:109", _exc_silencieuse)
         return trouves
 
     if not vivants():
@@ -122,8 +126,9 @@ def _arreter_appli(noms_process: list, forcer: bool = False):
         for proc in vivants():
             try:
                 proc.kill()
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/app_launcher.py:125", _exc_silencieuse)
         time.sleep(0.5)
     return not vivants()
 

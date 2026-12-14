@@ -9,7 +9,6 @@ import asyncio
 import builtins
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,8 +21,17 @@ RACINE = racine_isolee.creer()   # copie jetable : le banc n'écrit jamais dans 
 sys.path.insert(0, os.path.join(RACINE, "backend"))
 sys.path.insert(0, os.path.join(RACINE, "tools"))
 os.chdir(RACINE)
+# Données de la copie jetable que certaines phrases de la palette supposent (jamais celles de l'utilisateur : ni mémoire, ni mails)
+import shutil
+os.makedirs(os.path.join(RACINE, "data"), exist_ok=True)
+json.dump({"macros": [{"nom": "mode cinéma", "etapes": ["baisse la lumière du salon", "lance netflix sur la télé"]}]},
+          open(os.path.join(RACINE, "data", "macros.json"), "w", encoding="utf-8"), ensure_ascii=False)
+if os.path.isdir(os.path.join(racine_isolee.VRAIE, "data", "skills")):
+    shutil.copytree(os.path.join(racine_isolee.VRAIE, "data", "skills"), os.path.join(RACINE, "data", "skills"))
 
+LLM = bool(os.environ.get("BANC_LLM"))   # vrai Gemini (seul hôte réseau ouvert) ; les actions qu'il choisit sont notées, jamais exécutées
 EFFETS = []
+ACTIONS_IA = []
 
 
 def note(*x):
@@ -44,8 +52,11 @@ pyautogui.screenshot = lambda *a, **k: note("screenshot", a)
 
 import core.shared as shared
 builtins.CONNECTED_CLIENTS = shared.CONNECTED_CLIENTS
-builtins.parler = lambda *a, **k: note("parler", a[0] if a else "")
+import core.parole as _parole
+_parole.parler = lambda *a, **k: note("parler", a[0] if a else "")   # plus de builtins.parler : les plugins appellent core.parole.parler
 import core.web_bridge  # noqa: F401  (builtins send_web_*)
+import gardes
+gardes.installer(note, RACINE, hotes_ok=["generativelanguage.googleapis.com"] if LLM else [])   # réseau, processus, clavier, suppressions, confirmations, agents : tout est bloqué et noté « GARDE: » (avant le chargement des plugins)
 import module.alarm_manager as am
 am.ALARM_FILE = os.path.join(tempfile.mkdtemp(), "alarmes.json")
 
@@ -63,7 +74,18 @@ async def _tvvol(d, s=5): note("tv_volume", d, s); return "TV_VOLUME"
 tv.tv_volume = _tvvol
 tv.rechercher_sur_youtube = lambda r: None
 async def _nos(*a, **k): pass
-tv.asyncio.sleep = _nos
+
+
+class _AsyncioSans:
+    """asyncio du module visé seulement (modifier asyncio lui-même changeait toute la chaîne : plus de create_task pour les agents)."""
+    def __init__(self, **remplacements):
+        self.__dict__.update(remplacements)
+
+    def __getattr__(self, nom):
+        return getattr(asyncio, nom)
+
+
+tv.asyncio = _AsyncioSans(sleep=_nos)
 
 import module.commandes_locales_sections as cls
 import module.commandes_locales as cl
@@ -126,7 +148,7 @@ nr.get_radar_summary = lambda d: "RADAR"
 import module.echecs_local as el
 async def _diff(d): note("echecs", d.get("action"))
 el.diffuser_echecs = _diff
-el.asyncio.create_task = lambda c: c.close()
+el.asyncio = _AsyncioSans(create_task=lambda c: c.close())
 
 import plugins.document_generator_resolver as dgr
 for _n in dir(dgr):
@@ -142,7 +164,17 @@ for _n in dir(gl):
     if _n.startswith(("_position", "geocode", "nom_lieu")) and callable(getattr(gl, _n)):
         async def _geo(*a, _n=_n, **k): note("globe", _n); return None
         setattr(gl, _n, _geo)
-builtins.geocode_lieu_detaille = lambda *a, **k: None
+import unicodedata
+_VILLES = {"tokyo": (35.68, 139.69), "paris": (48.85, 2.35), "lyon": (45.76, 4.84), "nantes": (47.22, -1.55), "saint-etienne": (45.43, 4.39), "annecy": (45.9, 6.13)}
+
+
+async def _geocode_banc(nom, *a, **k):
+    """Géocodage sans réseau : quelques villes connues, le reste est introuvable."""
+    cle = "".join(c for c in unicodedata.normalize("NFD", str(nom).lower()) if unicodedata.category(c) != "Mn").strip()
+    if cle in _VILLES:
+        return {"nom": str(nom), "lat": _VILLES[cle][0], "lon": _VILLES[cle][1], "importance": 0.9, "rang": 16}
+    return None
+gl.geocode_lieu_detaille = builtins.geocode_lieu_detaille = core.web_bridge.geocode_lieu_detaille = _geocode_banc
 
 import plugins.recipe_resolver as rr  # noqa: F401
 
@@ -150,6 +182,23 @@ import core.module_catalogue as mc
 ANNONCES = []
 mc._safe_ws_send = lambda m: ANNONCES.append(json.loads(m))   # annonces module_trouve au HUD, captées au lieu d'être envoyées
 builtins.client = None  # aucun appel Gemini
+import core.speech as _speech_mod
+_parler_banc = lambda texte="", *a, **k: EFFETS.append("parler " + str(texte)[:220])
+
+if LLM:
+    from dotenv import dotenv_values
+    from google import genai
+    _cle = dotenv_values(os.path.join(racine_isolee.VRAIE, ".env")).get("GEMINI_API_KEY", "")   # seule clé lue : ni Groq, ni Claude, ni les autres
+    assert _cle, "GEMINI_API_KEY absente du .env"
+    shared.GEMINI_API_KEY, shared.gemini_actif = _cle, True
+    shared.client = builtins.client = genai.Client(api_key=_cle)
+    import core.llm_chat as _lc
+    _lc.est_connecte_internet = lambda: True
+    import core.mesure_gemini as _mg
+    _mg.installer()
+    async def _noter_action(action, data, block, texte, reponse_propre):
+        ACTIONS_IA.append(block[:200])
+    tr.executer_action = _noter_action
 
 
 def reinitialiser():
@@ -168,14 +217,27 @@ async def passer(phrase):
     ANNONCES.clear()
     reinitialiser()
     try:
+        if LLM:
+            ACTIONS_IA.clear()
+            shared.historique.clear()
+            await tr._traiter_reponse_ia_impl(phrase)
+            return {"parole": [e[7:] for e in EFFETS if e.startswith("parler")][:4], "actions": list(ACTIONS_IA), "gardes": [e for e in EFFETS if e.startswith("GARDE:")]}
         rep = await tr._resoudre_localement(phrase)
     except Exception as e:
         rep = f"EXCEPTION {type(e).__name__}: {e}"
     effets = [e for e in EFFETS if not e.startswith("parler")]
     return {"resolveur": tr.dernier_resolveur if rep else None,
-            "reponse": (str(rep)[:70] if rep else None), "effets": effets[:4],
+            "reponse": (str(rep)[:70] if rep else None), "effets": effets[:4], "gardes": [e for e in effets if e.startswith("GARDE:")],
             "module": ([ANNONCES[-1]["categorie"], ANNONCES[-1]["sous"]] if ANNONCES else None)}
 
+
+# Toute la parole est captée, quel que soit le module qui l'a importée (« from core.speech import parler » fige la fonction d'origine)
+_vraie_parler = _speech_mod.parler
+_speech_mod.parler = _parler_banc
+_parole.parler = _parler_banc
+for _m in list(sys.modules.values()):
+    if getattr(_m, "parler", None) is _vraie_parler or getattr(_m, "parler", None) is _parole.parler:
+        _m.parler = _parler_banc
 
 PHRASES = [l.strip() for l in open(os.environ.get("BANC_PHRASES") or os.path.join(os.path.dirname(__file__), "phrases_banc.txt"), encoding="utf-8")
            if l.strip() and not l.startswith("#")]

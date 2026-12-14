@@ -48,8 +48,9 @@ def recenser_applications():
                                         "nom": name,
                                         "chemin": target_path
                                     })
-                        except Exception:
-                            pass
+                        except Exception as _exc_silencieuse:
+                            from core.trace_erreurs import noter
+                            noter("controller/actions_pc.py:51", _exc_silencieuse)
         shell = None
         apps.sort(key=lambda x: x["nom"].lower())
     except Exception as e:
@@ -57,8 +58,9 @@ def recenser_applications():
     finally:
         try:
             pythoncom.CoUninitialize()
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/actions_pc.py:60", _exc_silencieuse)
         
     return apps
 

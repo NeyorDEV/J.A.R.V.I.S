@@ -41,8 +41,9 @@ def formater_erreur_courte(e):
                             return msg
                         elif data.get("message"):
                             return data.get("message")
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("core/api_quota.py:44", _exc_silencieuse)
         return err_str[:117] + "..."
     return err_str
 
@@ -102,8 +103,9 @@ class GestionnaireQuotas:
         try:
             from core.alertes_service import signaler_moteur_en_pause
             signaler_moteur_en_pause(api_name, duration)
-        except Exception:
-            pass   # la carte du HUD est un plus : jamais d'erreur ici
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter   # la carte du HUD est un plus : jamais d'erreur ici
+            noter("core/api_quota.py:105", _exc_silencieuse)
 
     def pause_restante(self, api_name: str) -> int:
         """Secondes avant la reprise de l'API (0 si elle est disponible)."""

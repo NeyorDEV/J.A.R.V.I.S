@@ -167,8 +167,9 @@ def _noter(source: str, traduit: str) -> None:
             os.makedirs(os.path.dirname(_CACHE_FICHIER), exist_ok=True)
             with open(_CACHE_FICHIER, "w", encoding="utf-8") as f:
                 json.dump(cache, f, ensure_ascii=False)
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("core/i18n.py:170", _exc_silencieuse)
 
 
 _CONSIGNE = ("Translate the French sentence(s) spoken by JARVIS, a polite British-butler AI assistant, into natural, concise English. Keep names, numbers, units, "

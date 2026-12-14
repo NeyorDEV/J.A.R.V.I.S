@@ -305,5 +305,6 @@ def arreter() -> None:
         try:
             s.shutdown()
             s.server_close()
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as _exc_silencieuse:  # noqa: BLE001
+            from core.trace_erreurs import noter
+            noter("module/gev_radar_fr.py:308", _exc_silencieuse)

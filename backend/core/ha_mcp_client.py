@@ -39,8 +39,9 @@ def _carte_ha_injoignable() -> None:
     try:
         from core.alertes_service import signaler_home_assistant_injoignable
         signaler_home_assistant_injoignable()
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/ha_mcp_client.py:42", _exc_silencieuse)
 
 
 def ha_mcp_configure() -> bool:

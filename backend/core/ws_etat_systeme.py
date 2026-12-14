@@ -39,8 +39,9 @@ def _moteurs():
     try:
         from core.api_quota import _quota_mgr
         gem_cles = [k for k in list(_quota_mgr._cooldowns) if k.startswith("gemini")]
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/ws_etat_systeme.py:42", _exc_silencieuse)
     gem_pause = max([_pause(k) for k in gem_cles] or [0])
     gem_ok = bool(getattr(shared, "client", None))
     liste.append({"id": "gemini", "nom": "Gemini", "detail": dernier if dernier.startswith("Gemini") else "",
@@ -57,8 +58,9 @@ def _moteurs():
                           "detail": e.label[e.label.find("(") + 1:-1] if "(" in e.label else "",
                           "etat": "absent" if not ok else "pause" if pause else "actif" if actif else "pret",
                           "pause": pause})
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/ws_etat_systeme.py:60", _exc_silencieuse)
 
     grok = bool(getattr(shared, "grok_client", None))
     liste.append({"id": "grok", "nom": "Grok", "detail": "", "pause": _pause("grok"),
@@ -75,8 +77,9 @@ def _ressources():
         import psutil
         res["cpu"] = psutil.cpu_percent(None)
         res["ram"] = psutil.virtual_memory().percent
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/ws_etat_systeme.py:78", _exc_silencieuse)
     c = _console()
     if c and c.gpu:
         res["gpu"], res["vram"] = c.gpu
@@ -103,8 +106,9 @@ def _ressources():
         temps = getattr(psutil, "sensors_temperatures", lambda: {})() or {}
         mesures = [t.current for liste in temps.values() for t in liste if t.current]
         res["temperature"] = round(max(mesures)) if mesures else None   # Windows n'expose pas ces capteurs : None
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/ws_etat_systeme.py:106", _exc_silencieuse)
     return res
 
 
@@ -128,8 +132,9 @@ def collecter_etat():
         vm = sys.modules.get("module.vector_memory")
         if vm and getattr(vm, "_collection", None):
             souvenirs = vm._collection.count()
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("core/ws_etat_systeme.py:131", _exc_silencieuse)
     musique = getattr(shared, "MUSIQUE_EN_COURS", None) or {}
     return {
         "type": "system_status",

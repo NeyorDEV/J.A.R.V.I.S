@@ -71,8 +71,9 @@ def _initialize_com():
     except Exception:
         try:
             ctypes.windll.ole32.CoInitialize(None)
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/deezer_controller.py:74", _exc_silencieuse)
 
 def _get_deezer_pids():
     """Récupère rapidement les PIDs de Deezer.exe via les processus actifs."""
@@ -88,8 +89,9 @@ def _get_deezer_pids():
                     p = psutil.Process(pid)
                     if 'deezer' in p.name().lower():
                         valides.append(pid)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:91", _exc_silencieuse)
         if valides:
             return valides
             
@@ -98,8 +100,9 @@ def _get_deezer_pids():
         try:
             if proc.info['name'] and 'deezer' in proc.info['name'].lower():
                 deezer_pids.append(proc.info['pid'])
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/deezer_controller.py:101", _exc_silencieuse)
             
     _cached_deezer_pids = deezer_pids
     return deezer_pids
@@ -127,21 +130,25 @@ def get_deezer_main_control():
                             c_class = win32gui.GetClassName(child_hwnd)
                             if c_class == "Chrome_RenderWidgetHostHWND":
                                 render_hwnds.append(child_hwnd)
-                        except Exception:
-                            pass
+                        except Exception as _exc_silencieuse:
+                            from core.trace_erreurs import noter
+                            noter("controller/deezer_controller.py:130", _exc_silencieuse)
                         return True
                     try:
                         win32gui.EnumChildWindows(hwnd, child_callback, None)
-                    except Exception:
-                        pass
-            except Exception:
-                pass
+                    except Exception as _exc_silencieuse:
+                        from core.trace_erreurs import noter
+                        noter("controller/deezer_controller.py:135", _exc_silencieuse)
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:137", _exc_silencieuse)
             return True
 
         try:
             win32gui.EnumWindows(enum_windows_callback, None)
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/deezer_controller.py:143", _exc_silencieuse)
         
         best_ctrl = None
         max_buttons = -1
@@ -150,8 +157,9 @@ def get_deezer_main_control():
             try:
                 # Activer l'accessibilité Chromium
                 win32gui.SendMessage(r_hwnd, 0x003D, 0, 0xFFFFFFFC)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:153", _exc_silencieuse)
                 
             try:
                 ctrl = auto.ControlFromHandle(r_hwnd)
@@ -168,8 +176,9 @@ def get_deezer_main_control():
                     if buttons_count > max_buttons:
                         max_buttons = buttons_count
                         best_ctrl = ctrl
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:171", _exc_silencieuse)
                 
         return best_ctrl
     except Exception as e:
@@ -220,13 +229,15 @@ def prevent_focus_theft():
                         classname = win32gui.GetClassName(hwnd)
                         if "Chrome_WidgetWin" in classname:
                             hwnds.append(hwnd)
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("controller/deezer_controller.py:223", _exc_silencieuse)
                 return True
             try:
                 win32gui.EnumWindows(enum_windows_callback, None)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:228", _exc_silencieuse)
             
             for hwnd in hwnds:
                 try:
@@ -238,8 +249,9 @@ def prevent_focus_theft():
                                               win32con.SWP_NOZORDER | win32con.SWP_FRAMECHANGED | 
                                               win32con.SWP_NOACTIVATE)
                         modified_hwnds.append((hwnd, style))
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("controller/deezer_controller.py:241", _exc_silencieuse)
     except Exception as e:
         print(f"[DEEZER UIA] Échec prevent_focus_theft : {e}")
         
@@ -255,8 +267,9 @@ def prevent_focus_theft():
                                       win32con.SWP_NOMOVE | win32con.SWP_NOSIZE | 
                                       win32con.SWP_NOZORDER | win32con.SWP_FRAMECHANGED | 
                                       win32con.SWP_NOACTIVATE)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:258", _exc_silencieuse)
 
 def _fenetre_deezer(hwnd):
     """Vrai si la fenêtre appartient au processus Deezer."""
@@ -277,8 +290,9 @@ def _garder_focus_utilisateur():
     try:
         import win32gui
         avant = win32gui.GetForegroundWindow()
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("controller/deezer_controller.py:280", _exc_silencieuse)
     try:
         yield
     finally:
@@ -287,8 +301,9 @@ def _garder_focus_utilisateur():
                 time.sleep(0.3)
                 if _fenetre_deezer(win32gui.GetForegroundWindow()):
                     _restore_focus(avant)
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/deezer_controller.py:290", _exc_silencieuse)
 
 def reparer_fenetres_deezer():
     """Rend les fenêtres de Deezer de nouveau affichables si une opération en arrière-plan les a
@@ -323,8 +338,9 @@ def reparer_fenetres_deezer():
                 if h in reparees:
                     win32gui.SetWindowPos(h, 0, 0, 0, 0, 0, win32con.SWP_NOMOVE | win32con.SWP_NOSIZE
                                           | win32con.SWP_NOZORDER | win32con.SWP_FRAMECHANGED | win32con.SWP_NOACTIVATE)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:326", _exc_silencieuse)
             return True
 
         win32gui.EnumWindows(examiner, None)
@@ -394,8 +410,9 @@ def _clic_control(btn):
         try:
             import win32gui
             hwnd_before = win32gui.GetForegroundWindow()
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/deezer_controller.py:397", _exc_silencieuse)
 
         try:
             rect = btn.BoundingRectangle
@@ -414,8 +431,9 @@ def _clic_control(btn):
                     if active_now != hwnd_before and hwnd_before != 0:
                         _restore_focus(hwnd_before)
                     return True
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:417", _exc_silencieuse)
 
             # 2. InvokePattern
             try:
@@ -423,8 +441,9 @@ def _clic_control(btn):
                 if pattern and pattern.Invoke():
                     _restore_focus(hwnd_before)
                     return True
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:426", _exc_silencieuse)
 
             # Pas de clic souris réel en secours : il faudrait afficher Deezer, ce qui
             # dérangerait l'utilisateur (en pleine partie, par exemple).
@@ -450,8 +469,9 @@ def find_player_button(deezer_ctrl, button_names):
                     rect = control.BoundingRectangle
                     if rect.right - rect.left > 0 and rect.top >= limite:
                         (exacts if name in button_names else partiels).append(control)
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("controller/deezer_controller.py:453", _exc_silencieuse)
         for child in control.GetChildren():
             _collect_buttons(child)
 
@@ -475,8 +495,9 @@ def find_page_play_button(deezer_ctrl, button_names, sous=None):
                     rect = control.BoundingRectangle
                     if rect.right - rect.left > 0 and rect.top < limite and (sous is None or rect.top >= sous):
                         candidats.append((name not in button_names, rect.top, rect.left, control))
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("controller/deezer_controller.py:478", _exc_silencieuse)
         for child in control.GetChildren():
             _collect_buttons(child)
 
@@ -518,8 +539,9 @@ def _attendre_titre_page(titre, timeout=12):
                 _walk(ctrl)
                 if trouve:
                     return trouve[0]
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/deezer_controller.py:521", _exc_silencieuse)
         time.sleep(0.3)
     return None
 
@@ -540,8 +562,9 @@ def _verifier_lecture(titre=None, artiste=None, timeout=8):
                 if (find_player_button(ctrl, NOMS_BOUTON_PAUSE)
                         and (not titre_n or titre_n in f_n) and (not artiste_n or artiste_n in f_n)):
                     return True
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/deezer_controller.py:543", _exc_silencieuse)
         time.sleep(0.4)
     print(f"[DEEZER] Lecture non confirmée (attendu : {titre or '-'} / {artiste or '-'} ; fenêtre : {fenetre})")
     return False
@@ -573,8 +596,9 @@ def _uia_clic_bouton_page_dynamique(noms_boutons, timeout=12, wait_for_title=Non
                     print(f"[DEEZER UIA] Clic sur le bouton de la page : '{btn.Name}'")
                     if _clic_control(btn):
                         return True
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/deezer_controller.py:576", _exc_silencieuse)
         time.sleep(0.3)
     return False
 
@@ -661,8 +685,9 @@ def _uia_taper_dans_recherche(query):
                     val_pat.SetValue(query)
                     time.sleep(1.8)
                     return True
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:664", _exc_silencieuse)
                 
             # Tenter via LegacyIAccessiblePattern
             try:
@@ -671,8 +696,9 @@ def _uia_taper_dans_recherche(query):
                     legacy_pat.SetValue(query)
                     time.sleep(1.8)
                     return True
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:674", _exc_silencieuse)
                 
     except Exception as e:
         print(f"[DEEZER UIA] Échec saisie recherche : {e}")
@@ -699,13 +725,15 @@ def _get_deezer_hwnd_rapide():
                     classname = win32gui.GetClassName(hwnd)
                     if "Chrome_WidgetWin" in classname and not win32gui.GetParent(hwnd):
                         candidats.append(hwnd)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:702", _exc_silencieuse)
             return True
         try:
             win32gui.EnumWindows(_rappel_fenetre, None)
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/deezer_controller.py:707", _exc_silencieuse)
         for hwnd in candidats:
             rendus = []
             def _enfant(child, _):
@@ -715,8 +743,9 @@ def _get_deezer_hwnd_rapide():
                 return True
             try:
                 win32gui.EnumChildWindows(hwnd, _enfant, None)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:718", _exc_silencieuse)
             if rendus:
                 return hwnd
         return candidats[0] if candidats else None
@@ -865,14 +894,16 @@ async def deezer_fermer():
         for p in procs:
             try:
                 p.terminate()
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:868", _exc_silencieuse)
         _, vivants = psutil.wait_procs(procs, timeout=4)
         for p in vivants:
             try:
                 p.kill()
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:874", _exc_silencieuse)
         psutil.wait_procs(vivants, timeout=3)
         return [p for p in procs if p.is_running()]
     restants = await asyncio.to_thread(_fermer)
@@ -919,8 +950,9 @@ class _GardeFenetres:
                 win32gui.SetWindowLong(h, win32con.GWL_EXSTYLE, ex | win32con.WS_EX_NOACTIVATE | win32con.WS_EX_LAYERED | win32con.WS_EX_TRANSPARENT)
                 win32gui.SetLayeredWindowAttributes(h, 0, 0, win32con.LWA_ALPHA)
                 self._vues[h] = ex
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:922", _exc_silencieuse)
             return True
 
         while not self._arret.is_set():
@@ -930,8 +962,9 @@ class _GardeFenetres:
             if pids:
                 try:
                     win32gui.EnumWindows(examiner, None)
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("controller/deezer_controller.py:933", _exc_silencieuse)
             time.sleep(0.005)
 
     def terminer(self):
@@ -944,8 +977,9 @@ class _GardeFenetres:
             try:
                 if win32gui.IsWindowVisible(h):
                     win32gui.ShowWindow(h, win32con.SW_SHOWMINNOACTIVE)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:947", _exc_silencieuse)
         time.sleep(0.25)
         for h, ex in self._vues.items():
             try:
@@ -954,8 +988,9 @@ class _GardeFenetres:
                     win32gui.SetLayeredWindowAttributes(h, 0, 255, win32con.LWA_ALPHA)
                 win32gui.SetWindowPos(h, 0, 0, 0, 0, 0, win32con.SWP_NOMOVE | win32con.SWP_NOSIZE | win32con.SWP_NOZORDER
                                       | win32con.SWP_FRAMECHANGED | win32con.SWP_NOACTIVATE)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:957", _exc_silencieuse)
         # La fenêtre a été affichée « non activable » : Windows ne lui a alors créé aucun bouton dans la barre des tâches
         # (seul le raccourci épinglé apparaissait, comme si Deezer n'était pas lancé). La masquer puis la ré-afficher
         # réduite, sans activation, l'inscrit à la barre des tâches sans toucher au focus.
@@ -965,14 +1000,16 @@ class _GardeFenetres:
                     win32gui.ShowWindow(h, win32con.SW_HIDE)
                     time.sleep(0.15)
                     win32gui.ShowWindow(h, win32con.SW_SHOWMINNOACTIVE)
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:968", _exc_silencieuse)
         # Secours : si malgré tout Deezer a pris le focus, on le rend à la fenêtre d'avant
         try:
             if self._avant and not _fenetre_deezer(self._avant) and _fenetre_deezer(win32gui.GetForegroundWindow()):
                 _restore_focus(self._avant)
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/deezer_controller.py:974", _exc_silencieuse)
 
 
 _verrou_lancement = None
@@ -1015,8 +1052,9 @@ async def _deezer_pilotable(relancer=True):
             for p in vivants:
                 try:
                     p.kill()
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("controller/deezer_controller.py:1018", _exc_silencieuse)
             _cached_deezer_pids = []
             if vivants:
                 await asyncio.sleep(1.5)
@@ -1111,8 +1149,9 @@ def _trouver_playlist_barre_laterale(requete):
                 if requete in (c.Name or "").lower() and rect.right < 350:
                     trouve.append(c)
                     return
-        except Exception:
-            pass
+        except Exception as _exc_silencieuse:
+            from core.trace_erreurs import noter
+            noter("controller/deezer_controller.py:1114", _exc_silencieuse)
         for child in c.GetChildren():
             _walk(child, depth + 1)
     _walk(deezer_ctrl)
@@ -1401,7 +1440,9 @@ def _sort_playlist_dechronologique(deezer_ctrl):
                 try:
                     dt = datetime.strptime(found[0], "%d/%m/%Y")
                     dates.append(dt)
-                except: pass
+                except BaseException as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("controller/deezer_controller.py:1404", _exc_silencieuse)
                 
         first_dt = None
         current_sort = 'inconnu'
@@ -1438,8 +1479,9 @@ def _trier_si_playlist(uri):
                     header = auto.HeaderControl(searchFromControl=deezer_ctrl, Name="AJOUTÉ")
                     if header.Exists(0.1):
                         break
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("controller/deezer_controller.py:1441", _exc_silencieuse)
             time.sleep(0.5)
             
         if deezer_ctrl:
@@ -1461,8 +1503,9 @@ async def deezer_lancer_playlist(url=None):
                 try:
                     r = await asyncio.to_thread(requests.head, playlist_url, allow_redirects=True, timeout=5)
                     playlist_url = r.url
-                except Exception:
-                    pass
+                except Exception as _exc_silencieuse:
+                    from core.trace_erreurs import noter
+                    noter("controller/deezer_controller.py:1464", _exc_silencieuse)
             m = re.search(r"/(playlist|album|artist|track)/(\d+)", playlist_url)
             if not m:
                 print(f"[DEEZER] Lien non reconnu : {playlist_url}")
@@ -1524,6 +1567,7 @@ def deezer_obtenir_titre_encours():
                     "status": "Playing"
                 }
             return {"title": song_info, "artist": "Deezer", "status": "Playing"}
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("controller/deezer_controller.py:1527", _exc_silencieuse)
     return None

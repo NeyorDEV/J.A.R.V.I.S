@@ -103,8 +103,9 @@ async def _handle_list(data: dict, websocket) -> None:
                         child_count = -1
                         try:
                             child_count = len(list(os.scandir(real_path)))
-                        except Exception:
-                            pass
+                        except Exception as _exc_silencieuse:
+                            from core.trace_erreurs import noter
+                            noter("plugins/spatial_explorer.py:106", _exc_silencieuse)
                         items.append({
                             "name": name,
                             "type": "folder",
@@ -417,7 +418,8 @@ async def handle_spatial_ws(data: dict, websocket) -> None:
                     "success": False,
                     "error": str(e)
                 }))
-            except Exception:
-                pass
+            except Exception as _exc_silencieuse:
+                from core.trace_erreurs import noter
+                noter("plugins/spatial_explorer.py:420", _exc_silencieuse)
     else:
         print(f"[SPATIAL] Action inconnue : {action}")

@@ -116,16 +116,18 @@ def _enregistrer_echec():
     try:
         _ensure_dirs()
         _ecrire_json_atomique(TENTATIVES_FILE, d)
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/voice_vault.py:119", _exc_silencieuse)
 
 
 def _reinitialiser_echecs():
     try:
         if os.path.exists(TENTATIVES_FILE):
             os.remove(TENTATIVES_FILE)
-    except Exception:
-        pass
+    except Exception as _exc_silencieuse:
+        from core.trace_erreurs import noter
+        noter("module/voice_vault.py:127", _exc_silencieuse)
 
 
 def _migrer_vers_nouvelle_derivation(password: str, salt: bytes, ancienne_cle: bytes):
@@ -218,7 +220,9 @@ def unlock_vault(password: str) -> bool:
                     for f in os.listdir(ENCRYPTED_FILES_DIR):
                         if f.endswith(".new"):
                             try: os.remove(os.path.join(ENCRYPTED_FILES_DIR, f))
-                            except Exception: pass
+                            except Exception as _exc_silencieuse:
+                                from core.trace_erreurs import noter
+                                noter("module/voice_vault.py:221", _exc_silencieuse)
             _unlocked_fernet = Fernet(key)
             _is_unlocked = True
             _activite()
