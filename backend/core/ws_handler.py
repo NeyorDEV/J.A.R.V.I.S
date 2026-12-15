@@ -200,6 +200,8 @@ async def gerer_connexion_ws(websocket):
                         agent_pc.arreter()   # et l'agent PC
                         from module import studio
                         studio.arreter()   # et le studio de création
+                        from module import atelier
+                        atelier.arreter()   # et l'atelier 3D
                     except Exception as _exc_silencieuse:
                         from core.trace_erreurs import noter
                         noter("core/ws_handler.py:201", _exc_silencieuse)
@@ -210,6 +212,9 @@ async def gerer_connexion_ws(websocket):
                 elif data.get("type") == "studio_stop":   # bouton ARRÊTER du panneau du studio de création
                     from module import studio
                     studio.arreter()
+                elif str(data.get("type", "")).startswith("atelier_"):   # panneau de l'atelier 3D : régler, version, export, arrêt
+                    from module import atelier_ws
+                    _en_tache_de_fond(atelier_ws.gerer(data))
                 elif data.get("type") == "toggle_mic":
                     shared.MIC_MUTED = not shared.MIC_MUTED
                     await websocket.send(json.dumps({"type": "mic_state", "muted": shared.MIC_MUTED}))

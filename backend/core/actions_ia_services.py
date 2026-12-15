@@ -288,6 +288,14 @@ async def executer_actions_services(action, data, block, texte_utilisateur, repo
             from plugins import studio_resolver
             parler(await studio_resolver.resoudre_studio(f"studio : {demande}"))
 
+    elif action == "atelier_task":
+        demande = data.get("task", "")
+        if not demande:
+            parler(f"Désolé{nom_espace()}, je n'ai pas compris la demande.")
+        else:
+            from plugins import atelier_resolver
+            parler(await atelier_resolver.resoudre_atelier(f"atelier : {demande}") or f"Désolé{nom_espace()}, je n'ai pas pu lancer l'atelier.")
+
     elif action == "fermer_navigateur_agent":
         result = await stop_visual_agent()
         parler(result)

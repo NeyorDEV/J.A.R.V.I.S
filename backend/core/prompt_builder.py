@@ -215,6 +215,12 @@ def composer_prompt_systeme(souvenirs="", texte=None):
         "Utilise 'studio_task' pour CRÉER ou MODIFIER un logiciel (outil, script, programme, appli, bot) ou reprendre un projet existant : l'agent écrit le code, le teste dans un conteneur isolé, le corrige et garde les versions. "
         "Un simple site web vitrine reste au mode site web de l'essaim ; agir sur le PC reste 'pc_agent_task'.\n"
     )))
+    blocs.append(('atelier', r'modelis|3d\b|impression|impriman|embout|engrenage|cao\b|pi[eè]ce m[eé]canique', (
+        "\n\nATELIER 3D (modélisation d'objets pour l'impression) :\n"
+        '{"action": "atelier_task", "task": "l\'objet voulu avec toutes ses cotes connues (type de pièce, dimensions, norme)"}\n'
+        "Utilise 'atelier_task' pour MODÉLISER un objet 3D (pièce mécanique, support, boîtier, engrenage, embout) : JARVIS demande les cotes manquantes, génère la pièce et l'affiche. "
+        "Un logiciel reste 'studio_task' ; une image reste la génération d'image.\n"
+    )))
     blocs.append(('musique', r'spotify|deezer|musique|chanson|titre|playlist|album|artiste|volume|\\bson\\b|joue|jouer|mets|met\\b|pause|stop|suivant|precedent|radio|flow|ecoute|morceau|reprends|reprendre', (
         "\n\nMUSIQUE SPOTIFY (application Windows) :\n"
         '{"action": "spotify_ouvrir"}\n'

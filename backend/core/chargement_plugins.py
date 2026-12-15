@@ -32,6 +32,7 @@ _PLUGINS = [
     "plugins.appareils_resolver",
     "plugins.agent_web_resolver",
     "plugins.agent_pc_resolver",
+    "plugins.atelier_resolver",
     "plugins.studio_resolver",
     "plugins.langue_resolver",
     "plugins.musique_resolver",

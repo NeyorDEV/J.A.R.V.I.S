@@ -237,7 +237,7 @@ def resoudre_confirmation_vocale(texte: str, accord_permis: bool = True) -> bool
     if _pending is None:
         return False
     if _pending.get("libre"):
-        if re.search(r"\b(arrete|stop)\b.*\bagents?\b|^(arrete|stop) tout$", _normaliser_reponse(texte)):
+        if re.search(r"\b(arrete|stop)\b.*\b(agents?|atelier|modelisation)\b|^(arrete|stop) tout$", _normaliser_reponse(texte)):
             if not _pending["future"].done():
                 _pending["future"].set_result(None)
             return False   # « arrête l'agent » suit son cours

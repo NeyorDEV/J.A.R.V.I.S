@@ -71,6 +71,16 @@ _FUNCTION_DECLARATIONS = [
         },
     },
     {
+        "name": "tache_atelier",
+        "description": "MODÉLISER un objet 3D pour l'impression ou la CAO : pièce mécanique, support, boîtier, engrenage, embout, vase, adaptateur (« modélise-moi un embout de tournevis Torx T7 », « fais-moi un support de téléphone en 3D »), "
+                       "ou modifier la pièce en cours. Pas pour un logiciel (tache_studio), ni pour une image ou un dessin.",
+        "parameters": {
+            "type": "object",
+            "properties": {"demande": {"type": "string", "description": "L'objet voulu avec toutes ses cotes connues (type de pièce, dimensions, norme)"}},
+            "required": ["demande"],
+        },
+    },
+    {
         "name": "tache_web",
         "description": "Accomplir une TÂCHE sur des sites web à la place de l'utilisateur : trouver ou prendre un rendez-vous (médecin, dentiste, Doctolib…), voir des créneaux "
                        "ou des disponibilités, réserver (restaurant, hôtel, train, vol, billets), comparer des prix, commander, remplir un formulaire, faire une démarche en ligne. "
@@ -217,6 +227,10 @@ def _phrase_canonique(name: str, args: dict) -> str | None:
     if name == "tache_studio":
         demande = (args.get("demande") or "").strip()
         return f"studio : {demande}" if demande else None
+
+    if name == "tache_atelier":
+        demande = (args.get("demande") or "").strip()
+        return f"atelier : {demande}" if demande else None
 
     if name == "lancer_application":
         nom = (args.get("nom") or "").strip()

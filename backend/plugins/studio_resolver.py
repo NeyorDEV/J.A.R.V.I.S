@@ -34,6 +34,9 @@ async def _executer(demande: str, projet=None):
 
 
 def _lancer_en_tache(demande: str, projet=None) -> str:
+    from module import atelier
+    if atelier.atelier_actif():
+        return f"L'atelier 3D travaille encore{nom_virgule()} : dites « arrête l'atelier » d'abord."
     tache = asyncio.create_task(_executer(demande, projet))   # en arrière-plan : le verrou de traitement est libéré pour « arrête l'agent » et les confirmations
     _en_cours.add(tache)
     tache.add_done_callback(_en_cours.discard)

@@ -48,6 +48,9 @@ async def resoudre_agent_pc(cmd: str):
         return f"Je n'ai pas de tâche récente de l'agent PC à reprendre{nom_virgule()}."
     if not m and not reprise and not _MODIF.match(t):
         return None
+    from module import atelier
+    if atelier.atelier_actif():
+        return f"L'atelier 3D travaille encore{nom_virgule()} : dites « arrête l'atelier » d'abord."
     demande = m.group(1).strip() if m else reprise[0] if reprise else cmd.strip()
     from core import module_catalogue
     module_catalogue.annoncer("SYSTÈME", "Applications")

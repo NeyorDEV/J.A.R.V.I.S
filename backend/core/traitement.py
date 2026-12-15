@@ -126,7 +126,7 @@ _ORDRE_RESOLVEURS = [
     "resoudre_lancer_enigme", "resoudre_os_autopilot", "resoudre_creation_plugin",
     "resoudre_generation_document", "resoudre_images_locales", "resoudre_modifier_image",
     "resoudre_recipe", "resoudre_connexions_reseau", "resoudre_vue_de_dieu",
-    "resoudre_studio", "resoudre_dev_swarm", "resoudre_lance_sandbox", "resoudre_creation_site_web",
+    "resoudre_atelier", "resoudre_studio", "resoudre_dev_swarm", "resoudre_lance_sandbox", "resoudre_creation_site_web",
     "resoudre_ouvrir_site_web", "resoudre_tv_localement", "resoudre_steam_jeux",
     "resoudre_navigateur", "resoudre_discord", "resoudre_skills",
     None,  # ← resolvers ajoutés à chaud
@@ -150,7 +150,7 @@ _INTERDITS_INVITE = {
     "resoudre_navigateur", "resoudre_discord", "resoudre_skills", "resoudre_vue_de_dieu", "resoudre_briefing", "resoudre_langue", "resoudre_repetition", "resoudre_musique",
     "resoudre_journal", "resoudre_sauvegarde", "resoudre_macros", "resoudre_presse_papiers", "resoudre_dictee",
     "resoudre_conversation", "resoudre_habitudes", "resoudre_ecran", "resoudre_guide", "resoudre_documents", "resoudre_services", "resoudre_voix_roles",
-    "resoudre_reunion", "resoudre_suivi", "resoudre_memoire_vivante", "resoudre_appareils", "resoudre_agent_web", "resoudre_agent_pc", "resoudre_studio",
+    "resoudre_reunion", "resoudre_suivi", "resoudre_memoire_vivante", "resoudre_appareils", "resoudre_agent_web", "resoudre_agent_pc", "resoudre_studio", "resoudre_atelier",
     "resoudre_apps_localement", "resoudre_ouvrir_site_web", "resoudre_lancer_enigme",   # lancer des applications du PC, ouvrir un site de la sandbox : réservés aux voix reconnues
 }
 # Fonctions builtins.resoudre_* qui ne sont pas des resolvers de commande
@@ -456,7 +456,7 @@ async def _traiter_reponse_ia_impl(texte_utilisateur, from_voice=False, de_confi
                     "rechercher_fichier", "ouvrir_element", "analyser_fichier", "antivirus_scan",
                     # Vision / Screenshots / Autopilot
                     "voir_ecran", "vision_ecrire", "vision_chercher_sur_site", "vision_navigateur",
-                    "analyse_live", "web_agent_task", "pc_agent_task", "studio_task",
+                    "analyse_live", "web_agent_task", "pc_agent_task", "studio_task", "atelier_task",
                     # Google APIs
                     "open_drive", "search_drive", "create_doc", "write_doc", "create_sheet",
                     "read_sheet", "read_doc", "upload_file", "share_file", "create_folder", "append_sheet",

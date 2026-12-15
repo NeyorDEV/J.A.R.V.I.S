@@ -50,9 +50,9 @@ async def resoudre_agent_web(cmd: str):
     t = _norm(cmd.strip())
     arret, tout = _ARRET.search(t), _ARRET_TOUT.fullmatch(t.strip(" .!?"))
     if arret or tout:   # « arrête l'agent web / PC » : celui-là ; « arrête l'agent » ou « arrête tout » : tous ceux qui tournent
-        from module import agent_pc, studio
+        from module import agent_pc, atelier, studio
         cible = arret.group(1) if arret else None
-        agents = [("le studio", studio, None), ("l'agent PC", agent_pc, "pc"), ("l'agent web", agent_web, "web")]
+        agents = [("le studio", studio, None), ("l'agent PC", agent_pc, "pc"), ("l'agent web", agent_web, "web"), ("l'atelier 3D", atelier, None)]
         arretes = [nom for nom, m, cle in agents if (cible is None or cle == cible) and m.arreter()]
         if arretes:
             return f"J'interromps {' et '.join(arretes)}{nom_virgule()}."
