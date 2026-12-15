@@ -479,4 +479,31 @@ The commands below are given in English (translated from the French reference, d
 [ Local mode (offline) ]
   - Enable / Switch to local mode (or "offline mode") -> Switches to the local Ollama model (qwen3:4b-instruct, ~4 GB of VRAM): JARVIS responds without internet
   - Disable local mode -> Switches back to Gemini
+
+[ 3D workshop (first version) ]
+  - Model me a [object] / Make me a [object] in 3D -> Questions about missing dimensions, then the part appears in the cylinder
+  - Change the part: [change] / Make the part bigger… -> New version of the part
+  - Go back to version [N] / to the previous version -> Restore a version
+  - Export the part -> STL file
+  - Scan this object -> Webcam photos then modelling
+  - Open / Close / Stop the workshop -> Show, close or interrupt. Refused to a guest
+
+[ Phone and Remote Control ]
+  - Enable / Disable phone access -> Opens or closes network access (restart required)
+  - Pair my phone -> QR code and 8-digit code
+  - My paired devices / Revoke the phone [name] / Give the phone full access
+  - Enable Tailscale HTTPS / Enable Remote Control / Set the relay [address]. Refused to a guest
+
+[ Macros and habits ]
+  - When I say [cinema mode], [actions] -> Creates the macro; then say its name
+  - Dry run [cinema mode] -> Lists the steps without running anything
+  - What are my habits? / Turn habit 2 into a routine
+
+[ Clipboard and dictation ]
+  - Translate / Summarise what I copied
+  - Dictate: [text] -> Pasted into the active window
+
+[ Conversation and voices ]
+  - Enable / Disable continuous conversation; "that's all" closes the session
+  - Female reading voice / Male alert voice / Test the voices / Reset the voices
 ```

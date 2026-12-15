@@ -142,7 +142,7 @@ programmée dans le système J.A.R.V.I.S.
 ================================================================================
 19. AIDE ET PALETTE DE COMMANDES (frontend/src/hud/aide_commandes.ts, pieces_outils.ts)
 ================================================================================
-* Palette de commandes (Ctrl+K) : 272 phrases d'exemple rangées à la main dans les 21 catégories du cylindre, avec recherche ; un clic lance la commande.
+* Palette de commandes (Ctrl+K) : 422 phrases d'exemple rangées à la main dans les 21 catégories du cylindre, avec recherche ; un clic lance la commande.
 * Traduite en anglais avec le reste du HUD : la recherche trouve aussi bien le texte français que l'anglais.
 ================================================================================
 
@@ -230,4 +230,27 @@ programmée dans le système J.A.R.V.I.S.
 * Rapports : « fais-moi un rapport sur … » (dans Documents\Rapports JARVIS). Pièces jointes Gmail : « lis la pièce jointe ».
 * Diagnostic : « pourquoi ça a planté », puis « corrige la panne ». Le mode développeur lit le code, lance les tests, fait relire par un second modèle et montre l'étape en cours.
 * Serveurs MCP ajoutés sans code (`mcp_serveurs` dans jarvis_config.json), « demande à <serveur> de … » après confirmation.
+
+================================================================================
+30. ATELIER 3D (module/atelier*.py, plugins/atelier_resolver.py) — PREMIÈRE VERSION
+================================================================================
+* « Modélise-moi un … » : questions sur les cotes manquantes, script paramétrique écrit par Gemini (secours Groq), contrôlé puis exécuté dans un environnement isolé créé après accord (data/atelier/venv).
+* HUD : pièce en filaire dans le cylindre, curseurs de cotes (sans rappel au modèle), versions, éclatement, plein écran, rotation et zoom à la souris ou aux mains, export STL.
+* « Scanne cet objet » : photos à la webcam, puis comparaison photos / rendus pour corriger la pièce.
+* Refusé à un invité. Limites : la justesse de la forme dépend du modèle ; le scan donne des proportions approchées, pas des cotes mesurées.
+
+================================================================================
+31. TÉLÉPHONE ET REMOTE CONTROL (core/appareils.py, core/remote_control.py, plugins/appareils_resolver.py)
+================================================================================
+* Désactivé par défaut. Appareils appairés par code à 8 chiffres ou QR code, droits limités (profil invité) sauf accord explicite, révocables.
+* Appli installable (telephone.html) et tableau de bord en lecture seule (tableau.html), sur le wifi de la maison ou par Tailscale.
+* Remote Control : depuis n'importe quel navigateur, par un relais Cloudflare, chiffré de bout en bout, sans port ouvert.
+
+================================================================================
+32. AUTOMATISATIONS DU QUOTIDIEN (module/, core/, plugins/)
+================================================================================
+* Macros : « quand je dis mode cinéma, … », test à blanc ; habitudes repérées et transformables en routines.
+* Presse-papiers (« traduis ce que j'ai copié ») et dictée dans la fenêtre active (« dicte : … »).
+* Sauvegarde quotidienne des données et restauration confirmée ; « qu'est-ce que tu as fait hier ».
+* Conversation continue (sans redire « Jarvis ») et trois voix : alertes, quotidien, lecture.
 ```

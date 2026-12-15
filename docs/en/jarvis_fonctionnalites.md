@@ -142,7 +142,7 @@ programmed in the J.A.R.V.I.S. system.
 ================================================================================
 19. HELP AND COMMAND PALETTE (frontend/src/hud/aide_commandes.ts, pieces_outils.ts)
 ================================================================================
-* Command palette (Ctrl+K): 272 example phrases hand-sorted into the cylinder's 21 categories, with search; a click runs the command.
+* Command palette (Ctrl+K): 422 example phrases hand-sorted into the cylinder's 21 categories, with search; a click runs the command.
 * Translated into English along with the rest of the HUD: search finds both French and English text.
 ================================================================================
 
@@ -230,4 +230,27 @@ programmed in the J.A.R.V.I.S. system.
 * Reports: "write me a report on ..." (saved in Documents\Rapports JARVIS). Gmail attachments: "read the attachment".
 * Diagnostics: "why did it crash", then "fix the crash". Developer mode reads the code, runs the tests, gets a second-model review and shows the current step.
 * MCP servers added without code (`mcp_serveurs` in jarvis_config.json), "ask <server> to ..." after confirmation.
+
+================================================================================
+30. 3D WORKSHOP (module/atelier*.py, plugins/atelier_resolver.py) — FIRST VERSION
+================================================================================
+* "Modélise-moi un …" (model me a …): questions about missing dimensions, parametric script written by Gemini (Groq fallback), checked then run in an isolated environment created after approval (data/atelier/venv).
+* HUD: wireframe part in the cylinder, dimension sliders (no model call), versions, exploded view, full screen, rotation and zoom with mouse or hands, STL export.
+* "Scanne cet objet" (scan this object): webcam photos, then photo / render comparison to fix the part.
+* Refused to a guest. Limits: shape accuracy depends on the model; a scan gives approximate proportions, not measured dimensions.
+
+================================================================================
+31. PHONE AND REMOTE CONTROL (core/appareils.py, core/remote_control.py, plugins/appareils_resolver.py)
+================================================================================
+* Off by default. Devices paired with an 8-digit code or QR code, limited rights (guest profile) unless explicitly granted, revocable.
+* Installable app (telephone.html) and read-only dashboard (tableau.html), over home wifi or Tailscale.
+* Remote Control: from any browser, through a Cloudflare relay, end-to-end encrypted, no open port.
+
+================================================================================
+32. EVERYDAY AUTOMATION (module/, core/, plugins/)
+================================================================================
+* Macros: "quand je dis mode cinéma, …" (when I say cinema mode), dry run; habits detected and turned into routines.
+* Clipboard ("translate what I copied") and dictation into the active window.
+* Daily data backup with confirmed restore; "what did you do yesterday".
+* Continuous conversation (no need to say "Jarvis" again) and three voices: alerts, everyday, reading.
 ```

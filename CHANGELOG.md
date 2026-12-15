@@ -2,6 +2,14 @@
 
 ## Non publié
 
+- **Atelier 3D** : « modélise-moi un embout de tournevis Torx T7 » : JARVIS pose les questions de cotes qui manquent, Gemini écrit un script paramétrique, exécuté dans un environnement isolé (créé après accord, ~220 Mo, hors du venv de JARVIS) ; la pièce s'affiche en filaire dans le cylindre (glisser, molette, clic, éclater), ses cotes se règlent par curseurs sans nouvel appel au modèle, chaque état est une version (revenir en arrière), export STL dans Documents. « Scanne cet objet » : JARVIS prend seul 4 à 6 photos à la webcam (nettes, immobiles, d'angles différents) puis modélise ; l'échelle est demandée, sinon estimée et annoncée. Refusé à l'invité ; jamais pendant l'agent PC ou le studio. Après le scan, le modèle compare les photos à des rendus de la pièce (dessus, face, côté) et la corrige en versions de plus (3 tours au plus). Une main qui pince fait tourner la pièce, deux mains qui s'écartent l'agrandissent (mode AR). Phrase libre comprise par le routeur d'intentions (« tache_atelier ») et par l'IA (action `atelier_task`). À la voix : « reviens à la version 2 », « annule la dernière modification », « exporte la pièce », « ouvre / ferme / arrête l'atelier », « rends la pièce plus épaisse ». Le venv de l'atelier pèse environ 260 Mo.
+
+- **Atelier 3D (première version de la modélisation 3D), compléments** : secours Groq (texte seul) quand Gemini ne répond pas ; question de cote reposée une fois si la réponse est hors sujet ou absurde ; mémoire du script plafonnée à 2 Go ; plein écran (bouton, « ouvre l'atelier », Échap pour réduire). Pas encore fait : détection d'une personne devant la caméra ; jamais essayé à la voix, à la webcam ni aux mains.
+
+- **Quotas Groq** : le compteur suit les nouveaux plafonds de l'offre gratuite (10 requêtes par minute, 100 par jour, 30 min d'audio par heure, 2 h par jour).
+
+- **Documentation** : README, fonctionnalités, commandes, guide des fichiers (français et anglais) et politique de confidentialité remis à jour.
+
 - **Menu** : une catégorie ouverte montre toutes ses sous-catégories (jusqu'ici cinq au plus : Vue de Dieu, Globe, Gestes et d'autres n'étaient pas cliquables).
 
 - **Maison 3D et Home Assistant** : à la création et à la correction, les lampes et prises du plan sont reliées à celles de Home Assistant d'après leurs noms ; la vue 3D montre leur vrai état et un clic les allume ou les éteint. Sans Home Assistant, le plan reste une simulation.

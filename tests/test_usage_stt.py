@@ -75,4 +75,4 @@ def test_resume_parle_contient_les_chiffres_utiles():
 
 def test_limites_personnalisees_pour_une_offre_payante():
     c = CompteurQuota(limites={"rpm": 100})
-    assert c.limites["rpm"] == 100 and c.limites["rpj"] == 2000   # seules les clés données sont remplacées
+    assert c.limites["rpm"] == 100 and c.limites["rpj"] == 100   # seules les clés données sont remplacées

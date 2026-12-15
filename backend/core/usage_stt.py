@@ -1,6 +1,6 @@
 """Compteur de consommation de la reconnaissance vocale (Groq Whisper, repli Google) : requêtes, secondes d'audio, refus pour excès de requêtes.
 
-Groq (offre gratuite, whisper-large-v3-turbo) plafonne : 20 requêtes / minute, 2 000 requêtes / jour, 7 200 s d'audio / heure, 28 800 s / jour (page officielle des limites de Groq ;
+Groq (offre gratuite, whisper-large-v3-turbo) plafonne : 10 requêtes / minute, 100 requêtes / jour, 1 800 s d'audio / heure, 7 200 s / jour (offre gratuite depuis le 14/12/2026 ;
 chiffres modifiables dans jarvis_config.json, clé `groq_limites_stt`, si vous êtes sur une offre payante). Chaque segment de parole détecté par le micro est envoyé : ce compteur dit si on s'approche des plafonds.
 Persisté dans data/usage_stt.json (non versionné) : les événements des dernières 24 h + les totaux des 30 derniers jours. Pur et testé : tests/test_usage_stt.py.
 """
@@ -13,7 +13,7 @@ from datetime import datetime
 
 RACINE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 FICHIER = os.path.join(RACINE, "data", "usage_stt.json")
-LIMITES_DEFAUT = {"rpm": 20, "rpj": 2000, "sh": 7200, "sj": 28800}   # requêtes/min, requêtes/jour, secondes d'audio/heure, secondes d'audio/jour
+LIMITES_DEFAUT = {"rpm": 10, "rpj": 100, "sh": 1800, "sj": 7200}   # requêtes/min, requêtes/jour, secondes d'audio/heure, secondes d'audio/jour
 SEUIL_ALERTE = 0.8
 GARDER_JOURS = 30
 
@@ -158,7 +158,7 @@ def compteur() -> CompteurQuota:
     global _compteur
     if _compteur is None:
         limites = None
-        try:   # jarvis_config.json (à la racine) : {"groq_limites_stt": {"rpm": 20, "rpj": 2000, "sh": 7200, "sj": 28800}} ; seules les clés données sont remplacées
+        try:   # jarvis_config.json (à la racine) : {"groq_limites_stt": {"rpm": 10, "rpj": 100, "sh": 1800, "sj": 7200}} ; seules les clés données sont remplacées
             with open(os.path.join(RACINE, "jarvis_config.json"), encoding="utf-8") as f:
                 limites = json.load(f).get("groq_limites_stt")
         except (OSError, ValueError, AttributeError):

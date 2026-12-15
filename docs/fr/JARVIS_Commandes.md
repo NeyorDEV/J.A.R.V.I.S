@@ -479,4 +479,31 @@ Les commandes ci-dessous sont écrites en français. JARVIS comprend aussi l'ang
 [ Mode local (hors ligne) ]
   - Active / Passe en mode local (ou « mode hors ligne ») -> Bascule sur le modèle Ollama local (qwen3:4b-instruct, ~4 Go de VRAM) : JARVIS répond sans internet
   - Désactive le mode local -> Retour à Gemini
+
+[ Atelier 3D (première version) ]
+  - Modélise-moi un [objet] / Fais-moi un [objet] en 3D -> Questions sur les cotes manquantes, puis la pièce s'affiche dans le cylindre
+  - Modifie la pièce : [changement] / Agrandis la pièce… -> Nouvelle version de la pièce
+  - Reviens à la version [N] / à la version précédente -> Retour à une version
+  - Exporte la pièce -> Fichier STL
+  - Scanne cet objet -> Photos à la webcam puis modélisation
+  - Ouvre / Ferme / Arrête l'atelier -> Affiche, ferme ou interrompt. Refusé à un invité
+
+[ Téléphone et Remote Control ]
+  - Active / Désactive l'accès téléphone -> Ouvre ou coupe l'accès réseau (redémarrage nécessaire)
+  - Appaire mon téléphone -> QR code et code à 8 chiffres
+  - Mes appareils appairés / Révoque le téléphone [nom] / Donne l'accès complet au téléphone
+  - Active le HTTPS Tailscale / Active le Remote Control / Configure le relais [adresse]. Refusé à un invité
+
+[ Macros et habitudes ]
+  - Quand je dis [mode cinéma], [actions] -> Crée la macro ; puis dites son nom
+  - Teste à blanc [mode cinéma] -> Énumère les étapes sans rien exécuter
+  - Quelles sont mes habitudes ? / Transforme l'habitude 2 en routine
+
+[ Presse-papiers et dictée ]
+  - Traduis / Résume ce que j'ai copié
+  - Dicte : [texte] -> Collé dans la fenêtre active
+
+[ Conversation et voix ]
+  - Active / Désactive la conversation continue ; « c'est tout » ferme la session
+  - Voix de lecture féminine / Voix des alertes masculine / Teste les voix / Réinitialise les voix
 ```

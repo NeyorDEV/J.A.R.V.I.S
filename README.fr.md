@@ -8,8 +8,8 @@
   *Un assistant vocal personnel à base d'IA, qui tourne sur votre machine.*
 
   [![CI](https://github.com/NeyorDEV/J.A.R.V.I.S/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NeyorDEV/J.A.R.V.I.S/actions/workflows/ci.yml)
-  [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](#prérequis)
-  [![Node](https://img.shields.io/badge/node-18%2B-339933?logo=node.js&logoColor=white)](#prérequis)
+  [![Python](https://img.shields.io/badge/python-3.12-blue)](#prérequis)
+  [![Node](https://img.shields.io/badge/node-20.19%2B-339933?logo=node.js&logoColor=white)](#prérequis)
   [![Frontend](https://img.shields.io/badge/frontend-Three.js%20%2B%20Vite-black)](interfaces/frontend)
   [![Docs](https://img.shields.io/badge/docs-guide%20des%20fichiers-orange)](docs/fr/JARVIS_FILES_GUIDE.md)
   [![GitHub](https://img.shields.io/badge/github-NeyorDEV%2FJ.A.R.V.I.S-181717?logo=github&logoColor=white)](https://github.com/NeyorDEV/J.A.R.V.I.S)
@@ -41,7 +41,7 @@ Backend Python (WebSocket) + frontend TypeScript/Three.js (Vite).
 
 **Interface (HUD)**
 - Orbe 3D animé (repos / écoute / réflexion / parole)
-- Widgets calendrier, météo et musique affichés à la voix ; panneaux éclatés autour d'un cylindre holographique, avec une palette de commandes (Ctrl+K) de 272 phrases d'exemple
+- Widgets calendrier, météo et musique affichés à la voix ; panneaux éclatés autour d'un cylindre holographique, avec une palette de commandes (Ctrl+K) de 422 phrases d'exemple
 - Mode réalité augmentée (MediaPipe) avec glisser-déposer gestuel
 - Globe 3D et carte pour la navigation géographique
 - **Vue de Dieu** (God's Eye View, en option, installée à la demande) : globe 3D en direct avec avions, bateaux, satellites, séismes, caméras publiques et couches de données ouvertes françaises (carburants, bornes de recharge, radars, crues, radar de pluie, **parkings avec places libres en direct**), avec recherche vocale (« trouve-moi un parking ouvert à Saint-Étienne »). Voir [docs/fr/VUE_DE_DIEU.md](docs/fr/VUE_DE_DIEU.md)
@@ -69,6 +69,10 @@ Backend Python (WebSocket) + frontend TypeScript/Three.js (Vite).
 - **Mémoire vivante** : graphe local d'entités (personnes, sujets, projets, lieux) construit à partir de vos échanges et des sources que vous activez, avec filtre de confidentialité, « que sais-tu sur X », « oublie tout sur X » et une vue cortex 3D
 - **Agents PC et web** : JARVIS accomplit une tâche sur Windows (fichiers, applis, fenêtres, scripts Python) ou sur le web avec des outils, UI Automation et la vision. Il demande oui/non avant un bouton qui engage (envoyer, supprimer, payer, enregistrer, installer…) ; l'agent PC modifie des fichiers et exécute scripts et PowerShell **sans demander** (une liste noire s'applique, les fichiers écrasés par ses outils sont sauvegardés). Jamais de mot de passe
 - **Studio de création** : un agent développeur qui écrit, teste et versionne des projets et des sites complets ; le code tourne dans un conteneur Docker confiné ou, sans Docker, le Python s'exécute sur le PC avec un filet qui n'est pas un bac à sable
+- **Atelier 3D** (première version) : « modélise-moi un support de téléphone » : JARVIS demande les cotes manquantes, génère une pièce paramétrique, l'affiche dans le cylindre (curseurs, versions, éclatement, plein écran), la retouche à la voix ou à partir d'un scan à la webcam, et l'exporte en STL
+- **Maison 3D** : votre logement créé en le décrivant, relié à Home Assistant
+- **Téléphone** : appli installable et tableau de bord pour un second écran, sur le wifi de la maison, par Tailscale ou par Remote Control (chiffré de bout en bout)
+- **Au quotidien** : macros vocales, habitudes transformées en routines, presse-papiers et dictée, notes de réunion et compte rendu, suivi des colis et factures, sauvegarde quotidienne, conversation continue, trois voix (alertes, quotidien, lecture)
 - Listes de courses et de tâches
 - Recettes de cuisine adaptées au nombre de convives
 - Système de « compétences » : JARVIS apprend de nouvelles capacités à la demande (code Python validé et confiné)
@@ -80,16 +84,17 @@ Backend Python (WebSocket) + frontend TypeScript/Three.js (Vite).
 | Backend | Python 3, WebSocket (`websockets`), asyncio |
 | LLM | Gemini (principal), Groq, Claude (Anthropic), Mistral, Grok (xAI), Ollama (local, 100 % hors ligne) |
 | Voix | Silero VAD, faster-whisper (local), Groq Whisper, edge-tts, sherpa-onnx (biométrie) |
+| Automatisation | Playwright (agent web), UI Automation (agent PC), Docker (studio), trimesh (atelier 3D), MediaPipe (gestes) |
 | Frontend | TypeScript, Three.js, Vite (HUD avec traducteur français/anglais intégré) |
 | Domotique | Home Assistant (API REST / MCP) |
-| Stockage | ChromaDB (mémoire vectorielle), fichiers JSON (configuration, mémoire, alarmes) |
+| Stockage | ChromaDB (mémoire vectorielle), SQLite (graphe de la mémoire vivante, cache des documents), fichiers JSON (configuration, mémoire, alarmes, routines, macros), coffre-fort chiffré, git local (projets du studio) |
 
 ## Prérequis
 
-- Python 3.12+ avec un environnement virtuel (`venv/`)
-- Node.js 18+ (pour le frontend)
+- Python 3.12 (pas 3.13 ni plus) avec un environnement virtuel (`venv/`)
+- Node.js 20.19+ / 22.12+ (pour le frontend)
 - [Ollama](https://ollama.com) si vous voulez le mode local hors ligne
-- Clés d'API : Gemini (obligatoire), Groq (conseillée pour la reconnaissance et la voix), Anthropic/Mistral/xAI (facultatives)
+- Clés d'API : Gemini (obligatoire), Groq (conseillée en secours de la reconnaissance vocale et de Gemini ; offre gratuite limitée), Anthropic/Mistral/xAI (facultatives)
 
 ## Installation
 
@@ -115,6 +120,13 @@ XAI_API_KEY=...
 YOUTUBE_API_KEY=...
 SERPAPI_API_KEY=...
 GITHUB_MCP_TOKEN=...
+HA_URL=...
+HA_TOKEN=...
+CLOUDFLARE_ACCOUNT_ID=...
+CLOUDFLARE_API_TOKEN=...
+ELEVENLABS_API_KEY=...
+DISCORD_BOT_TOKEN=...
+AUDD_API_TOKEN=...
 # Android TV (ADB sur le réseau) et Wake-on-LAN ; les commandes télé sont désactivées sans TV_IP
 TV_IP=192.168.x.x
 TV_MAC=aa-bb-cc-dd-ee-ff
