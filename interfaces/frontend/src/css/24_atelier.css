@@ -1,0 +1,34 @@
+/* Atelier 3D (panels/atelier.ts, atelier_vue.ts) : pièces flottantes sans boîte (base : 15_eclate.css, 21_flottant.css), même langage que 23_studio.css. */
+#atelier-vue { position: fixed; z-index: 64; pointer-events: auto; }
+#atelier-vue canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#atelier-vue canvas:active { cursor: grabbing; }
+.at-cap { font: 500 8px Orbitron, Consolas, monospace; letter-spacing: 2.4px; color: #7fc8e8; margin: 6px 0 3px; }
+.at-nom { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font: 500 13px Orbitron, Consolas, monospace; letter-spacing: 2px; color: #fff; text-shadow: 0 0 8px rgba(47, 230, 255, 0.6); margin-bottom: 8px; }
+.at-val { display: block; font: 400 13px Orbitron, Consolas, monospace; color: #fff; text-shadow: 0 0 8px rgba(47, 230, 255, 0.6); }
+.at-chiffres { display: flex; gap: 16px; }
+.at-act { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; border-bottom: 1px solid rgba(47, 230, 255, 0.12); }
+.at-act i { flex: none; width: 8px; height: 8px; margin-top: 3px; border-radius: 50%; background: #3dff9a; box-shadow: 0 0 6px #3dff9a; }
+.at-act b { font: 400 11px Consolas, monospace; color: #e8fbff; }
+.at-act.cours i { background: none; border: 1.5px solid #2fe6ff; box-shadow: 0 0 6px #2fe6ff; }
+.at-act.attente i { background: #ffb648; box-shadow: 0 0 6px #ffb648; }
+.at-cur { display: block; margin: 8px 0; }
+.at-cur span { display: flex; justify-content: space-between; font: 500 8px Orbitron, Consolas, monospace; letter-spacing: 2px; color: #7fc8e8; }
+.at-cur b { font: 400 11px Consolas, monospace; color: #fff; letter-spacing: 0; }
+.at-cur input[type="range"] { width: 100%; height: 14px; margin: 2px 0 0; background: none; accent-color: #2fe6ff; cursor: pointer; }
+.at-ver { display: flex; gap: 10px; align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(47, 230, 255, 0.12); font: 400 11px Consolas, monospace; color: #8bb4c4; }
+.at-ver span { font: 500 10px Orbitron, Consolas, monospace; letter-spacing: 2px; color: #bff3ff; }
+.at-ver em { font-style: normal; flex: 1; }
+.at-ver.cour span { color: #3dff9a; }
+.at-ver button, .at-btn { background: none; border: 0; cursor: pointer; font: 500 10px Orbitron, Consolas, monospace; letter-spacing: 4px; color: #2fe6ff; text-shadow: 0 0 8px rgba(47, 230, 255, 0.6); }
+.at-btn { display: block; width: 100%; text-align: left; padding: 8px 0 6px; border-top: 1px solid rgba(47, 230, 255, 0.5); font-size: 12px; letter-spacing: 5px; }
+.at-btn.at-rouge { color: #ff6a6a; border-top-color: rgba(255, 106, 106, 0.5); text-shadow: 0 0 8px rgba(255, 106, 106, 0.5); }
+.at-btn.at-gris { color: #8bb4c4; border-top-color: rgba(139, 180, 196, 0.35); text-shadow: none; }
+.at-ver button:hover, .at-btn:hover { filter: brightness(1.4); }
+.at-note { font: 8px Consolas, monospace; letter-spacing: 1px; color: rgba(140, 225, 255, 0.6); margin-top: 6px; }
+.at-ambre { color: #ffb648; }
+.at-vide { font: 500 9px Orbitron, Consolas, monospace; letter-spacing: 3px; color: rgba(140, 225, 255, 0.55); padding: 14px 0; }
+#atelier-camera { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 90; font: 600 10px Orbitron, Consolas, monospace; letter-spacing: 3px; color: #ffb54a; text-shadow: 0 0 8px rgba(255, 181, 74, 0.7); pointer-events: none; }
+#atelier-camera::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #ff5a5a; box-shadow: 0 0 8px #ff5a5a; }
+#atelier-vue .at-reduire { display: none; position: absolute; top: 20px; right: 24px; width: auto; }
+#atelier-vue.plein { z-index: 200; background: #000; pointer-events: auto; }
+#atelier-vue.plein .at-reduire { display: block; }

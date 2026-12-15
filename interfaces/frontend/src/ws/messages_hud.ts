@@ -11,6 +11,7 @@ import { afficherEcranModule } from "../panels/ecran_module";
 import { commanderMenuRoue } from "../hud/menu_roue";
 import { majAgentPC, type EtatAgentPC } from "../panels/agent_pc";
 import { majStudio, type EtatStudio } from "../panels/studio";
+import { majAtelier, type EtatAtelier } from "../panels/atelier";
 import { type JarvisMessage } from "./message_types";
 import { donneesOutils, signalerOutils, type AlarmeHud } from "../hud/donnees_outils";
 
@@ -71,6 +72,10 @@ export function handleHudMessage(data: JarvisMessage, pushDomAction: (domAction:
   }
   if (data.action === "studio_etat") {
     majStudio(data as unknown as EtatStudio);
+    return;
+  }
+  if (data.action === "atelier_etat") {
+    majAtelier(data as unknown as EtatAtelier);
     return;
   }
   if (data.action === "souvenir_utilise") {

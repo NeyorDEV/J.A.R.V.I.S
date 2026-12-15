@@ -1,0 +1,131 @@
+// Panneau de l'atelier 3D (backend/module/atelier.py) : la pièce en filaire dans le cylindre (atelier_vue.ts), des pièces flottantes autour (hud/eclate.ts).
+//  - à gauche : ÉTAPES (génération en cours) et PIÈCE (cotes, volume, pièce choisie) ;
+//  - à droite : COTES (curseurs, ÉCLATER), VERSIONS, EXPORTER EN STL / FERMER / ARRÊTER.
+// Souris : glisser tourne, molette zoome, clic choisit une pièce. Les mains appelleront les mêmes fonctions (atelier_vue.ts).
+import { wsRef } from "../ws_link";
+import { contenuOuvert, fermerPieces, ouvrirPieces, piecesOuvertes, rafraichirPieces, type PieceDef } from "../hud/eclate";
+import { esc } from "./pm_utils";
+import { chargerStl, eclater, fermerVue, pleinEcran } from "./atelier_vue";
+
+export interface EtatAtelier {
+  actif: boolean; phase: string; projet: string; version?: number;
+  etapes?: { texte: string; etat: "fait" | "cours" | "attente" }[];
+  versions?: { n: number; date: string }[];
+  cotes?: Record<string, { valeur: number; min: number; max: number; entier?: boolean }>;
+  pieces?: number; dims?: number[]; volume?: number; stl_b64?: string; trop_gros?: boolean; camera?: boolean; plein_ecran?: boolean;
+}
+
+const RAISON = "atelier";
+let etat: EtatAtelier | null = null;
+let fermeture = 0;
+let choix: { i: number; vol: number } = { i: -1, vol: 0 };
+let stlCharge = "";
+
+window.addEventListener("jarvis-pieces", (e) => { if ((e as CustomEvent).detail !== RAISON && piecesOuvertes(RAISON)) fermer(); });
+
+const envoyer = (m: object): void => { wsRef.current?.send(JSON.stringify(m)); };
+const mm3 = (v: number): string => (v >= 1000 ? `${(v / 1000).toFixed(1)} cm³` : `${Math.round(v)} mm³`);
+
+function fermer(): void {
+  window.clearTimeout(fermeture);
+  fermerPieces(RAISON);
+  fermerVue();
+  etat = null; stlCharge = ""; choix = { i: -1, vol: 0 };
+}
+
+function pieces(): PieceDef[] {
+  return [
+    { id: "etapes", cote: "g", rang: 0, w: 260, h: 150, classe: "ec-fin", titre: "ATELIER 3D", rendre: (k) => {
+      const e = etat; if (!e) return;
+      const lignes = (e.etapes ?? []).slice(-5).map((s) => `<div class="at-act ${s.etat}"><i></i><b>${esc(s.texte)}</b></div>`).join("");
+      const echec = e.phase === "echec" ? `<div class="at-note at-ambre">MODÉLISATION INTERROMPUE</div>` : "";
+      k.innerHTML = `<div class="at-cap">PROJET</div><div class="at-nom">${esc((e.projet || "NOUVELLE PIÈCE").toUpperCase())}</div>${lignes}${echec}`;
+    } },
+    { id: "piece", cote: "g", rang: 1, w: 260, h: 170, classe: "ec-fin", ecart: 10, titre: "PIÈCE", rendre: (k) => {
+      const e = etat; if (!e || !e.dims?.length) { k.innerHTML = `<div class="at-vide">${e?.phase === "echec" ? "AUCUNE PIÈCE" : "EN COURS DE CRÉATION"}</div>`; return; }
+      const sel = choix.i >= 0 ? `<div class="at-cap">PIÈCE CHOISIE</div><b class="at-val">N° ${choix.i + 1} · ${mm3(choix.vol)}</b>` : `<div class="at-note">CLIQUEZ UNE PIÈCE POUR LA CHOISIR</div>`;
+      k.innerHTML = `<div class="at-cap">DIMENSIONS</div><b class="at-val">${e.dims.map((d) => d.toFixed(1)).join(" × ")} mm</b>
+        <div class="at-chiffres"><div><div class="at-cap">VOLUME</div><b class="at-val">${mm3(e.volume ?? 0)}</b></div><div><div class="at-cap">PIÈCES</div><b class="at-val">${e.pieces ?? 1}</b></div></div>${sel}
+        ${e.trop_gros ? `<div class="at-note at-ambre">MODÈLE TROP LOURD POUR L'AFFICHAGE · EXPORT POSSIBLE</div>` : ""}`;
+    } },
+    { id: "cotes", cote: "d", rang: 0, w: 250, h: 230, classe: "ec-fin", titre: "COTES", rendre: (k) => {
+      const e = etat; if (!e) return;
+      const cotes = Object.entries(e.cotes ?? {});
+      const curseurs = cotes.length ? cotes.map(([nom, c]) => `<label class="at-cur"><span>${esc(nom)}<b>${c.valeur}</b></span><input type="range" data-cote="${esc(nom)}" min="${c.min}" max="${c.max}" step="${c.entier ? 1 : "any"}" value="${c.valeur}"></label>`).join("") : `<div class="at-vide">AUCUNE COTE RÉGLABLE</div>`;
+      const ecl = e.actif || !e.dims?.length ? "" : `<label class="at-cur"><span>ÉCLATER</span><input type="range" data-eclat min="0" max="1" step="0.01" value="0"></label>`;
+      k.innerHTML = `${curseurs}${ecl}`;
+      if (!k.dataset.ecoute) {
+        k.dataset.ecoute = "1";
+        k.addEventListener("input", (ev) => {
+          const i = ev.target as HTMLInputElement;
+          if (i.dataset.eclat !== undefined) eclater(Number(i.value));
+          else if (i.dataset.cote) (i.previousElementSibling?.querySelector("b") as HTMLElement | null)?.replaceChildren(i.value);
+        });
+        k.addEventListener("change", (ev) => {   // le backend régénère la pièce (sans appeler le modèle) à la fin du geste
+          const i = ev.target as HTMLInputElement;
+          if (i.dataset.cote && etat) envoyer({ type: "atelier_regler", projet: etat.projet, valeurs: { [i.dataset.cote]: Number(i.value) } });
+        });
+      }
+    } },
+    { id: "versions", cote: "d", rang: 1, w: 250, h: 120, classe: "ec-fin", ecart: 10, titre: "VERSIONS", rendre: (k) => {
+      const e = etat; if (!e) return;
+      const v = (e.versions ?? []).slice(-4).reverse().map((x) => `<div class="at-ver ${x.n === e.version ? "cour" : ""}"><span>V${String(x.n).padStart(2, "0")}</span><em>${esc(x.date.slice(11, 16))}</em>${x.n === e.version ? "" : `<button type="button" data-n="${x.n}">▸ REVENIR</button>`}</div>`).join("");
+      k.innerHTML = v || `<div class="at-vide">AUCUNE VERSION</div>`;
+      if (!k.dataset.ecoute) {
+        k.dataset.ecoute = "1";
+        k.addEventListener("click", (ev) => {
+          const b = (ev.target as HTMLElement).closest("button[data-n]") as HTMLElement | null;
+          if (b && etat) envoyer({ type: "atelier_version", projet: etat.projet, n: Number(b.dataset.n) });
+        });
+      }
+    } },
+    { id: "actions", cote: "d", rang: 2, w: 250, h: 110, classe: "ec-fin", ecart: 4, rendre: (k) => {
+      const e = etat; if (!e) return;
+      k.innerHTML = e.actif
+        ? `<button type="button" class="at-btn at-rouge" data-a="stop">▸ ARRÊTER</button><div class="at-note">« ARRÊTE L'ATELIER » À LA VOIX</div>`
+        : `${e.projet ? `<button type="button" class="at-btn" data-a="export">▸ EXPORTER EN STL</button><button type="button" class="at-btn" data-a="plein">▸ PLEIN ÉCRAN</button>` : ""}<button type="button" class="at-btn at-gris" data-a="fermer">▸ FERMER</button><div class="at-note">LE CODE S'EXÉCUTE DANS UN ENVIRONNEMENT ISOLÉ</div>`;
+      if (!k.dataset.ecoute) {
+        k.dataset.ecoute = "1";
+        k.addEventListener("click", (ev) => {
+          const a = ((ev.target as HTMLElement).closest("button[data-a]") as HTMLElement | null)?.dataset.a;
+          if (a === "stop") envoyer({ type: "atelier_stop" });
+          else if (a === "export" && etat) envoyer({ type: "atelier_export", projet: etat.projet });
+          else if (a === "plein") pleinEcran(true);
+          else if (a === "fermer") fermer();
+        });
+      }
+    } },
+  ];
+}
+
+/** Voyant affiché tant que la webcam est ouverte (scan). */
+function voyantCamera(ouverte: boolean): void {
+  document.getElementById("atelier-camera")?.remove();
+  if (!ouverte) return;
+  const v = document.createElement("div");
+  v.id = "atelier-camera";
+  v.setAttribute("role", "status");
+  v.textContent = "CAMÉRA ACTIVE";
+  document.body.appendChild(v);
+}
+
+/** Message `atelier_etat` du backend : génération en cours (étapes) ou pièce prête (cotes, versions, STL). */
+export function majAtelier(e: EtatAtelier): void {
+  if (e.camera !== undefined) { voyantCamera(e.camera); return; }   // le voyant ne remplace pas l'état de la pièce
+  if (e.phase === "ferme") { fermer(); return; }
+  etat = e;
+  window.clearTimeout(fermeture);
+  if (e.phase === "echec") {   // rien à afficher : le compte rendu reste quelques secondes puis s'efface
+    if (piecesOuvertes(RAISON)) rafraichirPieces(RAISON);
+    fermeture = window.setTimeout(fermer, 6000);
+    return;
+  }
+  if (contenuOuvert(RAISON, ["atelier"])) return;   // un autre panneau occupe l'écran : on ne se superpose pas
+  if (!piecesOuvertes(RAISON)) ouvrirPieces(RAISON, pieces());
+  else rafraichirPieces(RAISON);
+  if (e.stl_b64 && e.stl_b64 !== stlCharge) {
+    stlCharge = e.stl_b64;
+    chargerStl(e.stl_b64, (i, vol) => { choix = { i, vol }; rafraichirPieces(RAISON); });
+  }
+  if (e.plein_ecran) pleinEcran(true);
+}
