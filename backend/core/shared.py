@@ -39,7 +39,7 @@ STOP_PARLER = False
 is_speaking = False
 MIC_MUTED = False
 MIC_NEED_RELOAD = False
-CLAP_THRESHOLD = 1200
+CLAP_THRESHOLD = 3000
 
 # ── Modèles audio (affectés par core/voice_init.py) ──────────────────────────
 VAD_MODEL = None
