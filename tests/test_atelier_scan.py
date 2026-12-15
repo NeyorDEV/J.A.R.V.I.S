@@ -1,4 +1,8 @@
 """Atelier 3D : scan à la webcam (netteté, stabilité, vues distinctes, caméra toujours relâchée), avec une fausse webcam."""
+import pytest
+
+pytest.importorskip("numpy")   # absent de la CI
+
 import asyncio
 
 import numpy as np

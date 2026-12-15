@@ -42,6 +42,7 @@ def test_groq_prend_le_relais_quand_gemini_tombe(monkeypatch):
 
 
 def test_pas_de_groq_pour_des_photos(monkeypatch):
+    pytest.importorskip("google.genai")   # absent de la CI
     monkeypatch.setattr(shared, "client", None, raising=False)
     monkeypatch.setattr(shared, "groq_client", _client("non"), raising=False)
     with pytest.raises(RuntimeError, match="Gemini"):

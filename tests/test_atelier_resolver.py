@@ -1,4 +1,8 @@
 """Atelier 3D : reconnaissance des phrases, refus, branchement dans la chaîne des resolvers."""
+import pytest
+
+pytest.importorskip("pyatv")   # absent de la CI
+
 import asyncio
 
 import pytest
