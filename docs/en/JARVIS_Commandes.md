@@ -506,4 +506,13 @@ The commands below are given in English (translated from the French reference, d
 [ Conversation and voices ]
   - Enable / Disable continuous conversation; "that's all" closes the session
   - Female reading voice / Male alert voice / Test the voices / Reset the voices
+
+[ Video (paid) ]
+  - Create a video of [subject] (10 seconds, in 1080p, portrait) -> Price announced and confirmed, then the clip is shown and saved
+  - Edit the video: [change] -> Changes the last video
+  - Close the video. Refused to a guest
 ```
+
+## December 2026 additions
+
+See [jarvis_fonctionnalites.md](jarvis_fonctionnalites.md#december-2026-additions) for the new commands.

@@ -20,6 +20,7 @@ JARVIS only contacts a service when the matching feature is used. You choose whi
 | PC, web and studio agents | Google Gemini | The task, window or page contents and screenshots needed to carry it out |
 | Living memory | Google Gemini | Extracts from conversations and the sources you leave on, after removing bank details, codes and passwords |
 | Google account (optional) | Gmail, Calendar, Drive and other Google APIs | What the command needs, with your own authorisation |
+| Video generation (paid) | Google Gemini (Omni) | Your description, only after you confirm the price |
 | Music recognition | Shazam (unofficial), AudD | A few seconds of audio, only when you ask |
 | Remote Control (off by default) | A Cloudflare Workers relay | End-to-end encrypted traffic; the relay cannot read it |
 | Weather and places | Open-Meteo, wttr.in, OpenStreetMap Nominatim | Approximate coordinates or place names |
@@ -32,6 +33,14 @@ JARVIS only contacts a service when the matching feature is used. You choose whi
 | First-run downloads | GitHub, Hugging Face, python.org, PyPI, Microsoft | Standard download requests (voice-detection and speaker models, Python, dependencies, WebView2) |
 
 These services have their own privacy policies. **To keep everything on your PC**, switch off every cloud provider and use the offline mode with [Ollama](https://ollama.com): your questions to the AI then stay local. Speech synthesis, search, weather and the network radar still use the internet when they are used.
+
+Optional features added in December 2026:
+
+- **Telegram** (only if `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set): the text of proactive cards is sent to your chat, with secrets masked.
+- **Topic watch**: the watched topic is sent to SerpAPI.
+- **Windows notifications**: read on your PC when you ask or when a card watches a sender; not sent to any service by that feature.
+- **Chat history import**: extracts of the export you choose go to Gemini, like other memory sources.
+- **WhatsApp**: a draft is opened in your WhatsApp app; nothing is sent for you.
 
 ## Voice
 

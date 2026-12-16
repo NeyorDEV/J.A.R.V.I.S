@@ -41,7 +41,7 @@ Python backend (WebSocket) + TypeScript/Three.js frontend (Vite).
 
 **Interface (HUD)**
 - Animated 3D orb (idle / listening / thinking / speaking)
-- Calendar, weather and music widgets, shown on voice command; exploded panels around a holographic cylinder, with a command palette (Ctrl+K) of 422 example phrases
+- Calendar, weather and music widgets, shown on voice command; exploded panels around a holographic cylinder, with a command palette (Ctrl+K) of 434 example phrases
 - Augmented reality mode (MediaPipe) with gesture drag-and-drop
 - 3D globe + map for geographic navigation
 - **God's Eye View** (optional, installed on demand): live 3D globe with flights, ships, satellites, earthquakes, public cameras and French open-data layers (fuel prices, charging stations, speed cameras, floods, rain radar, **car parks with live free spaces**), including voice search ("find me an open car park in Saint-Étienne"). See [docs/en/VUE_DE_DIEU.md](docs/en/VUE_DE_DIEU.md)
@@ -70,12 +70,14 @@ Python backend (WebSocket) + TypeScript/Three.js frontend (Vite).
 - **PC and web agents**: JARVIS carries out a task on Windows (files, apps, windows, Python scripts) or on the web with tools, UI Automation and vision. It asks yes/no before a button that commits something (send, delete, pay, save, install…); the PC agent edits files and runs scripts and PowerShell **without asking** (a block list applies, files it overwrites through its tools are backed up). Never a password
 - **Creation studio**: a developer agent that writes, tests and versions projects and complete websites; code runs in a confined Docker container, or, without Docker, Python runs on the PC with a safety net that is not a sandbox
 - **3D workshop** (first version): "modélise-moi un support de téléphone" (model me a phone stand): JARVIS asks for the missing dimensions, generates a parametric part, shows it in the cylinder (sliders, versions, exploded view, full screen), edits it by voice or from a webcam scan, and exports it as STL
+- **Video** (paid, Gemini key with billing): "crée une vidéo de …" then "modifie la vidéo : …"; the price is announced and confirmed before every generation
 - **3D home**: your home built by describing it, linked to Home Assistant
 - **Phone**: installable app and a dashboard for a second screen, over home wifi, Tailscale or Remote Control (end-to-end encrypted)
 - **Everyday**: voice macros, habits turned into routines, clipboard and dictation, meeting notes and minutes, parcel and bill tracking, daily backup, continuous conversation, three voices (alerts, everyday, reading)
 - Shopping / to-do lists
 - Cooking recipes scaled to the number of guests
 - "Skills" system: JARVIS can learn new abilities on demand (validated, sandboxed Python code)
+- **December 2026**: emergency stop hotkey, undo, proactive cards (and Telegram), push-to-talk, resumable agents, Windows notifications, verified quotes, ChatGPT / Claude history import.
 
 ## Tech stack
 

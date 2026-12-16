@@ -142,7 +142,7 @@ programmed in the J.A.R.V.I.S. system.
 ================================================================================
 19. HELP AND COMMAND PALETTE (frontend/src/hud/aide_commandes.ts, pieces_outils.ts)
 ================================================================================
-* Command palette (Ctrl+K): 422 example phrases hand-sorted into the cylinder's 21 categories, with search; a click runs the command.
+* Command palette (Ctrl+K): 434 example phrases hand-sorted into the cylinder's 21 categories, with search; a click runs the command.
 * Translated into English along with the rest of the HUD: search finds both French and English text.
 ================================================================================
 
@@ -253,4 +253,37 @@ programmed in the J.A.R.V.I.S. system.
 * Clipboard ("translate what I copied") and dictation into the active window.
 * Daily data backup with confirmed restore; "what did you do yesterday".
 * Continuous conversation (no need to say "Jarvis" again) and three voices: alerts, everyday, reading.
+
+================================================================================
+33. VIDEO (module/video.py, plugins/video_resolver.py)
+================================================================================
+* "Crée une vidéo de …" (create a video of …; 3 to 15 s, 6 by default; 360p to 4K, 720p by default; "verticale" for portrait), edit with "modifie la vidéo : …", shown in the HUD, file saved to Videos\JARVIS.
+* Always paid (Gemini Omni, about $0.07 per second at 720p): price confirmed before every generation, daily cap respected, refused to a guest.
 ```
+
+## December 2026 additions
+
+The voice commands are French phrases.
+
+### Trust and control
+- **Verified results**: after launching an app, JARVIS says it is done only if it saw the program.
+- **Emergency stop**: Ctrl+Alt+End (`raccourci_arret`) stops speech and agents, as does the HUD Stop button.
+- **Loop guard** for agents; **secret masking** before anything goes to a model or is spoken.
+- **Undo** (« annule la dernière action »): rename, move, sort, volume, devices; 30 minutes.
+- **Chained audit log** (« vérifie ton journal »), **response statistics** (« tes statistiques »).
+- **MCP permissions** (« toujours oui pour github », « demande-moi pour github », « jamais pour github »).
+
+### Voice
+- Push-to-talk (`touche_parole`), wake word interrupts speech, own echo ignored.
+- « quand tu entends X, comprends Y » fixes misheard words. Optional local Piper voice (`piper` setting, files to download yourself).
+
+### Agents
+- Saved after each step and resumable after restart, « ajoute à la tâche : … », « conclus maintenant », quota retry, one model per usage (`modeles_usage`).
+
+### Proactive cards
+- Do it / Ignore cards (at most 4 per hour, quiet 22:00-08:00): meetings, parcels and bills, watched topics (SerpAPI), habits; also sent by Telegram if configured (outbound only).
+- Windows notifications (read, filter by sender, warn me when someone writes). WhatsApp drafts (you send them).
+
+### Research, memory, daily life
+- Research reports drop sentences whose quote is not found in the source. ChatGPT / Claude history import.
+- Pomodoro, spaced-repetition cards, disk usage, top priorities, weekly review, second-photo check, media pause when away (`pause_si_absent_min`).

@@ -41,7 +41,7 @@ Backend Python (WebSocket) + frontend TypeScript/Three.js (Vite).
 
 **Interface (HUD)**
 - Orbe 3D animé (repos / écoute / réflexion / parole)
-- Widgets calendrier, météo et musique affichés à la voix ; panneaux éclatés autour d'un cylindre holographique, avec une palette de commandes (Ctrl+K) de 422 phrases d'exemple
+- Widgets calendrier, météo et musique affichés à la voix ; panneaux éclatés autour d'un cylindre holographique, avec une palette de commandes (Ctrl+K) de 434 phrases d'exemple
 - Mode réalité augmentée (MediaPipe) avec glisser-déposer gestuel
 - Globe 3D et carte pour la navigation géographique
 - **Vue de Dieu** (God's Eye View, en option, installée à la demande) : globe 3D en direct avec avions, bateaux, satellites, séismes, caméras publiques et couches de données ouvertes françaises (carburants, bornes de recharge, radars, crues, radar de pluie, **parkings avec places libres en direct**), avec recherche vocale (« trouve-moi un parking ouvert à Saint-Étienne »). Voir [docs/fr/VUE_DE_DIEU.md](docs/fr/VUE_DE_DIEU.md)
@@ -70,12 +70,14 @@ Backend Python (WebSocket) + frontend TypeScript/Three.js (Vite).
 - **Agents PC et web** : JARVIS accomplit une tâche sur Windows (fichiers, applis, fenêtres, scripts Python) ou sur le web avec des outils, UI Automation et la vision. Il demande oui/non avant un bouton qui engage (envoyer, supprimer, payer, enregistrer, installer…) ; l'agent PC modifie des fichiers et exécute scripts et PowerShell **sans demander** (une liste noire s'applique, les fichiers écrasés par ses outils sont sauvegardés). Jamais de mot de passe
 - **Studio de création** : un agent développeur qui écrit, teste et versionne des projets et des sites complets ; le code tourne dans un conteneur Docker confiné ou, sans Docker, le Python s'exécute sur le PC avec un filet qui n'est pas un bac à sable
 - **Atelier 3D** (première version) : « modélise-moi un support de téléphone » : JARVIS demande les cotes manquantes, génère une pièce paramétrique, l'affiche dans le cylindre (curseurs, versions, éclatement, plein écran), la retouche à la voix ou à partir d'un scan à la webcam, et l'exporte en STL
+- **Vidéo** (payante, clé Gemini avec facturation) : « crée une vidéo de … » puis « modifie la vidéo : … » ; le prix est annoncé et confirmé avant chaque génération
 - **Maison 3D** : votre logement créé en le décrivant, relié à Home Assistant
 - **Téléphone** : appli installable et tableau de bord pour un second écran, sur le wifi de la maison, par Tailscale ou par Remote Control (chiffré de bout en bout)
 - **Au quotidien** : macros vocales, habitudes transformées en routines, presse-papiers et dictée, notes de réunion et compte rendu, suivi des colis et factures, sauvegarde quotidienne, conversation continue, trois voix (alertes, quotidien, lecture)
 - Listes de courses et de tâches
 - Recettes de cuisine adaptées au nombre de convives
 - Système de « compétences » : JARVIS apprend de nouvelles capacités à la demande (code Python validé et confiné)
+- **Décembre 2026** : arrêt d'urgence au clavier, annulation, cartes proactives (et Telegram), appuyer pour parler, reprise des agents, notifications Windows, citations vérifiées, import d'historique ChatGPT / Claude.
 
 ## Technologies
 

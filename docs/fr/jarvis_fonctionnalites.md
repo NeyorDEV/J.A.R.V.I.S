@@ -142,7 +142,7 @@ programmée dans le système J.A.R.V.I.S.
 ================================================================================
 19. AIDE ET PALETTE DE COMMANDES (frontend/src/hud/aide_commandes.ts, pieces_outils.ts)
 ================================================================================
-* Palette de commandes (Ctrl+K) : 422 phrases d'exemple rangées à la main dans les 21 catégories du cylindre, avec recherche ; un clic lance la commande.
+* Palette de commandes (Ctrl+K) : 434 phrases d'exemple rangées à la main dans les 21 catégories du cylindre, avec recherche ; un clic lance la commande.
 * Traduite en anglais avec le reste du HUD : la recherche trouve aussi bien le texte français que l'anglais.
 ================================================================================
 
@@ -253,4 +253,46 @@ programmée dans le système J.A.R.V.I.S.
 * Presse-papiers (« traduis ce que j'ai copié ») et dictée dans la fenêtre active (« dicte : … »).
 * Sauvegarde quotidienne des données et restauration confirmée ; « qu'est-ce que tu as fait hier ».
 * Conversation continue (sans redire « Jarvis ») et trois voix : alertes, quotidien, lecture.
+
+================================================================================
+33. VIDÉO (module/video.py, plugins/video_resolver.py)
+================================================================================
+* « Crée une vidéo de … » (3 à 15 s, 6 par défaut ; 360p à 4K, 720p par défaut ; « verticale »), retouche « modifie la vidéo : … », affichage dans le HUD, fichier dans Vidéos\JARVIS.
+* Toujours payant (Gemini Omni, environ 0,07 $ la seconde en 720p) : prix confirmé avant chaque génération, plafond du jour respecté, refusé à un invité.
 ```
+
+## Ajouts de décembre 2026
+
+### Confiance et contrôle
+- **Résultat vérifié** : après un lancement d'application, JARVIS dit « fait » seulement s'il a vu le programme, sinon « non vérifié ».
+- **Arrêt d'urgence** : Ctrl+Alt+Fin (réglage `raccourci_arret`) coupe la parole et les agents ; le bouton Stop du HUD fait de même.
+- **Anti-boucle** : un agent qui répète la même action sans effet est arrêté.
+- **Secrets masqués** : clés, jetons, mots de passe, IBAN, cartes et codes sont masqués avant d'aller au modèle ou d'être dits.
+- **Annuler** : « annule la dernière action » (renommage, déplacement, tri, volume, appareils ; 30 minutes).
+- **Journal chaîné** : « vérifie ton journal » détecte une ligne modifiée ou retirée.
+- **Statistiques** : « tes statistiques » (durées et erreurs sur sept jours, `data/traces.jsonl`, sans contenu).
+- **Autorisations des serveurs MCP** : « toujours oui pour github », « demande-moi pour github », « jamais pour github ».
+
+### Voix
+- **Appuyer pour parler** : réglage `touche_parole`.
+- **Écoute pendant qu'il parle** : le mot d'éveil l'interrompt ; son propre écho est ignoré.
+- **Mots mal entendus** : « quand tu entends diseur, comprends Deezer ».
+- **Voix locale Piper** (facultative) : `"piper": {"exe": "…", "modele": "….onnx"}`, fichiers à télécharger soi-même.
+
+### Agents
+- Sauvegarde après chaque étape et reprise après redémarrage, « ajoute à la tâche : … », « conclus maintenant », attente en cas de quota.
+- Modèle par usage : `modeles_usage` (`agent_pc`, `agent_web`, `studio`).
+
+### Proactivité
+- **Cartes** « Fais-le » / « Ignorer » (4 par heure au plus, silence de 22 h à 8 h, un genre ignoré 3 fois se tait ; « réactive les cartes ») : rendez-vous proche, colis et factures, sujets surveillés, habitudes.
+- **Sujets** : « surveille le sujet … » (clé SerpAPI), « qu'est-ce que tu surveilles ».
+- **Téléphone** : mêmes cartes par Telegram (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` dans `.env`), envoi seul.
+- **Notifications Windows** : « lis mes notifications », « ai-je une réponse sur … », « préviens-moi si … écrit ».
+- **WhatsApp** : « réponds à Paul sur WhatsApp : … » prépare le brouillon ; l'envoi reste manuel.
+
+### Recherche et mémoire
+- **Citations vérifiées** : dans un rapport de recherche, une phrase dont la citation est introuvable dans la source est retirée.
+- **Import d'historique** ChatGPT / Claude : « importe mon historique » (export dans Téléchargements).
+
+### Quotidien
+- « lance un pomodoro », « ajoute une carte : question = réponse » puis « interroge-moi », « qu'est-ce qui prend de la place dans mes téléchargements », « mes trois priorités », « revue de la semaine », « vérifie avec la caméra » (deuxième photo), pause des médias quand on quitte le bureau (`pause_si_absent_min`).

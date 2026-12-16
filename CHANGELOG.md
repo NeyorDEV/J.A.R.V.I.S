@@ -2,9 +2,23 @@
 
 ## Non publié
 
+- **Double clap réparé** : détection réécrite (`core/claps.py`) : attaque brutale, aiguë et brève, par tranches de 8 ms ; la voix, la frappe et le bruit continu sont ignorés. `clap_threshold` est désormais la crête minimale.
+
+- **Confiance** : lancement d'application vérifié, arrêt d'urgence (Ctrl+Alt+Fin), anti-boucle des agents, secrets masqués avant le modèle (`core/masquage.py`, qui remplace `secrets_voix.py`), annulation des dernières actions, journal d'audit chaîné, statistiques de réponse, autorisations des serveurs MCP.
+- **Voix** : appuyer pour parler, interruption par le mot d'éveil et écho ignoré, mots mal entendus, voix locale Piper facultative.
+- **Agents** : reprise après redémarrage, ajout à la tâche, conclusion à la demande, attente sur quota, modèle par usage.
+- **Proactivité** : cartes « Fais-le / Ignorer » (rendez-vous, colis, sujets surveillés, habitudes), Telegram, notifications Windows, brouillon WhatsApp.
+- **Recherche et quotidien** : citations vérifiées, import d'historique ChatGPT / Claude, Pomodoro, révisions, place sur le disque, priorités, revue de la semaine, vérification par une deuxième photo, pause des médias en cas d'absence.
+- **Branchements** : sous-catégories du cylindre (Notifications, Annuler, Pomodoro, Sujets surveillés, Vidéo, Statistiques, Cartes, Révisions), palette de commandes, formulations libres comprises par l'IA (action `commande_jarvis`, liste fermée), sauvegarde quotidienne des cartes et révisions. Le banc de routage ne touche plus au volume du PC.
+- **Code** : les deux chaînes `if/elif` des actions du modèle deviennent un registre (`core/registre_actions.py`) ; lecture de la configuration réunie dans `core/reglages.py`.
+
 - **Atelier 3D** : « modélise-moi un embout de tournevis Torx T7 » : JARVIS pose les questions de cotes qui manquent, Gemini écrit un script paramétrique, exécuté dans un environnement isolé (créé après accord, ~220 Mo, hors du venv de JARVIS) ; la pièce s'affiche en filaire dans le cylindre (glisser, molette, clic, éclater), ses cotes se règlent par curseurs sans nouvel appel au modèle, chaque état est une version (revenir en arrière), export STL dans Documents. « Scanne cet objet » : JARVIS prend seul 4 à 6 photos à la webcam (nettes, immobiles, d'angles différents) puis modélise ; l'échelle est demandée, sinon estimée et annoncée. Refusé à l'invité ; jamais pendant l'agent PC ou le studio. Après le scan, le modèle compare les photos à des rendus de la pièce (dessus, face, côté) et la corrige en versions de plus (3 tours au plus). Une main qui pince fait tourner la pièce, deux mains qui s'écartent l'agrandissent (mode AR). Phrase libre comprise par le routeur d'intentions (« tache_atelier ») et par l'IA (action `atelier_task`). À la voix : « reviens à la version 2 », « annule la dernière modification », « exporte la pièce », « ouvre / ferme / arrête l'atelier », « rends la pièce plus épaisse ». Le venv de l'atelier pèse environ 260 Mo.
 
 - **Atelier 3D (première version de la modélisation 3D), compléments** : secours Groq (texte seul) quand Gemini ne répond pas ; question de cote reposée une fois si la réponse est hors sujet ou absurde ; mémoire du script plafonnée à 2 Go ; plein écran (bouton, « ouvre l'atelier », Échap pour réduire). Pas encore fait : détection d'une personne devant la caméra ; jamais essayé à la voix, à la webcam ni aux mains.
+
+- **Vidéo** : « crée une vidéo de … » et « modifie la vidéo : … » (Gemini Omni 1.2 Flash, payant : prix confirmé avant chaque génération, refusé à l'invité). Pas encore essayé avec une vraie génération ; l'animation d'une photo n'est pas faite.
+
+- **Modification d'image** : passe à Nano Banana 3 (même prix par image 1K) ; son coût est compté dans les dépenses Gemini. Pas encore essayé avec un vrai appel.
 
 - **Quotas Groq** : le compteur suit les nouveaux plafonds de l'offre gratuite (10 requêtes par minute, 100 par jour, 30 min d'audio par heure, 2 h par jour).
 
@@ -148,4 +162,4 @@
 
 - **Assistant de premier lancement : deux étapes de plus, « Hors ligne » et « Services »** (`panels/setup_wizard.ts`, `core/ws_assistant.py`, `core/ws_handler.py`, `css/14_verre.css`) : l'assistant ne parlait que du prénom, des clés d'IA, du micro et de la voix. L'étape « Hors ligne » détecte Ollama (installé / lancé), le modèle de secours `qwen3:4b-instruct` et la carte NVIDIA, affiche la commande `ollama pull` avec un bouton Copier et un bouton « Vérifier à nouveau », et explique ce qui se passe sans GPU (modèle sur le processeur, transcription par Groq). L'étape « Services » dit où se règlent Spotify/Deezer, Google, Home Assistant, les autres clés, la Vue de Dieu et la liste des commandes. Le récapitulatif final affiche l'état du mode hors ligne. Message `setup_check_local` (lecture seule, rien n'est installé ni lancé). Barre d'étapes resserrée pour 7 étapes ; les explications passent à la ligne au lieu d'être coupées. Testé avec le faux serveur (`capture_assistant.py`, 8 captures) et `tests/test_assistant_local.py`.
 
-> Seules les dernières versions sont gardées ici ; les plus anciennes sont dans [docs/CHANGELOG_ANCIEN.md](docs/CHANGELOG_ANCIEN.md).
+> Seules les dernières versions sont gardées ici.

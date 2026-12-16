@@ -506,4 +506,13 @@ Les commandes ci-dessous sont écrites en français. JARVIS comprend aussi l'ang
 [ Conversation et voix ]
   - Active / Désactive la conversation continue ; « c'est tout » ferme la session
   - Voix de lecture féminine / Voix des alertes masculine / Teste les voix / Réinitialise les voix
+
+[ Vidéo (payante) ]
+  - Crée une vidéo de [sujet] (de 10 secondes, en 1080p, verticale) -> Prix annoncé et confirmé, puis clip affiché et enregistré
+  - Modifie la vidéo : [changement] -> Retouche de la dernière vidéo
+  - Ferme la vidéo. Refusé à un invité
 ```
+
+## Ajouts de décembre 2026
+
+La liste des nouvelles commandes est dans [jarvis_fonctionnalites.md](jarvis_fonctionnalites.md#ajouts-de-décembre-2026).
