@@ -225,7 +225,7 @@ async def capturer_ecran_hud():
         return None
 
 
-async def envoyer_carte_contextuelle(titre: str, texte: str, type_carte: str = "info", icon: str = "◈", duree: int = 10000, bouton: dict | None = None):
+async def envoyer_carte_contextuelle(titre: str, texte: str, type_carte: str = "info", icon: str = "◈", duree: int = 10000, bouton: dict | None = None, bouton2: dict | None = None):
     """Envoie une carte dynamique au HUD via WebSocket. `bouton` : {"libelle": ..., "type": message envoyé au backend au clic} (ex. redémarrer JARVIS)."""
     if shared.CONNECTED_CLIENTS:
         msg = json.dumps({
@@ -236,6 +236,7 @@ async def envoyer_carte_contextuelle(titre: str, texte: str, type_carte: str = "
             "icon": icon,
             "duration": duree,
             **({"bouton": bouton} if bouton else {}),
+            **({"bouton2": bouton2} if bouton2 else {}),
         })
         await asyncio.gather(*[ws.send(msg) for ws in shared.CONNECTED_CLIENTS], return_exceptions=True)
 

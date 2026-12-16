@@ -104,7 +104,7 @@ ACTIONS_A_CONFIRMER = frozenset({
     "dom_sequence", "whatsapp_appel", "transferer_fichier", "changer_nom_fichier", "creer_dossier", "classer_par_type", "classer_par_date", "trier_complet",
     "ouvrir_element", "vision_ecrire", "vision_chercher_sur_site", "vision_navigateur", "dictee", "ha_action", "homepod_action", "domotic_route_audio",
     "upload_file", "archive_email", "create_event", "update_event", "delete_event", "create_doc", "write_doc", "create_sheet", "append_sheet", "create_folder",
-    "create_task", "complete_task", "creer_site_web", "creer_site", "generer_site", "memoriser", "oublier", "antivirus_scan", "voir_ecran",
+    "create_task", "complete_task", "commande_jarvis", "creer_site_web", "creer_site", "generer_site", "memoriser", "oublier", "antivirus_scan", "voir_ecran",
 })
 
 

@@ -1,5 +1,7 @@
 import os
 import shutil
+
+from core import annulation
 import subprocess
 from datetime import datetime
 from pathlib import Path
@@ -141,6 +143,19 @@ def apercu_tri(chemin=None):
         return None, 0
 
 
+def _remettre(paires) -> None:
+    """Annulation : remet chaque (origine, destination) en place sans jamais écraser."""
+    for origine, arrivee in reversed(paires):
+        if os.path.exists(origine):
+            raise FileExistsError(origine)
+        shutil.move(arrivee, origine)
+
+
+def _noter_deplacements(libelle, paires) -> None:
+    if paires:
+        annulation.noter(libelle, lambda: _remettre(paires))
+
+
 def classer_par_type(chemin=None):
     cible = interpreter_chemin(chemin) or dossier_courant
     if not cible or not os.path.exists(cible):
@@ -148,6 +163,7 @@ def classer_par_type(chemin=None):
     raison = _tri_interdit(cible)
     if raison:
         return False, f"Je ne trie pas {raison}."
+    paires = []
     deplacements = 0
     erreurs      = 0
     categories   = {}
@@ -165,12 +181,14 @@ def classer_par_type(chemin=None):
                 ext2  = Path(item.name).suffix
                 dest_path = os.path.join(dest_dir, f"{base}_{int(time.time())}{ext2}")
             shutil.move(item.path, dest_path)
+            paires.append((item.path, dest_path))
             deplacements += 1
             categories[categorie] = categories.get(categorie, 0) + 1
         except Exception as e:
             print(f"[FICHIER] Erreur deplacement {item.name} : {e}")
             erreurs += 1
     resume = ", ".join([f"{v} {k}" for k, v in categories.items()])
+    _noter_deplacements("le tri par type", paires)
     return True, f"{deplacements} fichiers tries : {resume}. {erreurs} erreurs."
 
 def classer_par_date(chemin=None):
@@ -180,6 +198,7 @@ def classer_par_date(chemin=None):
     raison = _tri_interdit(cible)
     if raison:
         return False, f"Je ne trie pas {raison}."
+    paires = []
     deplacements = 0
     erreurs      = 0
     for item in os.scandir(cible):
@@ -198,10 +217,12 @@ def classer_par_date(chemin=None):
                 ext2      = Path(item.name).suffix
                 dest_path = os.path.join(dest_dir, f"{base}_{int(time.time())}{ext2}")
             shutil.move(item.path, dest_path)
+            paires.append((item.path, dest_path))
             deplacements += 1
         except Exception as e:
             print(f"[FICHIER] Erreur deplacement {item.name} : {e}")
             erreurs += 1
+    _noter_deplacements("le tri par date", paires)
     return True, f"{deplacements} fichiers tries par date. {erreurs} erreurs."
 
 def classer_par_type_et_date(chemin=None):
@@ -241,6 +262,7 @@ def changer_nom_fichier(ancien_nom, nouveau_nom, chemin=None):
         return False, "Un fichier porte déjà ce nom : je n'écrase rien."
     try:
         os.rename(ancien, nouveau)
+        _noter_deplacements(f"le renommage en {nouveau_nom}", [(ancien, nouveau)])
         return True, f"Fichier renomme en {nouveau_nom}."
     except Exception as e:
         return False, f"Erreur renommage : {e}"
@@ -264,6 +286,7 @@ def transferer_fichier(nom_fichier, dossier_dest, chemin=None):
     try:
         os.makedirs(os.path.join(cible, dossier_dest), exist_ok=True)
         shutil.move(source, dest)
+        _noter_deplacements(f"le déplacement de {nom_fichier}", [(source, dest)])
         return True, f"{nom_fichier} deplace dans {dossier_dest}."
     except Exception as e:
         return False, f"Erreur deplacement : {e}"

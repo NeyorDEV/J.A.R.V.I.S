@@ -6,6 +6,7 @@ rangeait au hasard (l'explorateur de fichiers, le widget météo, la télé) fau
 """
 import builtins
 import re
+import time
 import unicodedata
 
 from core.interlocuteur import nom_virgule
@@ -29,6 +30,10 @@ def _age_du_createur():
     return None
 
 
+_VERIFIE = re.compile(r"^(?:jarvis )?(?:verifie|regarde encore|et maintenant)(?: avec (?:la camera|une photo))?[ .!?]*$")
+_vu = None   # (dernière analyse de la caméra, instant) : « vérifie » la compare à une nouvelle photo
+
+
 async def resoudre_perso(cmd: str):
     t = _norm(cmd)
     if _AGE.match(t):
@@ -42,9 +47,14 @@ async def resoudre_perso(cmd: str):
             return (f"Je ne connais pas votre âge{nv}. Ajoutez « Date de naissance : 23 avril 2007 » à createur_infos dans jarvis_config.json, "
                     "et je le calculerai chaque jour.")
         return f"Vous avez {age} ans{nv}."
-    if _CAMERA.match(t):
+    global _vu
+    verifie = _vu and time.monotonic() - _vu[1] < 600 and _VERIFIE.match(t)
+    if _CAMERA.match(t) or verifie:
         from module.vision_module import vision_camera
-        return await vision_camera(cmd)
+        question = f"Deuxième photo. Au premier examen tu avais dit : « {_vu[0][:600]} ». Vérifie si c'est maintenant correct, et dis ce qui reste faux." if verifie else cmd
+        reponse = await vision_camera(question)
+        _vu = (str(reponse or ""), time.monotonic())
+        return reponse
     m = _SCENE.match(t)
     if m:
         from core.ha_mcp_client import executer_action_ha

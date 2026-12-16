@@ -1,5 +1,6 @@
 """Traitement d'une commande : resolvers locaux, intention LLM, réponse IA, parole puis actions."""
 
+from core import registre_actions, traces
 from core import parole
 import asyncio
 import builtins
@@ -122,11 +123,11 @@ _INTERJECTIONS = {
 # répond à toute phrase ressemblant à un ancien échange) reste en tout dernier.
 _ORDRE_RESOLVEURS = [
     # Commandes précises (phrases ou mots-clés explicites)
-    "resoudre_repetition", "resoudre_audio_cibles", "resoudre_perso", "resoudre_protection", "resoudre_alimentation", "resoudre_maison", "resoudre_guide", "resoudre_documents", "resoudre_services", "resoudre_quota_stt", "resoudre_cout_llm", "resoudre_briefing", "resoudre_journal", "resoudre_sauvegarde", "resoudre_macros", "resoudre_presse_papiers", "resoudre_dictee", "resoudre_conversation", "resoudre_habitudes", "resoudre_ecran", "resoudre_voix_roles", "resoudre_reunion", "resoudre_suivi", "resoudre_memoire_vivante", "resoudre_appareils", "resoudre_agent_web", "resoudre_agent_pc", "resoudre_langue", "resoudre_musique", "resoudre_dom_hud", "resoudre_developpement", "resoudre_uninstaller_localement", "resoudre_local_mode",
+    "resoudre_repetition", "resoudre_quotidien", "resoudre_reglages_voix", "resoudre_sources", "resoudre_annulation", "resoudre_proactif", "resoudre_audio_cibles", "resoudre_perso", "resoudre_protection", "resoudre_alimentation", "resoudre_maison", "resoudre_guide", "resoudre_documents", "resoudre_services", "resoudre_quota_stt", "resoudre_cout_llm", "resoudre_briefing", "resoudre_journal", "resoudre_sauvegarde", "resoudre_macros", "resoudre_presse_papiers", "resoudre_dictee", "resoudre_conversation", "resoudre_habitudes", "resoudre_ecran", "resoudre_voix_roles", "resoudre_reunion", "resoudre_suivi", "resoudre_memoire_vivante", "resoudre_appareils", "resoudre_agent_web", "resoudre_agent_pc", "resoudre_langue", "resoudre_musique", "resoudre_dom_hud", "resoudre_developpement", "resoudre_uninstaller_localement", "resoudre_local_mode",
     "resoudre_lancer_enigme", "resoudre_os_autopilot", "resoudre_creation_plugin",
     "resoudre_generation_document", "resoudre_images_locales", "resoudre_modifier_image",
     "resoudre_recipe", "resoudre_connexions_reseau", "resoudre_vue_de_dieu",
-    "resoudre_atelier", "resoudre_studio", "resoudre_dev_swarm", "resoudre_lance_sandbox", "resoudre_creation_site_web",
+    "resoudre_video", "resoudre_atelier", "resoudre_studio", "resoudre_dev_swarm", "resoudre_lance_sandbox", "resoudre_creation_site_web",
     "resoudre_ouvrir_site_web", "resoudre_tv_localement", "resoudre_steam_jeux",
     "resoudre_navigateur", "resoudre_discord", "resoudre_skills",
     None,  # ← resolvers ajoutés à chaud
@@ -150,7 +151,7 @@ _INTERDITS_INVITE = {
     "resoudre_navigateur", "resoudre_discord", "resoudre_skills", "resoudre_vue_de_dieu", "resoudre_briefing", "resoudre_langue", "resoudre_repetition", "resoudre_musique",
     "resoudre_journal", "resoudre_sauvegarde", "resoudre_macros", "resoudre_presse_papiers", "resoudre_dictee",
     "resoudre_conversation", "resoudre_habitudes", "resoudre_ecran", "resoudre_guide", "resoudre_documents", "resoudre_services", "resoudre_voix_roles",
-    "resoudre_reunion", "resoudre_suivi", "resoudre_memoire_vivante", "resoudre_appareils", "resoudre_agent_web", "resoudre_agent_pc", "resoudre_studio", "resoudre_atelier",
+    "resoudre_reunion", "resoudre_suivi", "resoudre_memoire_vivante", "resoudre_appareils", "resoudre_agent_web", "resoudre_agent_pc", "resoudre_studio", "resoudre_atelier", "resoudre_video", "resoudre_proactif", "resoudre_annulation", "resoudre_sources", "resoudre_reglages_voix", "resoudre_quotidien",
     "resoudre_apps_localement", "resoudre_ouvrir_site_web", "resoudre_lancer_enigme",   # lancer des applications du PC, ouvrir un site de la sandbox : réservés aux voix reconnues
 }
 # Fonctions builtins.resoudre_* qui ne sont pas des resolvers de commande
@@ -180,15 +181,18 @@ async def _essayer_resolvers_statiques(texte):
         fn = traiter_commandes_locales if nom == "commandes_locales" else getattr(builtins, nom, None)
         if fn is None:
             continue
+        debut = time.monotonic()
         try:
             reponse = await fn(texte) if asyncio.iscoroutinefunction(fn) else fn(texte)
         except Exception as e:
             # Un resolver en erreur ne doit pas priver l'utilisateur de réponse
             # (avant, l'exception remontait et la commande restait sans suite).
             print(f"[RESOLVEUR] Erreur dans {nom} : {type(e).__name__} : {e}")
+            traces.tracer(nom, time.monotonic() - debut, ok=False)
             continue
         if reponse:
             dernier_resolveur = nom
+            traces.tracer(nom, time.monotonic() - debut)
             print(f"[DEBUG] Commande résolue par : {nom}")
             if nom != "resoudre_ecran":   # une autre action locale : les cadres de « regarde mon écran » n'ont plus lieu d'être (la conversation, elle, les garde)
                 from module import ecran_session
@@ -449,26 +453,7 @@ async def _traiter_reponse_ia_impl(texte_utilisateur, from_voice=False, de_confi
                 action = data.get("action", "")
                 
                 # Sécurité mode invité : bloquer uniquement les actions définies comme sensibles (fichiers, vision/écrans, Google APIs)
-                restricted_actions = {
-                    # Fichiers / Sécurité
-                    "afficher_dossier", "enumerer_dossier", "classer_par_type", "classer_par_date", 
-                    "trier_complet", "creer_dossier", "changer_nom_fichier", "transferer_fichier", 
-                    "rechercher_fichier", "ouvrir_element", "analyser_fichier", "antivirus_scan",
-                    # Vision / Screenshots / Autopilot
-                    "voir_ecran", "vision_ecrire", "vision_chercher_sur_site", "vision_navigateur",
-                    "analyse_live", "web_agent_task", "pc_agent_task", "studio_task", "atelier_task",
-                    # Google APIs
-                    "open_drive", "search_drive", "create_doc", "write_doc", "create_sheet",
-                    "read_sheet", "read_doc", "upload_file", "share_file", "create_folder", "append_sheet",
-                    "read_emails", "send_email", "reply_email", "read_full_email", "archive_email", "delete_email",
-                    "read_calendar", "create_event", "update_event", "delete_event",
-                    "create_task", "list_tasks", "complete_task", "delete_task",
-                    # Code, sites, saisie, appels, mémoire de l'utilisateur
-                    "creer_site_web", "creer_site", "generer_site", "dictee", "whatsapp_appel",
-                    "memoriser", "auto_memoriser", "oublier", "lister_memoire", "github_action",
-                    "dom_sequence",   # clics et saisie dans l'onglet actif du navigateur du créateur (sessions ouvertes) + ouverture d'URL
-                }
-                if locuteur == "guest" and action in restricted_actions:
+                if locuteur == "guest" and action in registre_actions.RESERVEES:   # fichiers, écran, Google, code, mémoire
                     print(f"🔒 [SPEAKER] Action '{action}' bloquée en mode invité.")
                     parler("Désolé, cette action est restreinte en mode invité. Veuillez vous authentifier.")
                     continue

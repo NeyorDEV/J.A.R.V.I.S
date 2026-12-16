@@ -13,12 +13,13 @@ export interface CardOptions {
   icon?: string;
   priorite?: Priorite;
   bouton?: { libelle: string; type: string };
+  bouton2?: { libelle: string; type: string };
 }
 
 class CardManager {
   public showCard(options: CardOptions) {
     const priorite: Priorite = options.priorite ?? (options.type === 'alert' ? 'critique' : 'info');
-    afficherNotification({ id: options.id, titre: options.title, texte: options.content, priorite, duree: options.duration, icone: options.icon, bouton: options.bouton });
+    afficherNotification({ id: options.id, titre: options.title, texte: options.content, priorite, duree: options.duration, icone: options.icon, bouton: options.bouton, bouton2: options.bouton2 });
   }
 }
 

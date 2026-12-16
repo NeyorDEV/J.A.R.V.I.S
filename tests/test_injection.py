@@ -83,16 +83,17 @@ def test_executer_action_demande_confirmation_apres_contenu_externe(monkeypatch)
     except ModuleNotFoundError as e:
         pytest.skip(f"dépendance absente : {e.name}")
     from core import confirmation as C
+    from core import registre_actions
     appels, questions = [], []
 
-    async def faux_systeme(action, *a):
+    async def faux_gestionnaire(action, *a):
         appels.append(action)
         return True
 
     async def refuse(ws, message, **k):
         questions.append(message)
         return False
-    monkeypatch.setattr(A, "_actions_systeme", faux_systeme)
+    monkeypatch.setitem(registre_actions.ACTIONS, "dom_sequence", faux_gestionnaire)
     monkeypatch.setattr(C, "demander_confirmation", refuse)
     I.reinitialiser()
     asyncio.run(A.executer_action("dom_sequence", {}, "{}", "", ""))

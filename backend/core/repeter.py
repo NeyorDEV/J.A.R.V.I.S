@@ -44,6 +44,16 @@ def noter(texte, maintenant=None) -> None:
     _historique.append((time.time() if maintenant is None else maintenant, texte, _tour))
 
 
+def est_echo(entendu: str, maintenant=None, fenetre_s: float = 12.0) -> bool:
+    """Vrai si ce qu'on vient d'entendre est surtout ce que JARVIS vient de dire (70 % des mots, 3 mots au moins)."""
+    now = time.time() if maintenant is None else maintenant
+    mots = _norm(str(entendu)).split()
+    if len(mots) < 3:
+        return False
+    dits = {m for quand, texte, _ in _historique if now - quand <= fenetre_s for m in _norm(texte).split()}
+    return sum(m in dits for m in mots) >= 0.7 * len(mots)
+
+
 def oublier() -> None:
     global _tour
     _historique.clear()

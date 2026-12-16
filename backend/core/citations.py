@@ -6,6 +6,7 @@ import re
 from urllib.parse import urlparse
 
 _CITATION = re.compile(r"\s*\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]")
+_EXTRAIT = re.compile(r"\s*«\s*([^«»]{8,})\s*»\s*\[(\d{1,2})\]")
 
 
 def sources_numerotees(donnees: list, entourer) -> tuple:
@@ -17,7 +18,26 @@ def sources_numerotees(donnees: list, entourer) -> tuple:
 
 def consigne_citation(n: int) -> str:
     return (f"Cite tes sources par leur numéro entre crochets, par exemple [1] ou [2], après chaque information (sources 1 à {n} seulement). "
-            "N'invente aucune source ni aucun numéro.")
+            "N'invente aucune source ni aucun numéro. Pour chaque fait chiffré ou important, ajoute avant le numéro un court extrait copié MOT POUR MOT "
+            "de cette source, entre guillemets français : « extrait » [1]. Un extrait introuvable dans la page fait supprimer la phrase.")
+
+
+def _plat(t: str) -> str:
+    return " ".join(re.sub(r"[’']", "'", t).lower().split())
+
+
+def verifier(texte: str, contenus: list) -> tuple:
+    """(texte sans les phrases dont l'extrait n'est pas dans la page citée, extraits trouvés, extraits au total)."""
+    pages = [_plat(c) for c in contenus]
+    total = bonnes = 0
+    gardees = []
+    for phrase in re.split(r"(?<=[.!?\]])\s+(?=[A-ZÀ-Ý\-*#])", texte or ""):
+        extraits = _EXTRAIT.findall(phrase)
+        ok = sum(1 <= int(n) <= len(pages) and _plat(e).rstrip(" .") in pages[int(n) - 1] for e, n in extraits)
+        total, bonnes = total + len(extraits), bonnes + ok
+        if ok == len(extraits):
+            gardees.append(phrase)
+    return " ".join(gardees), bonnes, total
 
 
 def numeros_utilises(texte: str, n: int) -> list:
@@ -32,7 +52,7 @@ def numeros_utilises(texte: str, n: int) -> list:
 
 def pour_la_voix(texte: str) -> str:
     """Texte sans les marques de citation, à lire à voix haute."""
-    return _CITATION.sub("", texte or "").strip()
+    return _CITATION.sub("", _EXTRAIT.sub("", texte or "")).strip()
 
 
 def liste_sources(urls: list, numeros: list) -> str:

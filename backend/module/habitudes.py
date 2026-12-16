@@ -19,7 +19,8 @@ MAX_HABITUDES = 5
 LONGUEUR_MAX = 79         # le journal tronque à 80 caractères : au-delà la phrase est incomplète
 _IGNORES = {"alarmes", "routines", "echecs", "resoudre_macros", "resoudre_journal", "resoudre_habitudes", "resoudre_sauvegarde", "resoudre_repetition",
             "resoudre_dictee", "resoudre_presse_papiers", "resoudre_ecran", "resoudre_conversation", "resoudre_langue", "resoudre_voix_roles",
-            "resoudre_quota_stt", "resoudre_cout_llm"}
+            "resoudre_quota_stt", "resoudre_cout_llm",
+            "resoudre_annulation", "resoudre_reglages_voix", "resoudre_proactif"}
 
 
 def _commande(texte: str) -> str:
@@ -60,6 +61,27 @@ def analyser(evenements: list, deja: set | None = None) -> list:
     return sortie[:MAX_HABITUDES]
 
 
+def enchainements(evenements: list, ecart_s: int = 120) -> list:
+    """Paires de commandes dites à la suite sur au moins 3 jours différents : [(première, seconde, jours)]."""
+    jours: dict = {}
+    precedent = None
+    for e in evenements:
+        if e.get("event") != "commande" or e.get("resolveur") in _IGNORES:
+            continue
+        c = _commande(str(e.get("texte") or ""))
+        try:
+            quand = datetime.strptime(e["ts"], "%Y-%m-%d %H:%M:%S")
+        except (KeyError, ValueError):
+            continue
+        if not c or interdite(c):
+            precedent = None
+            continue
+        if precedent and precedent[0] != c and (quand - precedent[1]).total_seconds() <= ecart_s:
+            jours.setdefault((precedent[0], c), set()).add(quand.date())
+        precedent = (c, quand)
+    return sorted(((a, b, len(j)) for (a, b), j in jours.items() if len(j) >= JOURS_MIN), key=lambda x: -x[2])[:3]
+
+
 def decrire(h: dict) -> str:
     heure, minute = h["heure"].split(":")
     return f"« {h['commande']} » vers {int(heure)} h{'' if minute == '00' else ' ' + minute}, {h['vus']} jour{'s' if h['vus'] > 1 else ''} sur {h['total']}"
@@ -70,12 +92,19 @@ def deja_en_routine() -> set:
     return {norm(r.get("commande", "")) for r in routines.charger()["routines"]}
 
 
-def detecter(maintenant: datetime | None = None, jours: int = 30) -> list:
+def _recents(maintenant: datetime | None, jours: int) -> list:
     import datetime as _dt
-
     from core import audit_log
     fin = maintenant or datetime.now()
-    return analyser(audit_log.evenements_entre(fin - _dt.timedelta(days=jours), fin + _dt.timedelta(minutes=1)), deja_en_routine())
+    return audit_log.evenements_entre(fin - _dt.timedelta(days=jours), fin + _dt.timedelta(minutes=1))
+
+
+def detecter_enchainements(maintenant: datetime | None = None, jours: int = 30) -> list:
+    return enchainements(_recents(maintenant, jours))
+
+
+def detecter(maintenant: datetime | None = None, jours: int = 30) -> list:
+    return analyser(_recents(maintenant, jours), deja_en_routine())
 
 
 def en_routine(h: dict):

@@ -110,6 +110,7 @@ async def _moteur_sapi(texte_tts, base):
 
 voix_registre.enregistrer("edge_tts", 10, lambda: True, _moteur_edge_tts)
 voix_registre.enregistrer("sapi", 90, lambda: True, _moteur_sapi)
+from core import voix_piper  # noqa: E402,F401 — s'enregistre lui-même (désactivé sans réglage)
 try:
     from core import voix_elevenlabs
     voix_elevenlabs.enregistrer()   # désactivé sans réglage « elevenlabs.actif » et clé ELEVENLABS_API_KEY
@@ -314,8 +315,8 @@ def parler(texte, print_console=True, orbe=True, role=None):
         from core.trace_erreurs import noter
         noter("core/speech.py:302", _exc_silencieuse)
     try:   # jamais de clé ni de jeton dit à voix haute / envoyé au TTS (core/secrets_voix.py)
-        from core.secrets_voix import masquer
-        texte = masquer(texte)
+        from core.masquage import masquer_cles_voix
+        texte = masquer_cles_voix(texte)
     except Exception as _exc_silencieuse:
         from core.trace_erreurs import noter
         noter("core/speech.py:307", _exc_silencieuse)

@@ -11,7 +11,7 @@ import pyautogui
 
 import core.shared as shared
 from controller.app_launcher import (
-    _APPS_CATALOGUE, _demarrer_appli_travail, _arreter_appli, mode_travail, mode_gaming, mode_rocket_league,
+    _APPS_CATALOGUE, lancer_et_verifier, _arreter_appli, mode_travail, mode_gaming, mode_rocket_league,
 )
 from controller.deezer_controller import (
     deezer_lancer_playlist, deezer_demarrer, deezer_piste_precedente,
@@ -281,8 +281,7 @@ async def _commandes_apps_musique(t):
             continue
         if any(m in t for m in mots_ouvrir):
             module_catalogue.annoncer("SYSTÈME", "Applications")
-            _demarrer_appli_travail(info["label"], info["noms"], chemins_hints=info["hints"])
-            return f"Je lance {info['label']}{nom_virgule()}."
+            return await lancer_et_verifier(info)
 
     # (Bloc YouTube PC supprimé pour éviter les conflits avec la TV)
 

@@ -14,6 +14,7 @@ from google.genai import types
 
 import core.llm_registry as llm_registry
 import core.shared as shared
+from core import traces
 from core.api_quota import formater_erreur_courte, _quota_mgr, _ErreurQuotaApi
 from core.etat_parole import get_stop_parler
 from core.llm_providers import interroger_grok, interroger_groq, interroger_ollama, parler_phrases_completes
@@ -82,8 +83,10 @@ async def interroger_ia(texte, update_hist=True, skip_local=False):
                     print(f"[CERVEAU] {engine.label} en cooldown ({_quota_mgr.pause_restante(engine.name)}s). Bascule directe.")
                     continue
                 print(f"[CERVEAU] Tentative avec {engine.label}...")
+                debut = time.monotonic()
                 try:
                     rep_engine = await engine.call(texte, update_hist=update_hist, skip_local=skip_local)
+                    traces.tracer(engine.name, time.monotonic() - debut, ok=bool(rep_engine))
                     if rep_engine:
                         return rep_engine
                     print(f"[CERVEAU] {engine.label} KO (réponse vide). Bascule suivante.")
@@ -193,6 +196,7 @@ async def interroger_ia(texte, update_hist=True, skip_local=False):
                         parler(sentence_buffer.strip())
                         shared.phrases_streamed.append(sentence_buffer.strip())
 
+                    traces.tracer(model_name, time.monotonic() - _t_stream)
                     return full_text
 
                 except Exception as e:
@@ -217,6 +221,7 @@ async def interroger_ia(texte, update_hist=True, skip_local=False):
                         continue
                     print(f"[CERVEAU] Echec {model_name} : {formater_erreur_courte(e)}")
                     last_err = e
+                    traces.tracer(model_name, 0.0, ok=False)
                     continue
 
             # Tous les modèles disponibles ont échoué

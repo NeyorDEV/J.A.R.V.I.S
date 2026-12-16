@@ -20,7 +20,7 @@ Réponds uniquement par du JSON de cette forme :
  "faits":[{"texte":"phrase courte et autonome","entites":["noms cités dans entites"]}],
  "relations":[{"de":"nom","type":"verbe court (travaille sur, habite à, sœur de...)","vers":"nom"}]}
 Règles : au plus 10 faits ; uniquement ce qui est dit, rien d'inventé ; chaque nom cité dans un fait ou une relation doit figurer dans entites ;
-ignore les politesses, les ordres ponctuels (allume la lumière) et tout ce qui est passager ; si rien ne mérite d'être retenu, renvoie des listes vides.
+quand le fait s'est produit à une date connue, termine son texte par (le JJ/MM/AAAA) ; ignore les politesses, les ordres ponctuels (allume la lumière) et tout ce qui est passager ; si rien ne mérite d'être retenu, renvoie des listes vides.
 Ne retiens QUE ce qui dure et concerne l'utilisateur ou son monde : ses proches, ses projets, ses goûts, ses habitudes, son matériel, ses lieux, ses études, son travail, ses objectifs.
 Ne retiens JAMAIS : une connaissance générale (capitales, histoire, définitions), un état passager (nombre de fichiers, numéro de version, notification, alerte, ce qui est affiché à l'écran),
 la description d'une application ou d'une page, un exemple tiré d'une aide ou d'un test, un identifiant de compte ou de mot de passe.

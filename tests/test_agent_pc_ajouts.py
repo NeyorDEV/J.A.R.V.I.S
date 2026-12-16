@@ -61,7 +61,7 @@ def test_reprise_seulement_apres_une_tache_recente(monkeypatch):
     from plugins import agent_pc_resolver as r
     monkeypatch.setattr(agent_pc, "_dernier", None)
     assert agent_pc.reprise("") is None and asyncio.run(r.resoudre_agent_pc("refais-le")) is None
-    monkeypatch.setattr(agent_pc, "_dernier", {"tache": "trie mes photos", "notes": ["n"], "resultat": "fait", "fin": agent_pc.time.monotonic()})
+    monkeypatch.setattr(agent_pc, "_dernier", {"tache": "trie mes photos", "notes": ["n"], "resultat": "fait", "fin": agent_pc.time.time()})
     lancees = []
 
     async def faux(tache, origine=""):

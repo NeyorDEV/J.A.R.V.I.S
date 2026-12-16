@@ -34,7 +34,15 @@ async def _executer(tache: str, origine: str = ""):
         print(f"[AGENT PC] Erreur : {e}")
 
 
+_AJOUT = re.compile(r"^(?:jarvis[\s,]+)?(?:ajoute|ajoutes) (?:à|a) (?:la|ta) t[âa]che\s*[:,]?\s*(.+)$", re.IGNORECASE)
+_CONCLURE = re.compile(r"^(?:jarvis[\s,]+)?(?:conclus|termine|finis)(?: ta t[âa]che)? maintenant[\s.!?]*$", re.IGNORECASE)
+
+
 async def resoudre_agent_pc(cmd: str):
+    if (a := _AJOUT.match(cmd.strip())) and agent_pc.ajouter(a[1]):
+        return f"C'est ajouté à la tâche{nom_virgule()}."
+    if _CONCLURE.match(cmd.strip()) and agent_pc.conclure():
+        return "Je conclus avec ce que j'ai."
     t = norm(cmd).strip(" .!?")
     if _ANNULE.fullmatch(t):
         dev = sys.modules.get("plugins.developer_resolver")

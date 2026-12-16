@@ -161,3 +161,24 @@ envoie bonjour dans le salon annonces
 mets le flow
 enlève la pause
 mets le volume de la musique à 30
+# ── Nouveautés (décembre 2026) ──
+surveille le sujet voiture autonome
+qu'est-ce que tu surveilles
+arrête de surveiller voiture autonome
+réactive les cartes
+annule la dernière action
+lis mes notifications
+ai-je une réponse sur la livraison
+préviens-moi si Paul écrit
+réponds à Paul sur WhatsApp : j'arrive dans dix minutes
+quand tu entends diseur, comprends Deezer
+tes statistiques
+vérifie ton journal
+lance un pomodoro
+ajoute une carte : capitale du Pérou = Lima
+interroge-moi
+qu'est-ce qui prend de la place dans mes téléchargements
+revue de la semaine
+mes trois priorités
+génère une vidéo d'un chat qui surfe
+vérifie avec la caméra

@@ -1,0 +1,6 @@
+#video-hud { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 120; width: min(720px, 80vw); padding: 14px 16px;
+  background: rgba(6, 18, 30, 0.72); border: 1px solid rgba(47, 230, 255, 0.35); border-radius: 14px; backdrop-filter: blur(14px); color: #bff3ff; font-family: Orbitron, sans-serif; }
+#video-hud .vd-titre { font-size: 12px; letter-spacing: 3px; text-transform: uppercase; margin: 0 32px 10px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#video-hud .vd-fermer { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: #2fe6ff; font-size: 16px; cursor: pointer; }
+#video-hud video { display: block; width: 100%; max-height: 70vh; border-radius: 8px; background: #000; }
+#video-hud .vd-chemin { font-size: 10px; opacity: 0.6; margin-top: 8px; word-break: break-all; }

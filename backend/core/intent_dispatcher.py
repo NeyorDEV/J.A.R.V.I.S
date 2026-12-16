@@ -81,6 +81,16 @@ _FUNCTION_DECLARATIONS = [
         },
     },
     {
+        "name": "tache_video",
+        "description": "CRÉER une VIDÉO (clip animé) à partir d'une description (« tourne-moi un petit clip d'un chat astronaute »), ou retoucher la vidéo affichée. "
+                       "Pas pour lire, mettre en pause ou chercher une vidéo existante, ni pour une image.",
+        "parameters": {
+            "type": "object",
+            "properties": {"demande": {"type": "string", "description": "Ce que montre la vidéo, avec la durée en secondes si elle est dite ; pour une retouche, commencer par « modifie la vidéo : »"}},
+            "required": ["demande"],
+        },
+    },
+    {
         "name": "tache_web",
         "description": "Accomplir une TÂCHE sur des sites web à la place de l'utilisateur : trouver ou prendre un rendez-vous (médecin, dentiste, Doctolib…), voir des créneaux "
                        "ou des disponibilités, réserver (restaurant, hôtel, train, vol, billets), comparer des prix, commander, remplir un formulaire, faire une démarche en ligne. "
@@ -231,6 +241,12 @@ def _phrase_canonique(name: str, args: dict) -> str | None:
     if name == "tache_atelier":
         demande = (args.get("demande") or "").strip()
         return f"atelier : {demande}" if demande else None
+
+    if name == "tache_video":
+        demande = (args.get("demande") or "").strip()
+        if not demande:
+            return None
+        return demande if demande.lower().startswith("modifie la vid") else f"vidéo : {demande}"
 
     if name == "lancer_application":
         nom = (args.get("nom") or "").strip()

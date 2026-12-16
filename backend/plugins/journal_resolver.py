@@ -18,7 +18,7 @@ def _norm(t: str) -> str:
 
 
 def demande(t: str) -> bool:
-    return bool(re.search(r"\b(?:qu'est[- ]ce que|ce que)\s+tu\s+(?:as|a)\s+fait\b|\bqu'as[- ]tu\s+fait\b|\bmon journal\b|\bton journal\b|\bhistorique des actions\b|\bresume (?:de )?(?:ton|ton )?activite\b", t))
+    return bool(re.search(r"\b(?:qu'est[- ]ce que|ce que)\s+tu\s+(?:as|a)\s+fait\b|\bqu'as[- ]tu\s+fait\b|\bmon journal\b|\bton journal\b|\bhistorique des actions\b|\bresume (?:de )?(?:ton )?activite\b|\brevue (?:de (?:la|ma) semaine|hebdo)", t))
 
 
 def periode(t: str, maintenant: datetime.datetime):
@@ -26,7 +26,7 @@ def periode(t: str, maintenant: datetime.datetime):
     debut_jour = maintenant.replace(hour=0, minute=0, second=0, microsecond=0)
     if re.search(r"\bhier\b", t):
         return debut_jour - datetime.timedelta(days=1), debut_jour, "Hier"
-    if re.search(r"\b(?:cette semaine|7 derniers jours|sept derniers jours)\b", t):
+    if re.search(r"\b(?:cette semaine|7 derniers jours|sept derniers jours)\b|\brevue (?:de (?:la|ma) semaine|hebdo)", t):
         return debut_jour - datetime.timedelta(days=6), maintenant, "Ces sept derniers jours"
     if re.search(r"\bce matin\b", t):
         return debut_jour, debut_jour.replace(hour=12), "Ce matin"

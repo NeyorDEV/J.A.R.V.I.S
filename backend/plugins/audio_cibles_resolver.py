@@ -9,6 +9,7 @@ Les effets passent par `AUDIO` (pycaw pour le PC et les applis, pyatv pour le Ho
 import asyncio
 import builtins
 import re
+from core import annulation
 import unicodedata
 
 from core.interlocuteur import nom_virgule
@@ -54,12 +55,16 @@ class _AudioReel:
         from pycaw.pycaw import AudioUtilities
         return AudioUtilities.GetAllSessions()
 
-    def volume_pc(self, niveau: float) -> bool:
+    def volume_pc(self, niveau: float, retenir: bool = True) -> bool:
         import comtypes
         comtypes.CoInitialize()
         try:
             from pycaw.pycaw import AudioUtilities
-            AudioUtilities.GetSpeakers().EndpointVolume.SetMasterVolumeLevelScalar(max(0.0, min(1.0, niveau)), None)
+            sortie = AudioUtilities.GetSpeakers().EndpointVolume
+            avant = sortie.GetMasterVolumeLevelScalar()
+            sortie.SetMasterVolumeLevelScalar(max(0.0, min(1.0, niveau)), None)
+            if retenir and abs(avant - niveau) > 0.005:
+                annulation.noter("le volume du PC", lambda: self.volume_pc(avant, retenir=False))
             return True
         except Exception as e:
             noter("plugins/audio_cibles_resolver.py:volume_pc", e)

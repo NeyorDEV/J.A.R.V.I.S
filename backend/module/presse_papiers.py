@@ -79,10 +79,11 @@ async def transformer(action: str, langue_cible: str | None, texte: str):
 
     from core.ai_clients import client_gemini
     from core.i18n import _MODELE
+    from core.masquage import masquer
     from google.genai import types
     try:
         r = await asyncio.wait_for(client_gemini.aio.models.generate_content(
-            model=_MODELE, contents=[texte[:_MAX_TEXTE]],
+            model=_MODELE, contents=[masquer(texte[:_MAX_TEXTE])],
             config=types.GenerateContentConfig(system_instruction=consigne(action, langue_cible, texte), temperature=0.2)), 20)
         return (r.text or "").strip() or None
     except Exception as e:

@@ -7,7 +7,7 @@ import asyncio
 import os
 import time
 
-from module.agent_boucle import appeler, appels_de, contenus_tours, jetons_de, resumer
+from module.agent_boucle import GardeBoucle, modeles_pour, appeler, appels_de, contenus_tours, jetons_de, resumer
 from module.studio_gabarit import CONVENTIONS, creer_gabarit
 
 MAX_ETAPES = 60
@@ -88,6 +88,7 @@ class AgentDev:
         self._rapport, self._panneau = rapport or (lambda t: None), panneau
         self.max_etapes, self.max_duree_s = max_etapes, max_duree_s
         self.arret = asyncio.Event()
+        self.garde = GardeBoucle()
         self.etape = 0
         self.jetons = 0
         self.notes: list = []
@@ -217,14 +218,16 @@ class AgentDev:
                     resultat = "Attendu."
                 else:
                     self._emettre(f"{fc.name} {str(args.get('chemin') or args.get('commande') or args.get('message') or '')[:60]}")
-                    resultat = await self.outils.executer(fc.name, args)
+                    resultat = self.garde.refus(fc.name, args) or await self.outils.executer(fc.name, args)
                 self.historique.append(f"{fc.name} : {resultat[:80]}")
                 self._image = self.outils.prendre_image() if hasattr(self.outils, "prendre_image") else None
                 print(f"[STUDIO] étape {self.etape} {fc.name} -> {resultat[:70]}")
                 reste = self.max_etapes - self.etape
                 if reste <= 8:
                     resultat += f" [Il te reste {reste} étapes : si tu n'as pas fini, appelle terminer maintenant avec ce que tu as fait.]"
-                resultats.append((fc.name, resultat, self.vue()))
+                texte_vue = self.vue()
+                self.garde.noter(fc.name, args, resultat.split(" [Il te reste")[0], texte_vue)
+                resultats.append((fc.name, resultat, texte_vue))
                 if self.etape % 5 == 0:
                     self._rapport(f"Studio : étape {self.etape}")
             tours.append((contenu, resultats))
@@ -312,7 +315,7 @@ async def lancer(demande: str, projet: "str | None" = None) -> "str | None":
             from core.trace_erreurs import noter
             noter("module/studio.py:308", _exc_silencieuse)
 
-    modeles = ["gemini-4-hydrogen"] + [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m]
+    modeles = modeles_pour("studio", ["gemini-4-hydrogen"] + [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m])
     outils = OutilsDev(projets, nom, confirmer, audit_log.consigner, executeur=ExecuteurDocker(), ctx_docker=etat_docker, hote=studio_hote.executer)
     agent = AgentDev(outils, shared.client, modeles, panneau=panneau)   # pas de carte « Studio : … » : le panneau montre déjà projet et étape
     _courant = agent

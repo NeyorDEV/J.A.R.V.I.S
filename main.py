@@ -307,6 +307,7 @@ shared.CLIENT_LOCATION = CLIENT_LOCATION
 from core.webview_cache import purger_cache_webview_si_mise_a_jour
 
 # ── Services du backend (après tout le reste, comme leur code dans l'ancien main.py)
+from core import raccourcis, reglages
 from core.ws_handler import gerer_connexion_ws
 from core.ecoute import boucle_ecoute
 from core.llm_chat import generer_salutation_demarrage
@@ -320,6 +321,7 @@ import module.cortex_service  # noqa: F401  (abonnement aux nouveaux souvenirs d
 
 
 def demarrer_ia():
+    raccourcis.installer(reglages.lire())
     threading.Thread(target=surveiller_claps, daemon=True).start()
 
     # Légère attente pour s'assurer du bon ordonnancement avec les messages du thread claps
@@ -473,6 +475,8 @@ def main():
     # Initialisation Système d'Alarmes
     set_parler_callback(parler)
     demarrer_daemon_alarmes()
+    from module import proactif
+    proactif.demarrer()
     from module.routines import demarrer_daemon_routines
     demarrer_daemon_routines()
     try:

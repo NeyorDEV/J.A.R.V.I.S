@@ -25,6 +25,16 @@ def _sauvegardes_agent_isolees(monkeypatch, tmp_path):
 
 
 @pytest.fixture(autouse=True)
+def _etats_persistants_isoles(monkeypatch, tmp_path):
+    """Dernière tâche d'agent et cartes proactives : jamais dans le vrai data/."""
+    from core import traces
+    from module import agent_pc, proactif
+    monkeypatch.setattr(traces, "FICHIER", str(tmp_path / "traces.jsonl"))
+    monkeypatch.setattr(agent_pc, "FICHIER_TACHE", str(tmp_path / "agent_pc_dernier.json"))
+    monkeypatch.setattr(proactif, "FICHIER", str(tmp_path / "proactif.json"))
+
+
+@pytest.fixture(autouse=True)
 def _pas_de_bandeau_a_l_ecran(monkeypatch):
     """Les demandes d'accord testées ne s'affichent jamais sur le vrai écran."""
     try:

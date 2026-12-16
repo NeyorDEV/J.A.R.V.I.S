@@ -16,7 +16,7 @@ import re
 import time
 from urllib.parse import urlsplit
 
-from module.agent_boucle import appeler, appels_de, contenus_tours, jetons_de, resumer
+from module.agent_boucle import GardeBoucle, modeles_pour, appeler, appels_de, contenus_tours, jetons_de, resumer
 
 MAX_ETAPES = 40
 MAX_DUREE_S = 480
@@ -236,6 +236,7 @@ class AgentWeb:
         self.page = None
         self._refs: dict = {}
         self.arret = asyncio.Event()
+        self.garde = GardeBoucle()
         self.etape = 0
         self.adresse = ""
         self.jetons = 0
@@ -551,7 +552,7 @@ class AgentWeb:
                     return "Agent arrêté sur votre demande."
                 _t1 = time.monotonic()
                 _cible_avant = (self._refs.get(args.get("ref")) or {}).get("nom", "") if isinstance(args.get("ref"), int) else ""
-                resultat = await self.outil(fc.name, args)
+                resultat = self.garde.refus(fc.name, args) or await self.outil(fc.name, args)
                 _t2 = time.monotonic()
                 vue = await self.vue()
                 _cible = _cible_avant
@@ -568,7 +569,9 @@ class AgentWeb:
                 reste = MAX_ETAPES - self.etape
                 if reste <= 8:
                     resultat += f" [Il te reste {reste} étapes : si tu n'as pas tout trouvé, appelle terminer maintenant avec ce que tu as appris.]"
-                resultats.append((fc.name, resultat, vue_texte(vue, self.visites, self.notes, self.liste_filtree)))
+                texte_vue = vue_texte(vue, self.visites, self.notes, self.liste_filtree)
+                self.garde.noter(fc.name, args, resultat.split(" [Il te reste")[0], texte_vue)
+                resultats.append((fc.name, resultat, texte_vue))
                 if self.etape % 5 == 0:
                     self._rapport(f"Agent web : étape {self.etape}, {urlsplit(vue['url']).hostname or ''}")
             tours.append((contenu, resultats))
@@ -703,7 +706,7 @@ async def lancer(tache: str) -> str | None:
     async def confirmer(question):
         return await a_son_tour(lambda: demander_confirmation(None, f"Agent web. {question}", timeout=60.0))   # 60 s : la réponse peut venir du téléphone
 
-    modeles = [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m]
+    modeles = modeles_pour("agent_web", [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m])
     agent = AgentWeb(page, confirmer, rapport, client=shared.client, modeles=modeles)
     _courant = agent
     audit_log.consigner("agent_web_debut", tache=tache[:200])

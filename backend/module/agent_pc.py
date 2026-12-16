@@ -6,9 +6,13 @@ Garde-fous (agent_pc_regles.py) : autorisation avant tout ce qui écrit ou engag
 Conception : docs/superpowers/specs/2026-12-02-agent-pc-design.md.
 """
 import asyncio
+import json
+import os
 import time
 
-from module.agent_boucle import appeler, appels_de, contenus_tours, jetons_de, resumer
+from core.masquage import masquer
+from core.trace_erreurs import noter
+from module.agent_boucle import GardeBoucle, modeles_pour, appeler, appels_de, contenus_tours, jetons_de, resumer
 
 MAX_ETAPES = 100
 MAX_DUREE_S = 1800
@@ -101,6 +105,10 @@ class AgentPC:
         self._rapport, self._panneau = rapport or (lambda t: None), panneau
         self.max_etapes, self.max_duree_s = max_etapes, max_duree_s
         self.arret = asyncio.Event()
+        self.garde = GardeBoucle()
+        self.ajouts: list = []   # « ajoute à la tâche : … » dit pendant qu'il travaille
+        self.conclure = asyncio.Event()
+        self.sauver = None   # fonction() appelée après chaque étape (reprise après redémarrage)
         self.etape = 0
         self.jetons = 0
         self.notes: list = []
@@ -232,6 +240,11 @@ class AgentPC:
         while self.etape < self.max_etapes:
             if self.arret.is_set():
                 return "Agent arrêté sur votre demande."
+            if self.conclure.is_set():
+                return await self._conclure(tache_complete, tours, "vous m'avez demandé de conclure")
+            if self.ajouts:
+                tache_complete += "\n\nAjout demandé en cours de route : " + " ; ".join(self.ajouts)
+                self.ajouts.clear()
             if time.monotonic() - debut > self.max_duree_s:
                 return await self._conclure(tache_complete, tours, "la tâche dépasse le temps prévu")
             if self.jetons > MAX_JETONS:
@@ -265,11 +278,14 @@ class AgentPC:
                 else:
                     self._viser(fc.name, args)
                     self._emettre(f"{fc.name} {str(args.get('chemin') or args.get('src') or args.get('nom') or args.get('cmd') or '')[:60]}")
-                    resultat = await self.outils.executer(fc.name, args)
+                    resultat = self.garde.refus(fc.name, args) or await self.outils.executer(fc.name, args)
                 self.historique.append(f"{fc.name} : {resultat[:80]}")
                 self._faits.append(f"{fc.name} {str(args)[:400]} -> {resultat[:600]}")
                 self._modifie = self._modifie or (fc.name in MODIFIENT and not resultat.startswith(("Refusé", "Erreur", "Impossible")))
                 vue_txt, premier = await self.vue()
+                self.garde.noter(fc.name, args, resultat, vue_txt)
+                if self.sauver:
+                    self.sauver()
                 print(f"[AGENT PC] étape {self.etape} {fc.name} -> {resultat[:70]}")
                 if self._sensible(premier):
                     self.outils.prendre_image()   # jamais de capture d'une fenêtre sensible
@@ -287,18 +303,56 @@ class AgentPC:
 
 # ── point d'entrée pour JARVIS ─────────────────────────────────────────────────────────────────────────────────────────
 _courant: "AgentPC | None" = None
-_dernier: "dict | None" = None   # dernière tâche (en mémoire seulement), pour « non, fais-le autrement »
+_dernier: "dict | None" = None   # dernière tâche, pour « non, fais-le autrement »
 REPRISE_MAX_S = 900
+REPRISE_INTERROMPUE_S = 86400   # tâche coupée (redémarrage, plantage) : reprenable le lendemain
+_INTERROMPU = "Interrompu en cours de route."
+FICHIER_TACHE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data", "agent_pc_dernier.json")
 
 
 def reprise(instruction: str) -> "tuple | None":
     """(tâche à lancer, tâche d'origine) qui reprend la dernière tâche, ou None s'il n'y en a pas de récente."""
-    if _dernier is None or time.monotonic() - _dernier["fin"] > REPRISE_MAX_S:
+    d = _dernier or _relire()
+    if d is None or time.time() - d["fin"] > (REPRISE_INTERROMPUE_S if d["resultat"].startswith(_INTERROMPU) else REPRISE_MAX_S):
         return None
-    d = _dernier
     texte = (f"Reprends ta tâche précédente.\nTâche : {d['tache']}\nTes notes d'alors : {' | '.join(d['notes'][-10:]) or '(aucune)'}\n"
              f"Ton compte rendu : {d['resultat'][:1500]}\nCe que l'utilisateur demande maintenant : {instruction or 'fais-le autrement'}")
     return texte, d["tache"]
+
+
+def _garder(tache: str, notes: list, resultat: str) -> None:
+    """Dernière tâche, en mémoire et sur disque (secrets masqués) : « reprends ta tâche » survit à un redémarrage."""
+    global _dernier
+    _dernier = {"tache": tache, "notes": list(notes), "resultat": resultat, "fin": time.time()}
+    try:
+        os.makedirs(os.path.dirname(FICHIER_TACHE), exist_ok=True)
+        with open(FICHIER_TACHE + ".tmp", "w", encoding="utf-8") as f:
+            f.write(masquer(json.dumps(_dernier, ensure_ascii=False)))
+        os.replace(FICHIER_TACHE + ".tmp", FICHIER_TACHE)
+    except OSError as e:
+        noter("module/agent_pc.py:_garder", e)
+
+
+def _relire() -> "dict | None":
+    try:
+        with open(FICHIER_TACHE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def ajouter(texte: str) -> bool:
+    if _courant is None:
+        return False
+    _courant.ajouts.append(texte[:500])
+    return True
+
+
+def conclure() -> bool:
+    if _courant is None:
+        return False
+    _courant.conclure.set()
+    return True
 
 
 def _fabrique_systeme():
@@ -374,10 +428,11 @@ async def lancer(tache: str, origine: str = "") -> "str | None":
             print(f"[AGENT PC] Repère à l'écran impossible ({type(e).__name__})")
 
     # Gemini 4 Hydrogen d'abord (choix de l'utilisateur : meilleur que 3.8 Flash, sans le prix de Carbon) ; les autres en secours
-    modeles = ["gemini-4-hydrogen"] + [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m]
+    modeles = modeles_pour("agent_pc", ["gemini-4-hydrogen"] + [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m])
     agent = AgentPC(OutilsPC(_fabrique_systeme(), confirmer, audit_log.consigner, uia=UIAReel(), vision=VisionReelle(),
                              repondre=repondre, web=web, developpeur=developpeur), shared.client, modeles, panneau=panneau, relecteur=relecteur)   # pas de carte « Agent PC : … » : le panneau montre déjà la tâche et l'étape
     agent.outils.ecran_occupe = lambda: agent_web._courant is not None
+    agent.sauver = lambda: _garder(origine or tache, agent.notes, _INTERROMPU + " Fait : " + " ; ".join(agent.historique[-15:]))
     _courant = agent
     audit_log.consigner("agent_pc_debut", tache=tache[:200])
     try:
@@ -390,7 +445,7 @@ async def lancer(tache: str, origine: str = "") -> "str | None":
         return f"L'agent PC a rencontré une erreur ({type(e).__name__}){nom_virgule()}."
     finally:
         _courant = None
-    _dernier = {"tache": origine or tache, "notes": list(agent.notes), "resultat": resultat, "fin": time.monotonic()}
+    _garder(origine or tache, agent.notes, resultat)
     audit_log.consigner("agent_pc_fin", etapes=agent.etape, jetons=agent.jetons)
     mv_sources.alimenter("agent_pc", f"Tâche PC demandée : {tache[:200]}. Résultat : {resultat}")
     return resultat

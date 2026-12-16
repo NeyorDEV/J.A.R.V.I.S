@@ -225,7 +225,8 @@ export function handleVues3DMessage(data: JarvisMessage): boolean {
       duration: data.duration,
       icon: data.icon,
       priorite: (data as any).priorite,
-      bouton: (data as any).bouton
+      bouton: (data as any).bouton,
+      bouton2: (data as any).bouton2
     });
     return true;
   }

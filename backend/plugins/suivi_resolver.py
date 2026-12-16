@@ -3,7 +3,6 @@ import asyncio
 import builtins
 import json
 import re
-import threading
 import time
 import unicodedata
 from datetime import datetime
@@ -121,18 +120,8 @@ def _veiller():
 
 
 def _annoncer(phrase: str) -> None:
-    import core.shared as shared
-    from core.web_bridge import envoyer_carte_contextuelle
-    if shared.WS_LOOP is not None:
-        asyncio.run_coroutine_threadsafe(envoyer_carte_contextuelle("Suivi", phrase, "info", "◈", 12000), shared.WS_LOOP)
-    from core import parole
-    parole.parler(phrase, role="alerte")
-
-
-def demarrer_veille():
-    t = threading.Thread(target=_veiller, daemon=True, name="SuiviMails")
-    t.start()
-    return t
+    from module import proactif
+    proactif.moteur().proposer("suivi", f"suivi:{phrase}", "Suivi", phrase)
 
 
 builtins.resoudre_suivi = resoudre_suivi

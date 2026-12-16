@@ -23,6 +23,7 @@
 @import "./22_agent_pc.css";
 @import "./23_studio.css";
 @import "./24_atelier.css";
+@import "./25_video.css";
 /* ── SCROLLBARS CYBERPUNK UNIVERSELLES POUR TOUT JARVIS ── */
 *, *::before, *::after {
   scrollbar-width: thin !important;

@@ -34,12 +34,14 @@ async def resoudre_habitudes(cmd: str):
     if not _liste_demandee(t):
         return None
     _derniere_liste = await asyncio.to_thread(habitudes.detecter)
+    suites = await asyncio.to_thread(habitudes.detecter_enchainements)
+    macro = "".join(f" Vous enchaînez souvent « {a} » puis « {b} » : dites « quand je dis …, {a} puis {b} » pour en faire une macro." for a, b, _ in suites[:1])
     if not _derniere_liste:
-        return (f"Je n'ai pas encore assez de recul{nom_virgule()} : il me faut une même commande à peu près à la même heure sur trois jours. "
+        return (macro.strip() or f"Je n'ai pas encore assez de recul{nom_virgule()} : il me faut une même commande à peu près à la même heure sur trois jours. "
                 "Je note vos commandes depuis aujourd'hui.")
     lignes = [f"{i}. {habitudes.decrire(h)}" for i, h in enumerate(_derniere_liste, 1)]
     return (f"J'ai remarqué {len(lignes)} habitude{'s' if len(lignes) > 1 else ''} : " + " ; ".join(lignes)
-            + ". Dites « transforme l'habitude 1 en routine » pour que je la lance tout seul.")
+            + ". Dites « transforme l'habitude 1 en routine » pour que je la lance tout seul." + macro)
 
 
 builtins.resoudre_habitudes = resoudre_habitudes

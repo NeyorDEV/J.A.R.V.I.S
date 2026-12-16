@@ -262,6 +262,8 @@ if not exist ".env" (
     echo GITHUB_MCP_TOKEN=VOTRE_TOKEN_GITHUB_ICI
     echo HA_URL=http://192.168.1.XX:8123
     echo HA_TOKEN=VOTRE_TOKEN_ICI
+    echo TELEGRAM_BOT_TOKEN=
+    echo TELEGRAM_CHAT_ID=
     ) > ".env"
 )
 

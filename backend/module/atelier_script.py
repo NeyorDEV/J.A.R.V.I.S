@@ -5,7 +5,6 @@ isolé, environnement vide, délai. Pas un bac à sable absolu : le contrôle AS
 import ast
 import json
 import os
-import re
 import shutil
 import subprocess
 from dataclasses import dataclass, field

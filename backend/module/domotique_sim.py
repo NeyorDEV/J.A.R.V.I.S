@@ -1,6 +1,7 @@
 """Carte domotique 3D : simulation des états, métadonnées HomePod, routage audio."""
 
 import asyncio
+from core import annulation
 import json
 
 import controller.homepod_controller as homepod_controller
@@ -73,18 +74,25 @@ async def handle_domotic_sim_ws(data, websocket):
         await websocket.send(msg)
         asyncio.create_task(rafraichir_etats_ha())
     elif action == "domotic_toggle":
-        entity_id = data.get("entity_id")
-        if entity_id not in shared.SIMULATED_DOMOTIC_STATES:
-            return
-        domaine = entity_id.split(".")[0]
-        reel = await asyncio.to_thread(meteo_domotique.ha_etat_detaille, entity_id) if domaine in ("light", "switch") else None
-        curr = reel["state"] if reel else shared.SIMULATED_DOMOTIC_STATES[entity_id]
-        new_val = "off" if curr == "on" else "on"
-        if reel and not await asyncio.to_thread(meteo_domotique.ha_invoquer_service, domaine, f"turn_{new_val}", entity_id):
-            return   # Home Assistant a refusé : l'affichage ne change pas
-        shared.SIMULATED_DOMOTIC_STATES[entity_id] = new_val
-        print(f"[DOMOTIC] {entity_id} -> {new_val}{'' if reel else ' (simulation)'}")
-        await _diffuser_etats()
+        await basculer(data.get("entity_id"))
+
+
+async def basculer(entity_id: str, retenir: bool = True) -> None:
+    """Allume ou éteint une lampe / prise du plan (réelle si Home Assistant la connaît) ; « annule » la remet."""
+    if entity_id not in shared.SIMULATED_DOMOTIC_STATES:
+        return
+    domaine = entity_id.split(".")[0]
+    reel = await asyncio.to_thread(meteo_domotique.ha_etat_detaille, entity_id) if domaine in ("light", "switch") else None
+    curr = reel["state"] if reel else shared.SIMULATED_DOMOTIC_STATES[entity_id]
+    new_val = "off" if curr == "on" else "on"
+    if reel and not await asyncio.to_thread(meteo_domotique.ha_invoquer_service, domaine, f"turn_{new_val}", entity_id):
+        return   # Home Assistant a refusé : l'affichage ne change pas
+    shared.SIMULATED_DOMOTIC_STATES[entity_id] = new_val
+    print(f"[DOMOTIC] {entity_id} -> {new_val}{'' if reel else ' (simulation)'}")
+    if retenir:
+        boucle = asyncio.get_running_loop()   # « annule » s'exécute dans un autre fil
+        annulation.noter(f"l'état de {entity_id.split('.')[-1].replace('_', ' ')}", lambda: asyncio.run_coroutine_threadsafe(basculer(entity_id, retenir=False), boucle).result(15))
+    await _diffuser_etats()
 
 
 async def domotic_route_audio(source: str, destination: str):

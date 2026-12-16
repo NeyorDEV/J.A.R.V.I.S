@@ -11,6 +11,8 @@ import core.shared as shared
 import core.speech as speech
 from core import appareils
 from controller.actions_pc import recenser_applications
+from core.arret import arreter_tout
+from module import proactif
 from core.confirmation import resoudre_confirmation
 from core.etat_parole import get_is_speaking, set_stop_parler
 from core.speech import parler
@@ -190,22 +192,11 @@ async def gerer_connexion_ws(websocket):
                     await traiter_message_extension(websocket, data)
                     continue
                 if data.get("type") == "stop_audio":
-                    shared.STOP_PARLER = True
-                    set_stop_parler(True)
-                    speech.vider_files()
-                    try:
-                        from module import agent_web
-                        agent_web.arreter()   # le bouton Stop arrête aussi l'agent web en cours
-                        from module import agent_pc
-                        agent_pc.arreter()   # et l'agent PC
-                        from module import studio
-                        studio.arreter()   # et le studio de création
-                        from module import atelier
-                        atelier.arreter()   # et l'atelier 3D
-                    except Exception as _exc_silencieuse:
-                        from core.trace_erreurs import noter
-                        noter("core/ws_handler.py:201", _exc_silencieuse)
-                    print("[WEB] Signal STOP audio recu")
+                    arreter_tout("bouton Stop du HUD")
+                elif str(data.get("type", "")).startswith("carte:"):   # boutons d'une carte proactive (jamais permis à un téléphone)
+                    _, reponse, ident = data["type"].split(":", 2)
+                    if action := proactif.moteur().repondre(ident, reponse == "ok"):
+                        asyncio.ensure_future(gerer_reponse_ia(action, de_confiance=True))
                 elif data.get("type") == "agent_pc_stop":   # bouton ARRÊTER du panneau de l'agent PC
                     from module import agent_pc
                     agent_pc.arreter()

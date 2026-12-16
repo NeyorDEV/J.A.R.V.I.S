@@ -1,7 +1,9 @@
 """Filtre de secrets avant la voix (core/secrets_voix.py)."""
 import pytest
 
-from core.secrets_voix import MARQUE, masquer
+from core.masquage import masquer_cles_voix as masquer
+
+MARQUE = "secret masqué"
 
 
 @pytest.mark.parametrize("secret", [

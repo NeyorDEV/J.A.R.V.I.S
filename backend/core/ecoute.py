@@ -17,6 +17,7 @@ import numpy as np
 import speech_recognition as sr
 
 import core.shared as shared
+from core import corrections, raccourcis, repeter
 import core.speech as speech
 from core.audio_stream import AudioStreamManager
 from core.ecoute_outils import _noter_stt, _protocole_enrolement_vocal, normaliser_mot_eveil, transcribe_audio_groq
@@ -306,6 +307,7 @@ def boucle_ecoute():
 
                         # Transcription Groq Whisper avec fallback Google STT
                         texte = transcribe_audio_groq(raw_audio, RATE, r)
+                        texte = corrections.corriger(texte) if texte else texte
                         if texte and not shared.jarvis_actif:
                             texte = normaliser_mot_eveil(texte)  # « j'en révise » → « jarvis »
 
@@ -384,13 +386,22 @@ def boucle_ecoute():
                                 audio_buffer = []
                                 continue
                             
-                            if was_during_speech and cfg_eco.get("ignore_mic_while_speaking", True):
+                            adresse = raccourcis.parole_forcee()
+                            if repeter.est_echo(texte) and not adresse:
+                                print(f"[JARVIS] Écho de sa propre voix ignoré : {texte}")
+                                audio_buffer = []
+                                continue
+
+                            # Pendant qu'il parle, seule une phrase qui l'appelle (et qui n'est pas son écho) passe : elle le coupe.
+                            if was_during_speech and (adresse or shared.WAKE_WORD in texte):
+                                _interrompre_parole("appel pendant la parole")
+                            elif was_during_speech and cfg_eco.get("ignore_mic_while_speaking", True):
                                 print(f"[JARVIS] Commande ignorée (enregistrement pendant que Jarvis parlait) : {texte}")
                                 audio_buffer = []
                                 continue
                             
-                            if shared.WAKE_WORD in texte or shared.jarvis_actif:
-                                if shared.WAKE_WORD in texte: shared.jarvis_actif = True
+                            if shared.WAKE_WORD in texte or shared.jarvis_actif or adresse:
+                                if shared.WAKE_WORD in texte or adresse: shared.jarvis_actif = True
                                 commande = epurer_commande(texte)
                                 
                                 if commande:

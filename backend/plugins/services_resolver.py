@@ -60,7 +60,9 @@ async def _pieces(question: str):
 async def _mcp(serveur: str, instruction: str):
     from core import mcp_client
     from core.confirmation import demander_confirmation
-    if not await demander_confirmation(None, f"Envoyer à {serveur} : {instruction[:120]} ?"):
+    from core import autorisations
+    choix = autorisations.lire(f"mcp:{serveur}")
+    if choix == "jamais" or (choix == "demander" and not await demander_confirmation(None, f"Envoyer à {serveur} : {instruction[:120]} ?")):
         return f"D'accord{nom_virgule()}, je n'envoie rien."
     return await mcp_client.executer_action_mcp(serveur, instruction)
 
@@ -83,10 +85,10 @@ async def resoudre_services(cmd: str):
         _en_fond(_pieces(m.group(1).strip()))
         return f"Je lis la pièce jointe{nom_virgule()}."
     if m := _RAPPORT.fullmatch(t):
-        from core.actions_ia_services import executer_actions_services
+        from core import actions_ia_services, registre_actions  # noqa: F401 — déclare les actions
         sujet = m.group(1).strip()
         module_catalogue.annoncer("INTERNET", "Recherche")
-        _en_fond(executer_actions_services("recherche_approfondie", {"query": sujet, "rapport": True}, "", cmd, ""))
+        _en_fond(registre_actions.executer("recherche_approfondie", {"query": sujet, "rapport": True}, "", cmd, ""))
         return f"Je prépare le rapport{nom_virgule()}."
     if m := _MCP.fullmatch(t):
         from core import mcp_client

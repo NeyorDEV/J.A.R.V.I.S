@@ -111,33 +111,36 @@ def generer_affiche_ia(prompt_visuel, lignes_texte=None, titre=None):
         return None
 
 
+MODELE_EDITION = "gemini-nano-banana-3"
+
+
 def modifier_image_ia(chemin_image, instruction):
     """
     Modifie une image locale du PC selon une instruction en langage naturel, via le
     modèle d'édition d'image Gemini (image + instruction en entrée, image éditée en sortie).
     """
     try:
+        import io
         from PIL import Image
         import google.genai as genai
+        from core.usage_llm import compteur
         from core.config import GEMINI_API_KEY
 
         client = genai.Client(api_key=GEMINI_API_KEY)
         img = Image.open(chemin_image)
 
-        response = client.models.generate_content(
-            model="gemini-3.1-flash-lite-image",
-            contents=[img, instruction],
+        tampon = io.BytesIO()
+        img.save(tampon, "PNG")
+        reponse = client.interactions.create(
+            model=MODELE_EDITION,
+            input=[{"type": "text", "text": instruction},
+                   {"type": "image", "data": base64.b64encode(tampon.getvalue()).decode("utf-8"), "mime_type": "image/png"}],
         )
-
-        if not response.candidates:
+        compteur().noter(MODELE_EDITION, 0, 1120)   # « interactions » n'est pas compté par mesure_gemini ; 1120 jetons = une image 1K
+        sortie = reponse.output_image
+        if sortie is None or not sortie.data:
             return None
-
-        for part in response.candidates[0].content.parts:
-            if getattr(part, "inline_data", None) is not None:
-                mime = part.inline_data.mime_type or "image/png"
-                img_b64 = base64.b64encode(part.inline_data.data).decode("utf-8")
-                return f"data:{mime};base64,{img_b64}"
-        return None
+        return f"data:{sortie.mime_type or 'image/png'};base64,{sortie.data}"
 
     except Exception as e:
         print(f"[IMAGE EDIT ERROR] {e}")

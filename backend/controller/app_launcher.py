@@ -58,6 +58,33 @@ def _localiser_exe(noms_exe: list, chemins_hints: list = None) -> str:
     return ""
 
 
+def _processus() -> set:
+    return {(p.info["name"] or "").lower() for p in psutil.process_iter(["name"])} if psutil else set()
+
+
+def etat_lancement(noms_process: list, lire=None, delai: float = 6.0, pause: float = 0.3) -> str:
+    """« fait » si un des processus attendus est visible avant le délai, sinon « non vérifié »
+    (lanceur intermédiaire, appli lente : on ne l'annonce ni réussi ni raté)."""
+    cibles = {n.lower() for n in noms_process}
+    fin = time.monotonic() + delai
+    while True:
+        if cibles & (lire or _processus)():
+            return "fait"
+        if time.monotonic() >= fin:
+            return "non vérifié"
+        time.sleep(pause)
+
+
+async def lancer_et_verifier(info: dict) -> str:
+    """Lance une appli du catalogue et rend la phrase à dire : lancée (vue), demandée (pas vue) ou introuvable."""
+    nom = info["label"]
+    if not await asyncio.to_thread(_demarrer_appli_travail, nom, info["noms"], info.get("hints"), info.get("env")):
+        return f"Je n'ai pas trouvé {nom} sur ce PC{nom_virgule()}."
+    if await asyncio.to_thread(etat_lancement, info["noms"]) == "fait":
+        return f"{nom} est lancé{nom_virgule()}."
+    return f"J'ai demandé le lancement de {nom}, mais je ne le vois pas encore{nom_virgule()}."
+
+
 def _demarrer_appli_travail(label: str, noms_exe: list,
                    chemins_hints: list = None, env_key: str = None) -> bool:
     """Démarre une application sans afficher de boîte d'erreur Windows."""

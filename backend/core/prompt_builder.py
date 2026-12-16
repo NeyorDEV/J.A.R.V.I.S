@@ -5,6 +5,7 @@ Prompt statique (compatible prefix caching) + contexte mémoire + souvenirs
 vectoriels + consignes par locuteur (biométrie). Extrait de main2.py.
 """
 
+from core import situation
 from core import i18n
 import re
 import unicodedata
@@ -221,6 +222,19 @@ def composer_prompt_systeme(souvenirs="", texte=None):
         "Utilise 'atelier_task' pour MODÉLISER un objet 3D (pièce mécanique, support, boîtier, engrenage, embout) : JARVIS demande les cotes manquantes, génère la pièce et l'affiche. "
         "Un logiciel reste 'studio_task' ; une image reste la génération d'image.\n"
     )))
+    blocs.append(('video', r'vid[eé]o|clip\b|film', (
+        "\n\nVIDÉO (création de clips, payante, confirmée par JARVIS) :\n"
+        '{"action": "video_task", "task": "ce que montre la vidéo, durée comprise"}\n'
+        "Utilise 'video_task' pour CRÉER une vidéo ; retouche de la vidéo affichée : commence 'task' par « modifie la vidéo : ». Pas pour lire ou mettre en pause une vidéo existante.\n"
+    )))
+    blocs.append(('quotidien', r'notification|message|whatsapp|surveill|pomodoro|carte|interroge|revis|place|disque|annule|arriere|priorit|revue|historique|import|previen|reponse', (
+        "\n\nCOMMANDES LOCALES DE JARVIS : reformule la demande avec EXACTEMENT l'une de ces phrases.\n"
+        '{"action": "commande_jarvis", "phrase": "..."}\n'
+        "Phrases : « lis mes notifications », « ai-je une réponse sur X », « préviens-moi si X écrit », « réponds à X sur WhatsApp : message » (brouillon), "
+        "« surveille le sujet X », « arrête de surveiller X », « qu'est-ce que tu surveilles », « réactive les cartes », « lance un pomodoro de 25 minutes », "
+        "« ajoute une carte : question = réponse », « interroge-moi », « qu'est-ce qui prend de la place dans mes téléchargements », « annule la dernière action », "
+        "« mes trois priorités », « revue de la semaine », « importe mon historique ». N'utilise ce bloc que si l'utilisateur le demande.\n"
+    )))
     blocs.append(('musique', r'spotify|deezer|musique|chanson|titre|playlist|album|artiste|volume|\\bson\\b|joue|jouer|mets|met\\b|pause|stop|suivant|precedent|radio|flow|ecoute|morceau|reprends|reprendre', (
         "\n\nMUSIQUE SPOTIFY (application Windows) :\n"
         '{"action": "spotify_ouvrir"}\n'
@@ -394,4 +408,4 @@ def composer_prompt_systeme(souvenirs="", texte=None):
             f"mais tu ne dois pas effectuer d'opérations critiques ou destructrices réservées à ton créateur principal {nomc}."
         )
 
-    return base + i18n.consigne_langue_fin()
+    return base + situation.decrire() + i18n.consigne_langue_fin()

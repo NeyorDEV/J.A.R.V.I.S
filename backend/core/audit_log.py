@@ -11,9 +11,13 @@ Convention : `jarvis_audit.log` est couvert par la règle `*.log` existante du
 .gitignore, pas besoin d'y toucher.
 """
 
+import hashlib
 import json
 import os
+import threading
 import time
+
+from core.trace_erreurs import noter
 
 _dir = os.path.dirname(os.path.abspath(__file__))
 _root = os.path.dirname(os.path.dirname(_dir))  # backend/core/ -> racine projet
@@ -28,10 +32,57 @@ def consigner(evenement: str, **details) -> None:
     """
     entree = {"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "event": evenement, **details}
     try:
-        with open(_LOG_PATH, "a", encoding="utf-8") as f:
-            f.write(json.dumps(entree, ensure_ascii=False) + "\n")
-    except Exception:
-        pass
+        with _verrou:   # chaque ligne porte l'empreinte de la précédente : toute ligne changée ou retirée se voit
+            entree["h"] = _empreinte(_derniere_empreinte(), entree)
+            with open(_LOG_PATH, "a", encoding="utf-8") as f:
+                f.write(json.dumps(entree, ensure_ascii=False) + "\n")
+    except Exception as e:  # noqa: BLE001
+        noter("core/audit_log.py:consigner", e)
+
+
+_verrou = threading.Lock()
+
+
+def _empreinte(precedente: str, entree: dict) -> str:
+    corps = json.dumps({k: v for k, v in entree.items() if k != "h"}, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256((precedente + corps).encode("utf-8")).hexdigest()[:16]
+
+
+def _derniere_empreinte() -> str:
+    try:
+        with open(_LOG_PATH, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 20_000))
+            for ligne in reversed(f.read().decode("utf-8", errors="ignore").splitlines()):
+                try:
+                    return json.loads(ligne).get("h", "")
+                except ValueError:
+                    continue
+    except OSError:
+        return ""
+    return ""
+
+
+def verifier_chaine() -> int | None:
+    """Numéro de la première ligne qui rompt la chaîne, None si tout se tient (les lignes d'avant la chaîne sont admises en tête)."""
+    precedente, commencee = "", False
+    try:
+        with open(_LOG_PATH, encoding="utf-8", errors="ignore") as f:
+            for n, ligne in enumerate(f, 1):
+                try:
+                    e = json.loads(ligne)
+                except ValueError:
+                    return n
+                if "h" not in e:
+                    if commencee:
+                        return n
+                    continue
+                if e["h"] != _empreinte(precedente, e):
+                    return n
+                precedente, commencee = e["h"], True
+    except OSError:
+        return None
+    return None
 
 def resume_confirmations(jours: int = 7) -> dict:
     """Confirmations des `jours` derniers jours lues dans le journal : par jour (confirmées / annulées ou sans réponse)

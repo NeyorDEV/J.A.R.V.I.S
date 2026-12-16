@@ -7,7 +7,7 @@ from core.interlocuteur import nom_espace, nom_virgule
 
 # On importe les fonctions du fichier existant si possible
 try:
-    from controller.app_launcher import _APPS_CATALOGUE, _demarrer_appli_travail, mode_travail, mode_gaming, mode_rocket_league
+    from controller.app_launcher import _APPS_CATALOGUE, lancer_et_verifier, mode_travail, mode_gaming, mode_rocket_league
 except ImportError as _e_app:
     # Le repli ne définissait que _APPS_CATALOGUE : si l'import échouait,
     # « mode boulot » levait un NameError au lieu de retourner None, et
@@ -15,7 +15,7 @@ except ImportError as _e_app:
     print(f"[APP LAUNCHER] Import du contrôleur impossible ({_e_app}) — modes désactivés.")
     _APPS_CATALOGUE = {}
 
-    def _demarrer_appli_travail(*args, **kwargs):
+    async def lancer_et_verifier(*args, **kwargs):
         return False
 
     async def _mode_indisponible(*args, **kwargs):
@@ -47,9 +47,7 @@ async def resoudre_apps_localement(texte):
             # Mot entier : « ea » (EA App) était trouvé dans réseau, tableau, bureau,
             # beatles… (« lance le radar réseau » lançait EA App).
             if re.search(rf"(?<![\w-]){re.escape(app_key)}(?![\w-])", t):
-                success = _demarrer_appli_travail(data["label"], data["noms"], data.get("hints"))
-                if success: return f"J'ai lancé {data['label']} pour vous{nom_virgule()}."
-                return f"Je n'ai pas pu localiser {data['label']} sur votre système."
+                return await lancer_et_verifier(data)
 
     if any(m in t for m in ["musique", "playlist"]) and any(k in t for k in ["mets", "joue", "lance", "écoute", "ecoute", "play", "active", "démarre", "demarre"]):
         if any(w in t for w in ["remets", "remet", "reprends", "reprend", "relance", "suivant", "précédent", "precedent"]):

@@ -17,6 +17,8 @@ _DEMANDE = re.compile(
 
 
 def demande(t: str) -> bool:
+    if re.search(r"\bmes (?:3|trois )?priorites\b|\bpriorites du jour\b", t):
+        return True
     """t : phrase en minuscules sans accents."""
     return bool(_DEMANDE.search(re.sub(r"[-'’]", " ", t)))
 

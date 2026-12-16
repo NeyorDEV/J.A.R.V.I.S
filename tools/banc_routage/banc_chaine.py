@@ -63,6 +63,13 @@ am.ALARM_FILE = os.path.join(tempfile.mkdtemp(), "alarmes.json")
 from core.chargement_plugins import _charger_plugins
 _charger_plugins()
 import module.globe_local  # noqa: F401
+from pycaw.pycaw import AudioUtilities as _au   # le volume du PC ne doit ni bouger ni décider du résultat
+_volume = type("V", (), {"GetMasterVolumeLevelScalar": lambda s: 0.37, "SetMasterVolumeLevelScalar": lambda s, v, c: note("volume_pc", round(v, 2))})()
+_au.GetSpeakers = staticmethod(lambda: type("S", (), {"EndpointVolume": _volume})())
+import module.notifications_windows as _notifs   # jamais les vraies notifications ni les vrais dossiers dans une sortie de banc
+_notifs.lire = lambda: []
+import module.quotidien as _quotidien
+_quotidien.phrase_disque = lambda racine: note("disque") or "DISQUE"
 import core.traitement as tr
 
 # ── Effets des plugins neutralisés ──

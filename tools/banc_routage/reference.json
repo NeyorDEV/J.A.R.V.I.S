@@ -1552,5 +1552,199 @@
    "MUSIQUE",
    "Volume"
   ]
+ },
+ "surveille le sujet voiture autonome": {
+  "resolveur": "resoudre_proactif",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "INTERNET",
+   "Sujets surveillés"
+  ]
+ },
+ "qu'est-ce que tu surveilles": {
+  "resolveur": "resoudre_proactif",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "INTERNET",
+   "Sujets surveillés"
+  ]
+ },
+ "arrête de surveiller voiture autonome": {
+  "resolveur": "resoudre_proactif",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "INTERNET",
+   "Sujets surveillés"
+  ]
+ },
+ "réactive les cartes": {
+  "resolveur": "resoudre_proactif",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "JARVIS",
+   "Cartes"
+  ]
+ },
+ "annule la dernière action": {
+  "resolveur": null,
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": null
+ },
+ "lis mes notifications": {
+  "resolveur": "resoudre_sources",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "SYSTÈME",
+   "Notifications"
+  ]
+ },
+ "ai-je une réponse sur la livraison": {
+  "resolveur": "resoudre_sources",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "SYSTÈME",
+   "Notifications"
+  ]
+ },
+ "préviens-moi si Paul écrit": {
+  "resolveur": "resoudre_sources",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "SYSTÈME",
+   "Notifications"
+  ]
+ },
+ "réponds à Paul sur WhatsApp : j'arrive dans dix minutes": {
+  "resolveur": "resoudre_sources",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "DISCORD",
+   "WhatsApp"
+  ]
+ },
+ "quand tu entends diseur, comprends Deezer": {
+  "resolveur": "resoudre_reglages_voix",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "JARVIS",
+   "Voix"
+  ]
+ },
+ "tes statistiques": {
+  "resolveur": "resoudre_reglages_voix",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "JARVIS",
+   "Statistiques"
+  ]
+ },
+ "vérifie ton journal": {
+  "resolveur": "resoudre_reglages_voix",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "SÉCURITÉ",
+   "Journal"
+  ]
+ },
+ "lance un pomodoro": {
+  "resolveur": "resoudre_quotidien",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "ALARMES",
+   "Pomodoro"
+  ]
+ },
+ "ajoute une carte : capitale du Pérou = Lima": {
+  "resolveur": "resoudre_quotidien",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "ASSISTANT",
+   "Révisions"
+  ]
+ },
+ "interroge-moi": {
+  "resolveur": "resoudre_quotidien",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "ASSISTANT",
+   "Révisions"
+  ]
+ },
+ "qu'est-ce qui prend de la place dans mes téléchargements": {
+  "resolveur": "resoudre_quotidien",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "SYSTÈME",
+   "Fichiers"
+  ]
+ },
+ "revue de la semaine": {
+  "resolveur": "resoudre_journal",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "SÉCURITÉ",
+   "Journal"
+  ]
+ },
+ "mes trois priorités": {
+  "resolveur": "resoudre_briefing",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "AGENDA",
+   "Briefing"
+  ]
+ },
+ "génère une vidéo d'un chat qui surfe": {
+  "resolveur": "resoudre_video",
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": [
+   "CRÉATION",
+   "Vidéo"
+  ]
+ },
+ "vérifie avec la caméra": {
+  "resolveur": null,
+  "reponse": "",
+  "effets": [],
+  "gardes": [],
+  "module": null
  }
 }
