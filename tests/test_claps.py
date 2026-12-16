@@ -1,6 +1,9 @@
 """Double clap : détecté ; voix, frappe au clavier, bruit continu : ignorés."""
-import numpy as np
 import pytest
+
+pytest.importorskip("numpy")   # absent de la CI
+
+import numpy as np
 
 from core.claps import FS, Detecteur
 

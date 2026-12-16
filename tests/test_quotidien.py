@@ -1,4 +1,6 @@
 """Pomodoro, révisions, disque, pause des médias."""
+import pytest
+
 from module import quotidien
 
 
@@ -33,6 +35,7 @@ def test_disque(tmp_path):
 
 def test_pause_reelle_ne_plante_pas():
     # aucune lecture n'est lancée par le test : si rien ne joue, rien n'est mis en pause
+    pytest.importorskip("winsdk")   # Windows seulement
     from winsdk.windows.media.control import GlobalSystemMediaTransportControlsSessionManager  # noqa: F401
 
 

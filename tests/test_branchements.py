@@ -2,6 +2,10 @@
 import asyncio
 import builtins
 
+import pytest
+
+pytest.importorskip("pyatv")   # absent de la CI
+
 from core import actions_ia, injection, registre_actions, sauvegarde, traitement  # noqa: F401
 from core.prompt_builder import composer_prompt_systeme
 

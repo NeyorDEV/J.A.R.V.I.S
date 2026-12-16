@@ -3,6 +3,8 @@ import asyncio
 
 import pytest
 
+pytest.importorskip("pyatv")   # absent de la CI
+
 from core import actions_ia, registre_actions  # noqa: F401 — l'import déclare toutes les actions
 
 

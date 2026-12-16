@@ -31,6 +31,7 @@ def test_revue_et_priorites():
 
 
 def test_deuxieme_photo_compare_a_la_premiere(monkeypatch):
+    pytest.importorskip("PIL")   # absent de la CI
     from module import vision_module
     questions = []
 
@@ -48,6 +49,7 @@ def test_deuxieme_photo_compare_a_la_premiere(monkeypatch):
 
 @pytest.mark.parametrize("choix, accord, envoye, demande", [("jamais", True, False, 0), ("toujours", False, True, 0), ("demander", False, False, 1), ("demander", True, True, 1)])
 def test_autorisation_mcp(monkeypatch, choix, accord, envoye, demande):
+    pytest.importorskip("dotenv")   # absent de la CI
     from core import autorisations, confirmation, mcp_client
     from plugins import services_resolver
     envois, questions = [], []
