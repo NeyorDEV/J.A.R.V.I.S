@@ -4,6 +4,8 @@ import asyncio
 import os
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 PAQUETS = ["trimesh==5.2.5", "manifold3d", "networkx", "scipy", "numpy", "pillow", "shapely", "mapbox_earcut"]
@@ -32,15 +34,58 @@ def commande_installation(racine: Path) -> list[list[str]]:
             [str(python_du_venv(racine)), "-m", "pip", "install", *PAQUETS]]
 
 
-def _lancer(cmd: list[str]) -> int:
-    return subprocess.run(cmd, capture_output=True, timeout=900).returncode
+def _lancer(cmd: list[str], ligne, stop: "threading.Event | None" = None) -> int:
+    """Lance la commande en donnant sa sortie ligne à ligne ; tuée si `stop` est levé ou après 15 minutes."""
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", env={**os.environ, "PYTHONUNBUFFERED": "1"})
+    fin = time.monotonic() + 900
+
+    def veiller():
+        while p.poll() is None:
+            if (stop and stop.wait(0.3)) or time.monotonic() > fin:
+                p.kill()
+                return
+            if not stop:
+                time.sleep(0.3)
+    threading.Thread(target=veiller, daemon=True).start()
+    for texte in p.stdout:
+        if texte.strip():
+            ligne(texte.strip())
+    return p.wait()
 
 
-async def preparer(racine: Path, demander, lancer=_lancer) -> bool:
-    """Demande l'accord, puis crée le venv. Refus ou échec : False (un échec laisse le venv à moitié fait, sans danger)."""
+async def preparer(racine: Path, demander, lancer=None, suivi=lambda texte, pct, detail="": None) -> bool:
+    """Demande l'accord, puis crée le venv en disant où il en est (`suivi(étape, %, détail)`).
+    Refus ou échec : False (un échec laisse le venv à moitié fait, sans danger)."""
     if not await demander(f"L'atelier 3D a besoin d'un environnement séparé d'environ {TAILLE_MO} Mo (trimesh, scipy…). Je l'installe ?"):
         return False
-    for cmd in commande_installation(racine):
-        if await asyncio.to_thread(lancer, cmd) != 0:
+    stop = threading.Event()
+    lancer = lancer or (lambda cmd, ligne: _lancer(cmd, ligne, stop))
+    lus: set[str] = set()
+    pct = 10
+
+    def ligne(texte: str) -> None:
+        nonlocal pct
+        if texte.startswith("Collecting "):
+            nom = texte.split()[1].split("=")[0].split("<")[0].split(">")[0]
+            lus.add(nom)
+            pct = max(pct, 10 + min(65, 65 * len(lus) // len(PAQUETS)))
+            suivi("Téléchargement des bibliothèques", pct, nom)
+        elif texte.startswith("Downloading "):
+            suivi("Téléchargement des bibliothèques", pct, texte[len("Downloading "):].split("/")[-1])
+        elif texte.startswith("Installing collected packages"):
+            pct = max(pct, 85)
+            suivi("Installation des bibliothèques", pct, "")
+
+    creer, installer = commande_installation(racine)
+    try:
+        suivi("Création de l'environnement", 3, "")
+        if await asyncio.to_thread(lancer, creer, ligne) != 0:
             return False
+        suivi("Téléchargement des bibliothèques", pct, "")
+        if await asyncio.to_thread(lancer, installer, ligne) != 0:
+            return False
+    except asyncio.CancelledError:
+        stop.set()   # « arrête l'atelier » : pip ne continue pas derrière
+        raise
+    suivi("Vérification de l'installation", 95, "")
     return True

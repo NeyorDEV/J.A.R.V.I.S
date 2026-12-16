@@ -210,7 +210,7 @@ export function ouvrirPieces(raison: string, defs: PieceDef[], module?: Module, 
   if (!raf) raf = requestAnimationFrame(boucle);
   const sortir = (): void => {
     if (jetons.get(raison) !== jeton) return;
-    if (!direct) { masquants.add(raison); majFiche(); }
+    if (!direct || raison === "question") { masquants.add(raison); majFiche(); }   // la question sort sans recherche, mais occupe la zone des panneaux
     if (centre || !direct) centres.set(raison, centre ?? (() => ({ titre: t((NOMS_DECOR[raison] ?? raison.replace(/^widget-/, "")).toUpperCase()), valeur: "", sous: t("AFFICHAGE") })));   // le cylindre reste dressé tant que le widget est ouvert
     if (!direct) avecDecor.add(raison);
     replacerTout();

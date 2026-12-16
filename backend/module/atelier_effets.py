@@ -79,6 +79,25 @@ async def preparer_env() -> "Path | None":
     from module import atelier_env
     if (py := await asyncio.to_thread(atelier_env.python_atelier, racine())) is not None:
         return py
-    if not await atelier_env.preparer(racine(), oui_non):
-        return None
-    return await asyncio.to_thread(atelier_env.python_atelier, racine())
+    from core import parole
+    from core.web_bridge import diffuser_web_sync
+    etapes: list = []
+
+    def diffuser(phase: str, actif: bool, **plus) -> None:
+        diffuser_web_sync({"action": "atelier_etat", "actif": actif, "phase": phase, "projet": "", "etapes": etapes, **plus})
+
+    def suivi(texte: str, pct: int, detail: str = "") -> None:
+        if not etapes:
+            parole.parler("J'installe l'environnement, comptez une à deux minutes. Vous pouvez suivre à l'écran.")
+        if not etapes or etapes[-1]["texte"] != texte:
+            if etapes:
+                etapes[-1]["etat"] = "fait"
+            etapes.append({"texte": texte, "etat": "cours"})
+        diffuser("installation", True, progres=pct, detail=detail)
+
+    ok = await atelier_env.preparer(racine(), oui_non, suivi=suivi)
+    py = await asyncio.to_thread(atelier_env.python_atelier, racine()) if ok else None
+    if py is None and etapes:   # échec en route (un refus, lui, n'affiche rien)
+        etapes[-1]["etat"] = "attente"
+        diffuser("echec", False)
+    return py

@@ -32,3 +32,10 @@
 #atelier-vue .at-reduire { display: none; position: absolute; top: 20px; right: 24px; width: auto; }
 #atelier-vue.plein { z-index: 200; background: #000; pointer-events: auto; }
 #atelier-vue.plein .at-reduire { display: block; }
+
+/* Avancement : barre en % pendant l'installation, va-et-vient tant que la durée est inconnue (appel au modèle). */
+.at-barre { height: 4px; margin-top: 10px; background: rgba(47, 230, 255, 0.14); overflow: hidden; }
+.at-barre i { display: block; height: 100%; background: #2fe6ff; box-shadow: 0 0 8px #2fe6ff; transition: width 0.4s; }
+.at-barre.infinie i { width: 35%; animation: at-glisse 1.4s ease-in-out infinite; }
+@keyframes at-glisse { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+.at-detail { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

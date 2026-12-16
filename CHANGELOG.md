@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- **Atelier 3D : installation visible** : après « oui », le HUD montre les étapes, le pourcentage, le paquet en cours et le temps écoulé ; « arrête l'atelier » interrompt pip. La question ne se superpose plus aux panneaux de recherche.
+
 - **Double clap réparé** : détection réécrite (`core/claps.py`) : attaque brutale, aiguë et brève, par tranches de 8 ms ; la voix, la frappe et le bruit continu sont ignorés. `clap_threshold` est désormais la crête minimale.
 
 - **Confiance** : lancement d'application vérifié, arrêt d'urgence (Ctrl+Alt+Fin), anti-boucle des agents, secrets masqués avant le modèle (`core/masquage.py`, qui remplace `secrets_voix.py`), annulation des dernières actions, journal d'audit chaîné, statistiques de réponse, autorisations des serveurs MCP.

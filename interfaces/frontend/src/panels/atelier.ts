@@ -13,6 +13,7 @@ export interface EtatAtelier {
   versions?: { n: number; date: string }[];
   cotes?: Record<string, { valeur: number; min: number; max: number; entier?: boolean }>;
   pieces?: number; dims?: number[]; volume?: number; stl_b64?: string; trop_gros?: boolean; camera?: boolean; plein_ecran?: boolean;
+  progres?: number; detail?: string;
 }
 
 const RAISON = "atelier";
@@ -20,6 +21,7 @@ let etat: EtatAtelier | null = null;
 let fermeture = 0;
 let choix: { i: number; vol: number } = { i: -1, vol: 0 };
 let stlCharge = "";
+let debut = 0;   // début du travail en cours : le temps écoulé prouve que ça avance
 
 window.addEventListener("jarvis-pieces", (e) => { if ((e as CustomEvent).detail !== RAISON && piecesOuvertes(RAISON)) fermer(); });
 
@@ -35,11 +37,19 @@ function fermer(): void {
 
 function pieces(): PieceDef[] {
   return [
-    { id: "etapes", cote: "g", rang: 0, w: 260, h: 150, classe: "ec-fin", titre: "ATELIER 3D", rendre: (k) => {
+    { id: "etapes", cote: "g", rang: 0, w: 260, h: 190, classe: "ec-fin", titre: "ATELIER 3D", rendre: (k) => {
       const e = etat; if (!e) return;
       const lignes = (e.etapes ?? []).slice(-5).map((s) => `<div class="at-act ${s.etat}"><i></i><b>${esc(s.texte)}</b></div>`).join("");
       const echec = e.phase === "echec" ? `<div class="at-note at-ambre">MODÉLISATION INTERROMPUE</div>` : "";
       k.innerHTML = `<div class="at-cap">PROJET</div><div class="at-nom">${esc((e.projet || "NOUVELLE PIÈCE").toUpperCase())}</div>${lignes}${echec}`;
+      if (e.actif) {
+        const pct = e.progres;
+        k.innerHTML += `<div class="at-barre${pct === undefined ? " infinie" : ""}"><i${pct === undefined ? "" : ` style="width:${Number(pct)}%"`}></i></div><div class="at-note">${pct === undefined ? "" : `${Number(pct)} % · `}<span class="at-temps"></span></div>${e.detail ? `<div class="at-note at-detail">${esc(e.detail)}</div>` : ""}`;
+      }
+    }, tick: (k) => {
+      const s = Math.floor((performance.now() - debut) / 1000), el = k.querySelector(".at-temps");
+      const texte = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      if (el && el.textContent !== texte) el.textContent = texte;
     } },
     { id: "piece", cote: "g", rang: 1, w: 260, h: 170, classe: "ec-fin", ecart: 10, titre: "PIÈCE", rendre: (k) => {
       const e = etat; if (!e || !e.dims?.length) { k.innerHTML = `<div class="at-vide">${e?.phase === "echec" ? "AUCUNE PIÈCE" : "EN COURS DE CRÉATION"}</div>`; return; }
@@ -113,6 +123,7 @@ function voyantCamera(ouverte: boolean): void {
 export function majAtelier(e: EtatAtelier): void {
   if (e.camera !== undefined) { voyantCamera(e.camera); return; }   // le voyant ne remplace pas l'état de la pièce
   if (e.phase === "ferme") { fermer(); return; }
+  if (e.actif && !etat?.actif) debut = performance.now();
   etat = e;
   window.clearTimeout(fermeture);
   if (e.phase === "echec") {   // rien à afficher : le compte rendu reste quelques secondes puis s'efface
