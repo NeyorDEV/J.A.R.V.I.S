@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { fermerPleinEcran, ouvrirPleinEcran } from "./hud/plein_ecran";
+import { orb } from "./hud/orb_state";
 
 /**
  * JARVIS GLOBE 3D — Terre réaliste Three.js, pilotée par le backend (window.jarvisGlobe)
@@ -346,17 +347,27 @@ function notifyBackend(visible: boolean) {
 
 let showTimer: ReturnType<typeof setTimeout> | null = null;
 let hideTimer: ReturnType<typeof setTimeout> | null = null;
+let enFermeture = false;
+
+/** La petite orbe du coin montre le cylindre, pas l'écran d'où le globe est sorti (réduit, il formait un panneau illisible). */
+function reduireOrbe() {
+  orbCanvas?.classList.add("minimized");
+  orb.setOuvert("globe", false);
+}
 
 function show() {
   // Une fermeture en cours ne doit pas masquer le globe qu'on rouvre
   if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
-  const wasHidden = overlay.style.display === "none" || overlay.style.opacity !== "1";
+  (window as any)._fermerVues3D?.();   // une seule vue en grand à la fois
+  // En cours de fermeture : on rouvre depuis le début, sinon la fin de l'animation masquait le globe rouvert
+  const wasHidden = enFermeture || overlay.style.display === "none" || overlay.style.opacity !== "1";
   overlay.style.display = "flex";
+  enFermeture = false;
   if (wasHidden) {
     // le globe sort du cylindre ; l'orbe ne se réduit qu'une fois le globe étendu par-dessus
     overlay.style.transition = "none"; overlay.style.opacity = "1";
-    ouvrirPleinEcran("globe", overlay, ["JEUX ET 3D", "Globe"], () => { orbCanvas?.classList.add("minimized"); });
-  } else if (orbCanvas) orbCanvas.classList.add("minimized");
+    ouvrirPleinEcran("globe", overlay, ["JEUX ET 3D", "Globe"], () => { reduireOrbe(); });
+  } else reduireOrbe();
 
   // Masquer les brackets HUD pour l'intégration
   document.querySelectorAll(".globe-bracket").forEach(b => (b as HTMLElement).style.opacity = "0");
@@ -384,11 +395,13 @@ function hide() {
 
   if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
   // le globe se rétracte dans le cylindre (l'orbe reprend sa taille), puis disparaît
+  if (overlay.style.display === "flex") enFermeture = true;
   fermerPleinEcran("globe", overlay, () => {
+    enFermeture = false;
     overlay.style.transition = "none"; overlay.style.opacity = "0";
     overlay.style.display = "none";
     stopLoop();
-  }, () => { orbCanvas?.classList.remove("minimized"); });
+  }, () => { orbCanvas?.classList.remove("minimized"); orb.setOuvert("globe", true); });
   clearGroups();
   notifyBackend(false);
 }
@@ -530,12 +543,18 @@ function setCoords(lat: number, lon: number) {
       break;
 
     case "zoom_in":
-      if (overlay.style.display !== "none") flyToDistance(camera.position.length() * 0.7);
+      if (overlay.style.display === "none") break;
+      if (mapVisible()) (window as any).zoomDetailedMap?.(1);
+      else flyToDistance(camera.position.length() * 0.7);
       break;
 
     case "zoom_out":
       if (overlay.style.display !== "none") {
-        if (mapVisible()) (window as any).resetGlobeTransition();
+        if (mapVisible()) {
+          if ((window as any).zoomDetailedMap?.(-1) != null) break;
+          closeDetailedMap();   // carte au plus large : on remonte dans l'espace
+          (window as any).resetGlobeTransition();
+        }
         flyToDistance(camera.position.length() * 1.4);
       }
       break;

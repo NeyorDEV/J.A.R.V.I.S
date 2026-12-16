@@ -366,6 +366,15 @@
       }, 50);
     };
 
+    // Zoom de la carte détaillée (« zoome » / « dézoome »). Renvoie le niveau, ou null si on ne peut plus reculer :
+    // le globe reprend alors la main.
+    window.zoomDetailedMap = (sens) => {
+      if (!leafletMap || (sens < 0 && leafletMap.getZoom() <= 5)) return null;
+      const niveau = leafletMap.getZoom() + sens * 2;
+      if (sens) leafletMap.setZoom(niveau);
+      return niveau;
+    };
+
     document.getElementById('map-back').addEventListener('click', () => {
       const mapOverlay = document.getElementById('map-overlay');
       mapOverlay.style.opacity = '0';

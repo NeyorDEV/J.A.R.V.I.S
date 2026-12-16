@@ -27,36 +27,48 @@ IMPORTANCE_MIN = 0.3
 _LA_TERRE = {"terre", "la terre", "planete", "planète", "la planete", "la planète", "planete terre",
              "planète terre", "le globe", "globe", "monde", "le monde", "globe terrestre"}
 
-_mots_fermer = ["ferme la carte", "ferme le globe", "ferme globe", "cache la carte",
-                "cache le globe", "ferme la navigation", "quitte le globe", "quitte globe",
-                "sors du globe", "sortir du globe", "quitter le globe", "quitter globe",
-                "retour à jarvis", "masque la carte"]
+# Les déclencheurs sont des expressions régulières comparées en mots entiers (« situe » ne doit pas
+# être trouvé dans « situation »). Dans chaque liste, la forme la plus longue d'abord.
+_FERMER = [r"(?:ferme|cache|quitte|masque|enl[eè]ve|retire|ferme[rz]|quitter) (?:le |la )?(?:globe(?: terrestre)?|carte(?: du monde)?|navigation|terre|plan[eè]te|vue spatiale|vue de la terre|vue de l'espace)",
+           r"sor(?:s|tir) du globe", r"retour [àa] jarvis"]
 
-_mots_globe = ["affiche la terre", "montre la terre", "montre-moi la terre", "montre moi la terre",
-               "globe terrestre", "affiche le globe", "vue de la terre", "zoom sur la terre",
-               "vue spatiale", "vue depuis l'espace", "vue de l'espace",
-               "montre la planète", "affiche la planète",
-               "zoom arrière total", "zoom arriere total", "dézoom total", "dezoom total"]
+_GLOBE = [r"(?:affiche|montre(?:[- ]moi)?|ouvre|lance|active) (?:le globe|la terre|la plan[eè]te|la carte du monde|la mappemonde|le planisph[eè]re)",
+          r"globe terrestre", r"vue de la terre", r"zoom sur la terre", r"vue spatiale", r"vue depuis l'espace", r"vue de l'espace",
+          r"carte du monde", r"mappemonde", r"(?:zoom arri[eè]re|d[eé]zoom) total"]
 
 # Déclencheurs explicitement géographiques : si le lieu est introuvable, on le dit.
-_mots_lieu_explicites = ["survole", "navigue vers", "va vers", "vol vers", "vole vers", "zoome sur",
-                         "zoom sur", "fais un survol de", "localise", "situe sur la carte"]
+_LIEU_EXPLICITES = [r"survole", r"navigue vers", r"va vers", r"vol vers", r"vole vers", r"zoome sur", r"zoom sur",
+                    r"fais un survol de", r"localise", r"situe sur la carte"]
 # Déclencheurs génériques (« trouve », « où est »...) : servent aussi hors géographie ;
 # sans vrai lieu, on laisse la phrase aux autres resolvers / à l'IA.
-_mots_lieu_generiques = ["affiche-moi", "affiche moi", "affiche", "montre-moi", "montre moi", "montre",
-                         "trouve", "où est", "ou est", "situe", "où se trouve", "ou se trouve", "direction"]
+_LIEU_GENERIQUES = [r"(?:emm[eè]ne|am[eè]ne|transporte)[- ]moi (?:à|au|aux|en)", r"(?:va|voyage|allons) (?:à|au|aux|en)",
+                    r"affiche[- ]moi", r"affiche", r"montre[- ]moi", r"montre", r"trouve",
+                    r"o[uù] est situ[eé]e?", r"o[uù] se trouve", r"o[uù] se situe", r"o[uù] est", r"situe", r"direction"]
 
-_mots_route = ["trace un itinéraire", "trace l'itinéraire", "itinéraire de", "itineraire de",
-               "route de", "chemin de", "comment aller de",
-               "trace une route de", "trajet de", "trajet depuis"]
+# Ce que ces mots désignent dans JARVIS n'est jamais un lieu, même si une ville porte ce nom
+# (« Ça » -> la Californie, « Menu » -> Francfort, « Droite » -> la gare de Rouen Rive-Droite).
+_PAS_UN_LIEU = {"ça", "ca", "cela", "ceci", "menu", "droite", "gauche", "haut", "bas", "suivant", "précédent", "statistiques",
+                "stats", "musique", "radar", "météo", "meteo", "agenda", "calendrier", "console", "notes", "mails", "caméras",
+                "cameras", "paramètres", "parametres", "réglages", "aide", "veille", "ligne", "suite", "fond", "travail"}
+_DETERMINANTS_PERSONNELS = re.compile(r"^(?:mon|ma|mes|ton|ta|tes|son|sa|ses|notre|nos|votre|vos|ce|cet|cette|ces|un|une|des)\b")
+# Un commerce, une école, une gare ou une administration n'est pas un lieu à survoler sur un globe
+_CATEGORIES_ECARTEES = {"amenity", "shop", "office", "railway", "craft", "leisure"}
 
-_mots_position = ["ma position", "où suis-je", "ou suis-je",
-                  "affiche ma position", "montre ma position",
-                  "localise-moi", "localise moi", "où je suis"]
+_POSITION = [r"ma position", r"o[uù] suis[- ]je", r"localise[- ]moi", r"o[uù] je suis", r"o[uù] est[- ]ce que je suis",
+             r"o[uù] je me trouve"]
 
-_mots_dezoom = ["dézoome", "dezoome", "dézoom", "dezoom", "zoom arrière", "zoom arriere",
-                "éloigne", "eloigne", "prends de la hauteur", "plus loin"]
-_mots_zoom = ["zoome", "zoom avant", "rapproche", "plus près", "plus pres"]
+_DEZOOM = [r"d[eé]zoom(?:e|er)?", r"zoom arri[eè]re", r"[eé]loigne(?:[- ]toi)?", r"prends de la hauteur", r"plus loin", r"recule(?:r|z)?"]
+_ZOOM = [r"zoom(?:e|er)?", r"zoom avant", r"rapproche(?:[- ]toi)?", r"plus pr[eè]s"]
+
+
+def _trouve(motifs, t):
+    """Premier motif présent en mots entiers dans t (re.Match), ou None."""
+    for m in motifs:
+        trouve = re.search(rf"(?<![\w-])(?:{m})(?!\w)", t)
+        if trouve:
+            return trouve
+    return None
+
 
 # Après le déclencheur : les mots à retirer devant le nom du lieu
 _ARTICLES = ["sur la carte ", "sur le globe ", "la ville de ", "la ville ", "le pays ", "le ", "la ", "l'",
@@ -135,30 +147,49 @@ async def _position_actuelle():
     return pos
 
 
-async def _lieu_fiable(nom):
-    """Résultat de géocodage si le lieu est assez important pour être un vrai lieu, sinon None."""
+async def _lieu_fiable(nom, strict=False):
+    """Résultat de géocodage si le lieu est assez important pour être un vrai lieu, sinon None.
+    strict : phrase ambiguë (« montre X ») : écarte aussi les commerces, gares, écoles..."""
+    bas = nom.lower()
+    if bas in _PAS_UN_LIEU or _DETERMINANTS_PERSONNELS.match(bas):
+        return None
     lieu = await geocode_lieu_detaille(nom)
-    if lieu and lieu["importance"] >= IMPORTANCE_MIN:
+    if lieu and lieu["importance"] >= IMPORTANCE_MIN and not (strict and lieu.get("categorie") in _CATEGORIES_ECARTEES):
         return lieu
     if lieu:
         print(f"[GLOBE] « {nom} » écarté : {lieu['nom'][:60]} (importance {lieu['importance']:.2f})")
     return None
 
 
-def _extraire_lieu(t, mot):
-    """Texte qui suit le déclencheur, débarrassé des articles et de la ponctuation."""
-    reste = t[t.find(mot) + len(mot):].strip()
-    if reste.startswith("-"):
-        reste = reste[1:].strip()
+def _nettoyer_lieu(reste):
+    """Retire les articles, la ponctuation et « sur la carte » autour d'un nom de lieu."""
+    reste = reste.strip().lstrip("-").strip().rstrip(".,?!; ").strip()
     if reste.startswith("moi "):
         reste = reste[4:].strip()
     for art in _ARTICLES:
         if reste.startswith(art):
             reste = reste[len(art):]
-    for fin in [" sur la carte", " sur le globe"]:
+    for fin in (" sur la carte", " sur le globe", " s'il te plaît", " s'il te plait", " stp"):
         if reste.endswith(fin):
             reste = reste[: -len(fin)]
-    return reste.rstrip(".,?!;").strip()
+    return reste.rstrip(".,?!; ").strip()
+
+
+_JUSQUE = r"(?:jusqu['’ ]?(?:à|a|au)|à|au|a|vers|pour)"
+
+
+def _etapes(t):
+    """(départ ou None, arrivée) d'une demande d'itinéraire, ou None. Départ None = là où l'on est."""
+    if not re.search(r"\b(?:itin[ée]raire|trajet)\b|\bcomment (?:aller|me rendre)\b|\b(?:route|chemin) (?:de|depuis|entre|vers|jusqu)", t):
+        return None
+    for motif, ordre in ((rf"\b(?:de|depuis)\s+(.+?)\s+(?:à|a|au|vers|jusqu['’ ]?(?:à|a|au)|et)\s+(.+)", (1, 2)),
+                         (r"\bentre\s+(.+?)\s+et\s+(.+)", (1, 2)),
+                         (rf"\b(?:aller|rendre|itin[ée]raire|trajet|route|chemin)\s+{_JUSQUE}\s+(.+?)\s+(?:depuis|de|en partant de)\s+(.+)", (2, 1))):
+        m = re.search(motif, t)
+        if m:
+            return _nettoyer_lieu(m.group(ordre[0])), _nettoyer_lieu(m.group(ordre[1]))
+    m = re.search(rf"\b(?:aller|rendre|itin[ée]raire|trajet|route|chemin)\s+(?:pour aller\s+)?{_JUSQUE}\s+(?!aller\b)(.+)", t)
+    return (None, _nettoyer_lieu(m.group(1))) if m else None
 
 
 async def traiter_globe_local(texte: str):
@@ -167,7 +198,7 @@ async def traiter_globe_local(texte: str):
 
     # 1. Fermer (priorité absolue). Les vues 3D (« ferme la carte 3D / domotique ») ont
     #    leur propre commande de fermeture.
-    if any(m in t for m in _mots_fermer) and not any(k in t for k in ["3d", "domotique"]):
+    if _trouve(_FERMER, t) and not any(k in t for k in ["3d", "domotique"]):
         await envoyer_commande_globe(globe_action="hide")
         return f"Navigation fermée. Je reviens à l'interface principale{nom_virgule()}."
 
@@ -177,13 +208,15 @@ async def traiter_globe_local(texte: str):
                             "raconte", "explique", "définition", "une affiche", "l'affiche",
                             "cette affiche", "image", "photo", "dessin"]):
         return None
+    if _trouve(_GLOBE, t):
+        await envoyer_commande_globe(globe_action="show_earth")
+        return f"Vue depuis l'espace activée{nom_virgule()}."
     # « carte » (carte domotique, carte bancaire...) aussi, sauf « ... sur la carte »
     if "carte" in t and "sur la carte" not in t:
         return None
-
     # 2. Ma position : la position actuelle donnée par Windows ; à défaut le domicile
     #    réglé dans JARVIS (annoncé comme tel) ; à défaut la géolocalisation du navigateur.
-    if any(m in t for m in _mots_position):
+    if _trouve(_POSITION, t):
         pos = await _position_actuelle()
         if pos:
             lat, lon, precision = pos
@@ -206,56 +239,56 @@ async def traiter_globe_local(texte: str):
         await envoyer_commande_globe(globe_action="my_location")
         return f"Je tente de vous localiser{nom_virgule()}."
 
-    # 3. Vue de la Terre entière
-    if any(m in t for m in _mots_globe):
-        await envoyer_commande_globe(globe_action="show_earth")
-        return f"Vue depuis l'espace activée{nom_virgule()}."
+    # 3. Itinéraire (« de X à Y », « entre X et Y », « à Y depuis X », « pour aller à Y »)
+    etapes = _etapes(t)
+    if etapes:
+        nom_depart, nom_arrivee = etapes
+        arrivee = await _lieu_fiable(nom_arrivee.title(), strict=not nom_depart)
+        if not nom_depart:
+            if not arrivee:
+                return None
+            pos = await _position_actuelle() or _position_configuree()
+            if not pos:
+                return f"Je ne sais pas d'où vous partez{nom_virgule()}. Dites « itinéraire de telle ville à {nom_arrivee.title()} »."
+            depart, nom_depart = {"lat": pos[0], "lon": pos[1]}, "votre position"
+        else:
+            depart, nom_depart = await _lieu_fiable(nom_depart.title()), nom_depart.title()
+        if depart and arrivee:
+            await envoyer_commande_globe(
+                globe_action="route",
+                from_lat=depart["lat"], from_lon=depart["lon"], from_name=nom_depart,
+                to_lat=arrivee["lat"], to_lon=arrivee["lon"], to_name=nom_arrivee.title(),
+            )
+            return f"Itinéraire tracé de {nom_depart} à {nom_arrivee.title()}{nom_virgule()}."
+        return f"Je n'ai pas pu localiser les deux villes{nom_virgule()}. Vérifiez les noms et réessayez."
 
-    # 4. Itinéraire de X à Y (« à » accentué accepté : avant, seul « a » l'était)
-    if any(m in t for m in _mots_route):
-        match = re.search(r"\b(?:de|depuis)\s+(.+?)\s+(?:à|a|vers|jusqu['’ ]?à|jusqu['’ ]?a|et)\s+(.+?)\s*[?!.]*$", t)
-        if match:
-            from_name = match.group(1).strip().title()
-            to_name = match.group(2).strip().title()
-            depart = await _lieu_fiable(from_name)
-            arrivee = await _lieu_fiable(to_name)
-            if depart and arrivee:
-                await envoyer_commande_globe(
-                    globe_action="route",
-                    from_lat=depart["lat"], from_lon=depart["lon"], from_name=from_name,
-                    to_lat=arrivee["lat"], to_lon=arrivee["lon"], to_name=to_name,
-                )
-                return f"Itinéraire tracé de {from_name} à {to_name}{nom_virgule()}."
-            return f"Je n'ai pas pu localiser les deux villes{nom_virgule()}. Vérifiez les noms et réessayez."
-        return None
-
-    # 5. Survol d'un lieu (avant le zoom : « zoome sur Paris » est un survol)
-    for explicite, mots in [(True, _mots_lieu_explicites), (False, _mots_lieu_generiques)]:
-        mot = next((m for m in mots if m in t), None)
+    # 4. Survol d'un lieu (avant le zoom : « zoome sur Paris » est un survol)
+    for explicite, motifs in [(True, _LIEU_EXPLICITES), (False, _LIEU_GENERIQUES)]:
+        mot = _trouve(motifs, t)
         if not mot:
             continue
-        reste = _extraire_lieu(t, mot)
+        reste = _nettoyer_lieu(t[mot.end():])
         if reste in _LA_TERRE:
             await envoyer_commande_globe(globe_action="show_earth")
             return f"Vue depuis l'espace activée{nom_virgule()}."
         if len(reste) < 2:
             break
         nom_lieu = reste.title()
-        lieu = await _lieu_fiable(nom_lieu)
+        lieu = await _lieu_fiable(nom_lieu, strict=not explicite)
         if lieu:
             await envoyer_commande_globe(globe_action="fly_to", lat=lieu["lat"], lon=lieu["lon"],
-                                     target=nom_lieu, distance=_distance_vol(lieu["rang"]))
+                                         target=nom_lieu, distance=_distance_vol(lieu["rang"]))
             return f"Survol de {nom_lieu} en cours{nom_virgule()}."
         if explicite:
             return f"Je n'ai pas réussi à localiser {nom_lieu}{nom_virgule()}. Essayez avec un nom plus précis."
         break
 
-    # 6. Zoom avant / arrière, seulement quand le globe est affiché
+    # 5. Zoom avant / arrière, seulement quand le globe est affiché
     if shared.GLOBE_VISIBLE:
-        if any(m in t for m in _mots_dezoom):
+        if _trouve(_DEZOOM, t):
             await envoyer_commande_globe(globe_action="zoom_out")
             return f"Je prends de la hauteur{nom_virgule()}."
-        if any(m in t for m in _mots_zoom):
+        if _trouve(_ZOOM, t):
             await envoyer_commande_globe(globe_action="zoom_in")
             return f"Je me rapproche{nom_virgule()}."
     elif re.match(r"^(?:jarvis[ ,]+)?(?:d[ée]zoom(?:e|er)?|zoom(?:e|er)?)(?: (?:avant|arri[èe]re))?[\s.!?]*$", t):

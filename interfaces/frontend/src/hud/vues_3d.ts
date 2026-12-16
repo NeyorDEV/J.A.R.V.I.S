@@ -20,7 +20,11 @@ const MODULES: Record<TypeVue3D, [string, string]> = {
 
 /** Affiche la vue demandée (en fermant l'autre) et renvoie son instance, ou null. */
 export function ouvrirVue3D(type: TypeVue3D): any {
-  if (overlay && overlay.style.display !== "block") {
+  // Une seule vue en grand à la fois : le globe ouvert se ferme (il restait ouvert sous la vue, orbe réduite)
+  if (document.getElementById("globe-overlay")?.style.display === "flex") (window as any).jarvisGlobe?.({ globe_action: "hide" });
+  // Rouverte pendant sa fermeture : on repart d'une ouverture, sinon la fin de l'animation masquait la nouvelle vue
+  if (overlay && (fermeture || overlay.style.display !== "block")) {
+    fermeture = false;
     overlay.style.display = "block";
     hideCarouselArrow();
     // la vue sort du cylindre ; l'orbe n'est masqué qu'une fois la vue étendue par-dessus

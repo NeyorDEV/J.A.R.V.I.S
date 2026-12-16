@@ -174,7 +174,7 @@ async def geocode_lieu_detaille(nom_lieu: str):
             if data:
                 d = data[0]
                 return {"lat": float(d["lat"]), "lon": float(d["lon"]), "nom": d.get("display_name", nom_lieu),
-                        "importance": float(d.get("importance") or 0), "rang": int(d.get("place_rank") or 30)}
+                        "importance": float(d.get("importance") or 0), "rang": int(d.get("place_rank") or 30), "categorie": d.get("category")}
     except Exception as e:
         print(f"[GLOBE] Erreur géocodage '{nom_lieu}': {e}")
     return None
