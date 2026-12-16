@@ -1,8 +1,9 @@
 """Demandes vocales d'échecs : aucun son, aucun HUD (diffusion et parole captées)."""
 import asyncio
 
-import chess
 import pytest
+
+chess = pytest.importorskip("chess")
 
 import core.shared as shared
 import module.echecs_local as el

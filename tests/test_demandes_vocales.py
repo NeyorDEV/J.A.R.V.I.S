@@ -14,6 +14,7 @@ def test_macro_avec_ou_sans_virgule(phrase):
                                           ("quel temps fait-il", None), ("est-ce qu'il va pleuvoir ce soir", None),
                                           ("quelle météo pour demain", None), ("météo en soirée", None)])
 def test_meteo_d_une_autre_ville(monkeypatch, phrase, ville):
+    pytest.importorskip("websockets")   # CI : aucune dépendance de l'application
     import asyncio
     import builtins
 
