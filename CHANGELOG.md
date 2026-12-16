@@ -2,6 +2,26 @@
 
 ## Non publié
 
+- **Vues 3D** : en rouvrir une pendant qu'une autre se ferme ne la fait plus disparaître.
+- **À la voix** : « météo à Lyon » donne la météo de Lyon et non celle de chez vous ; « retire le lait de la liste » fonctionne ;
+  « quand je dis mode cinéma baisse le volume » (sans virgule) crée la macro au lieu de baisser le volume ; « montre-moi la
+  maison », « ferme l'explorateur », « scanne le réseau », « quelles connexions sont actives » et « affiche l'aide » sont compris.
+- **Atelier 3D, à la voix** : « je voudrais un support en 3D », « il me faut… », « agrandis-la », « fais-la plus grande »,
+  « exporte-la en STL », « télécharge le STL », « ferme la modélisation » et les cotes en centimètres.
+- **Échecs** : « ferme les échecs » / « l'échiquier » ferment bien le jeu ; « affiche l'échiquier » en pleine partie ne l'efface
+  plus ; fermer ou relancer pendant que JARVIS réfléchit ne provoque plus d'erreur ; « je roque », « e 4 » et le niveau 1200
+  sont compris ; un coup ambigu dit quelles pièces choisir ; deux phrases mal orthographiées sont corrigées.
+- **Globe, à la voix** : « ouvre le globe », « la carte du monde », « emmène-moi à », « va à / en / au », « où est située »,
+  « itinéraire entre X et Y », « comment aller à Y depuis X », « itinéraire pour aller à Y » (depuis votre position) et « recule ».
+  « Montre-moi ça / le menu / les statistiques » ne fait plus voler le globe vers un lieu du même nom.
+- **Globe, à l'écran** : « zoome » et « dézoome » agissent sur la carte détaillée (« dézoome » la laissait affichée) ;
+  rouvrir le globe pendant sa fermeture ne le fait plus disparaître ; globe et vues 3D se remplacent au lieu de se superposer.
+- **Globe** : la petite orbe du coin n'affiche plus un panneau illisible quand le globe est ouvert.
+- **Cylindre** : la recherche ne se joue plus deux fois quand un panneau s'ouvre après une commande, et ses cartes ne reviennent plus par-dessus un contenu affiché quand JARVIS parle.
+- **Atelier 3D** : « exporte la pièce » écrit le STL dans Téléchargements et non plus dans Documents.
+- **Atelier 3D : cotes à la voix** (« mets la cote 2 à 30 », ou par son nom), numéros dans le panneau, noms en français ; souris : glisser déplace la pièce, Ctrl + glisser la bascule, clic droit la fait tourner sur elle-même.
+- **Atelier 3D** : les cotes d'un Torx sont imposées par la norme (un « torx 7 » seul donne un embout T7) ; ÉCLATER passe en haut du panneau, la liste des cotes défile sans ligne coupée.
+
 ## 12.2.0 — Atelier 3D, proactivité, vidéo, annulation et réponses plus sûres
 
 - **Atelier 3D : installation visible** : après « oui », le HUD montre les étapes, le pourcentage, le paquet en cours et le temps écoulé ; « arrête l'atelier » interrompt pip. La question ne se superpose plus aux panneaux de recherche.
@@ -16,7 +36,7 @@
 - **Branchements** : sous-catégories du cylindre (Notifications, Annuler, Pomodoro, Sujets surveillés, Vidéo, Statistiques, Cartes, Révisions), palette de commandes, formulations libres comprises par l'IA (action `commande_jarvis`, liste fermée), sauvegarde quotidienne des cartes et révisions. Le banc de routage ne touche plus au volume du PC.
 - **Code** : les deux chaînes `if/elif` des actions du modèle deviennent un registre (`core/registre_actions.py`) ; lecture de la configuration réunie dans `core/reglages.py`.
 
-- **Atelier 3D** : « modélise-moi un embout de tournevis Torx T7 » : JARVIS pose les questions de cotes qui manquent, Gemini écrit un script paramétrique, exécuté dans un environnement isolé (créé après accord, ~220 Mo, hors du venv de JARVIS) ; la pièce s'affiche en filaire dans le cylindre (glisser, molette, clic, éclater), ses cotes se règlent par curseurs sans nouvel appel au modèle, chaque état est une version (revenir en arrière), export STL dans Documents. « Scanne cet objet » : JARVIS prend seul 4 à 6 photos à la webcam (nettes, immobiles, d'angles différents) puis modélise ; l'échelle est demandée, sinon estimée et annoncée. Refusé à l'invité ; jamais pendant l'agent PC ou le studio. Après le scan, le modèle compare les photos à des rendus de la pièce (dessus, face, côté) et la corrige en versions de plus (3 tours au plus). Une main qui pince fait tourner la pièce, deux mains qui s'écartent l'agrandissent (mode AR). Phrase libre comprise par le routeur d'intentions (« tache_atelier ») et par l'IA (action `atelier_task`). À la voix : « reviens à la version 2 », « annule la dernière modification », « exporte la pièce », « ouvre / ferme / arrête l'atelier », « rends la pièce plus épaisse ». Le venv de l'atelier pèse environ 260 Mo.
+- **Atelier 3D** : « modélise-moi un embout de tournevis Torx T7 » : JARVIS pose les questions de cotes qui manquent, Gemini écrit un script paramétrique, exécuté dans un environnement isolé (créé après accord, ~220 Mo, hors du venv de JARVIS) ; la pièce s'affiche en filaire dans le cylindre (glisser, molette, clic, éclater), ses cotes se règlent par curseurs sans nouvel appel au modèle, chaque état est une version (revenir en arrière), export STL dans Documents (Téléchargements depuis la version suivante). « Scanne cet objet » : JARVIS prend seul 4 à 6 photos à la webcam (nettes, immobiles, d'angles différents) puis modélise ; l'échelle est demandée, sinon estimée et annoncée. Refusé à l'invité ; jamais pendant l'agent PC ou le studio. Après le scan, le modèle compare les photos à des rendus de la pièce (dessus, face, côté) et la corrige en versions de plus (3 tours au plus). Une main qui pince fait tourner la pièce, deux mains qui s'écartent l'agrandissent (mode AR). Phrase libre comprise par le routeur d'intentions (« tache_atelier ») et par l'IA (action `atelier_task`). À la voix : « reviens à la version 2 », « annule la dernière modification », « exporte la pièce », « ouvre / ferme / arrête l'atelier », « rends la pièce plus épaisse ». Le venv de l'atelier pèse environ 260 Mo.
 
 - **Atelier 3D (première version de la modélisation 3D), compléments** : secours Groq (texte seul) quand Gemini ne répond pas ; question de cote reposée une fois si la réponse est hors sujet ou absurde ; mémoire du script plafonnée à 2 Go ; plein écran (bouton, « ouvre l'atelier », Échap pour réduire). Pas encore fait : détection d'une personne devant la caméra ; jamais essayé à la voix, à la webcam ni aux mains.
 

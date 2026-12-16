@@ -17,7 +17,7 @@ from core.confirmation import resoudre_confirmation
 from core.etat_parole import get_is_speaking, set_stop_parler
 from core.speech import parler
 from core.traitement import gerer_reponse_ia
-from core.web_bridge import diffuser_echecs, demarrer_tache_fond, envoyer_etat_hud
+from core.web_bridge import demarrer_tache_fond, envoyer_etat_hud
 from core.extension_bridge import deconnecter as ext_deconnecter, jeton as ext_jeton, traiter_message_extension
 from core.mises_a_jour import ws_check_update, ws_open_release
 from core.mise_a_jour_auto import ws_install_update
@@ -32,6 +32,7 @@ from core.ws_systeme import (
     ws_select_folder, ws_set_location, ws_uninstall_program, ws_update_shopping_list, ws_vault,
 )
 from module.chess_manager import ChessGame
+from module.echecs_local import jarvis_ouvre
 from module.cortex_service import handle_cortex_ws
 from module.domotique_sim import handle_domotic_sim_ws
 from module.meteo_domotique import traiter_message_ws_ha
@@ -384,32 +385,10 @@ async def gerer_connexion_ws(websocket):
                             "use_timer": use_timer
                         }))
 
+                        shared.CHESS_GAME.use_timer = use_timer
                         # Si le joueur est Noir, JARVIS est Blanc et doit jouer le premier coup !
                         if shared.CHESS_GAME.player_color == chess.BLACK:
-                            async def play_first_move_delayed():
-                                await asyncio.sleep(1.2) # Laisser le temps au plateau de pivoter
-                                if not shared.CHESS_GAME or not shared.CHESS_GAME_ACTIVE:
-                                    return
-                                await diffuser_echecs({
-                                    "action": "chess_thinking",
-                                    "thinking": True
-                                })
-                                thinking_time = shared.CHESS_GAME.calculate_thinking_time()
-                                await asyncio.sleep(thinking_time)
-                                if not shared.CHESS_GAME or not shared.CHESS_GAME_ACTIVE:
-                                    return
-                                j_move, remark, j_state = shared.CHESS_GAME.play_jarvis_move()
-                                await diffuser_echecs({
-                                    "action": "chess_game_state",
-                                    "state": j_state,
-                                    "last_move": {
-                                        "from": chess.square_name(j_move.from_square),
-                                        "to": chess.square_name(j_move.to_square),
-                                        "color": "white"
-                                    }
-                                })
-                                parler(remark)
-                            demarrer_tache_fond(play_first_move_delayed())   # référence gardée : une tâche sans référence peut être supprimée avant la fin (JARVIS ne jouait jamais le premier coup)
+                            demarrer_tache_fond(jarvis_ouvre(shared.CHESS_GAME, 1.2))   # référence gardée
                     elif action == "stop":
                         shared.CHESS_GAME = None
                         shared.CHESS_GAME_ACTIVE = False

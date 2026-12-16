@@ -90,6 +90,9 @@ async def resoudre_listes_locales(texte):
 
     # 2. LECTURE
     is_course = "course" in t or t in ["courses", "mes courses"]
+    # « retire le lait de la liste » : sans précision, c'est la liste de courses
+    if re.search(r"\b(supprime|retire|enl[eè]ve)\w*\b.+\b(de|sur|dans) (ma|la) liste\s*[.!]?$", t):
+        is_course = True
     # « note » en mot entier (« ouvre le bloc-notes » n'est pas une demande de notes)
     is_note = bool(re.search(r"(?<![\w-])notes?\b", t))
 

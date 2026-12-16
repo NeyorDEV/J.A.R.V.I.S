@@ -100,7 +100,7 @@ async def resoudre_connexions_reseau(cmd: str):
     # Il faut parler du radar ou du trafic du réseau : « connexion » seul visait aussi
     # « coupe la connexion wifi » (→ « Radar réseau désactivé »).
     import re as _re
-    if not ("radar" in t or _re.search(r"\b(connexions? (reseau|actives?|du pc|de l'ordinateur)|trafic( reseau)?|carte (du )?reseau|qui est connecte)\b", t)):
+    if not ("radar" in t or _re.search(r"\b(connexions? (?:sont )?(reseau|actives?|du pc|de l'ordinateur)|scanne[rz]? (?:le |mon )?reseau|trafic( reseau)?|carte (du )?reseau|qui est connecte)\b", t)):
         return None
     # « ouvre la vue de Dieu avec le trafic routier » parle des couches de la Vue de Dieu (resolver suivant), pas du réseau informatique
     if _re.search(r"\b(vue de dieux?|oeil de dieu|god'?s? ?eye|vue divine)\b|\btrafic (routier|des routes|des rues)\b|\bcirculation\b", t):
@@ -121,7 +121,7 @@ async def resoudre_connexions_reseau(cmd: str):
         await _diffuser_clients({"action": "network_radar_hide"})
         return "Radar réseau désactivé."
 
-    mots_show = ["montre", "affiche", "active", "lance", "ouvre", "voir", "demarre", "radar reseau", "connexions"]
+    mots_show = ["scanne", "montre", "affiche", "active", "lance", "ouvre", "voir", "demarre", "radar reseau", "connexions"]
     if any(m in t for m in mots_show) or t in ("radar", "carte reseau", "carte du reseau"):
         from module.network_radar import get_radar_data, get_radar_summary
         # Réinitialiser : la 1ère itération de la boucle servira de baseline

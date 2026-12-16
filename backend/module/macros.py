@@ -22,7 +22,7 @@ MAX_ETAPES = 10
 _VERBES = ("dis", "donne", "lance", "ouvre", "joue", "mets", "met", "montre", "affiche", "fais", "annonce", "lis", "resume", "ecoute", "active", "desactive",
            "demande", "baisse", "monte", "augmente", "diminue", "coupe", "allume", "regle", "passe", "reprends", "pause", "cherche", "recherche", "dit", "mute")
 _SEP = re.compile(r"\s*(?:,|;|\bpuis\b|\bensuite\b|\bet ensuite\b|\bapres\b)\s*|\s+et\s+(?=(?:" + "|".join(_VERBES) + r")\b)")
-_CREER_QUAND = re.compile(r"^(?:jarvis\s+)?(?:quand|des que|lorsque|chaque fois que)\s+je\s+(?:te\s+)?(?:dis|dirai)\s+(?:que\s+)?[\"'«]?(.+?)[\"'»]?\s*[,:]\s*(?:tu\s+|il faut\s+)?(?:(?:fais|fait|lance|execute|enchaine)\s+)?(.+)$")
+_CREER_QUAND = re.compile(r"^(?:jarvis\s+)?(?:quand|des que|lorsque|chaque fois que)\s+je\s+(?:te\s+)?(?:dis|dirai)\s+(?:que\s+)?[\"'«]?(.+?)[\"'»]?(?:\s*[,:]\s*|\s+(?=(?:tu\s+|il faut\s+)?(?:" + "|".join(_VERBES) + r")\b))(?:tu\s+|il faut\s+)?(?:(?:fais|fait|lance|execute|enchaine)\s+)?(.+)$")
 _CREER_MACRO = re.compile(r"^(?:jarvis\s+)?(?:cree|ajoute|enregistre|definis|fais)(?:\s+moi)?\s+(?:une\s+|ma\s+)?(?:nouvelle\s+)?macro\s+(?:appelee\s+|nommee\s+)?[\"'«]?(.*?)[\"'»]?\s*[:,]\s*(.+)$")
 _A_BLANC = re.compile(r"\ba blanc\b|\b(?:simule|simuler)\b|\bque\s+(?:fait|ferait|contient)\b")
 

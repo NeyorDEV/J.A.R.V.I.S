@@ -38,7 +38,8 @@ export function handleVues3DMessage(data: JarvisMessage): boolean {
         }
 
         // Démarrer la partie avec les paramètres si fournis
-        if (anyData.difficulty && anyData.player_color && anyData.use_timer) {
+        // Reprise d'une partie déjà à l'écran : on ne relance pas la configuration (le chronomètre repartait de 10:00)
+        if (anyData.difficulty && anyData.player_color && anyData.use_timer && !(anyData.reprise && chess.gameStarted)) {
           chess.startFromConfig(anyData.difficulty, anyData.player_color, anyData.use_timer === 'yes');
         }
 

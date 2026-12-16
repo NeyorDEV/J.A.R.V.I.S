@@ -176,6 +176,16 @@ async def resoudre_dom_hud(cmd):
     if vue and hasattr(builtins, "send_web_action") and not re.search(r"\b(cache|masque|ferme|retire)\b", t):
         from core import module_catalogue
         from module.weather_music_service import diffuser_prevision, resume_meteo
+        # « météo à Lyon » : la ville demandée, pas celle du domicile (le widget, lui, reste local : on ne l'ouvre pas)
+        if ailleurs := re.search(r"\b(?:meteo|temps|pleuvoir|pleut|pluie|fait il|temperature)\b.*?\b(?:a|au|en|sur|pour) (?!(?:la |le |l )?(?:demain|ce |cette |midi|minuit|l |dehors|exterieur|apres|semaine|week|jour|soir|matin|fin |debut|la nuit|\d))(.+)$", t):
+            from module.globe_local import _lieu_fiable
+            from module.weather_music_service import get_forecast
+            ville = re.sub(r"\s+(?:demain|aujourd hui|ce soir|ce matin|cette semaine|ce week end)$", "", ailleurs.group(1)).strip(" ?.!").title()
+            if lieu := await _lieu_fiable(ville):
+                module_catalogue.annoncer("MÉTÉO", "Aujourd'hui")
+                if prev := await get_forecast(lieu["lat"], lieu["lon"], ville):
+                    return resume_meteo(prev, vue)
+                return f"Je n'ai pas pu obtenir la météo de {ville}{nom_virgule()}."
         module_catalogue.annoncer("MÉTÉO", {"aujourdhui": "Aujourd'hui", "demain": "Demain", "semaine": "Semaine", "pluie": "Pluie", "temperature": "Température"}[vue])
         prev = await diffuser_prevision(vue)
         await _action("add_class", selector="#weather-hud", class_name="hud-revealed")

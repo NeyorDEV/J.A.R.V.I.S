@@ -174,6 +174,7 @@ class ChessGame:
     def __init__(self):
         self.board = chess.Board()
         self.difficulty = "1000"  # default Elo
+        self.use_timer = "no"
         self.player_color = chess.WHITE  # par défaut le joueur est Blanc
         self.jarvis_remarks_win = [
             "Échec et mat ! L'intelligence artificielle triomphe une fois de plus.",
@@ -244,8 +245,10 @@ class ChessGame:
         text = text.replace("un ", "").replace("le ", "").replace("du ", "").replace("la ", "")
         text = text.replace(" vers ", " ").replace(" en ", " ").replace(" a ", " ")
 
-        # Roque
-        if "petit roque" in text or text == "roque":
+        text = re.sub(r"\b([a-h]) ([1-8])\b", r"\1\2", text)   # « e 4 » (transcription) -> « e4 »
+
+        # Roque (« roque » seul ou « je roque » : le petit)
+        if "petit roque" in text or ("roque" in text and "grand" not in text):
             for m in self.board.legal_moves:
                 if self.board.is_kingside_castling(m):
                     return m
@@ -311,6 +314,9 @@ class ChessGame:
                 # S'il y a un seul coup prioritaire ou unique
                 if len(matching_moves) == 1 or (len(matching_moves) > 1 and matching_moves[0][1] and not matching_moves[1][1]):
                     return matching_moves[0][0]
+                cases = " ou ".join(chess.square_name(m.from_square) for m, _ in matching_moves)
+                raise ValueError(f"Deux pièces peuvent aller en {target_sq_str}{nom_virgule()} : depuis {cases}. "
+                                 f"Dites par exemple « {chess.square_name(matching_moves[0][0].from_square)} en {target_sq_str} ».")
 
         # Cas 3 : Essai de parsing Standard Algebraic Notation (SAN) ou UCI
         clean_text = text.replace(" ", "")

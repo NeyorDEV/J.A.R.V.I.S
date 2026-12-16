@@ -80,7 +80,8 @@ async def _commandes_identite_hud(t):
         "quelles sont tes capacités", "quelles sont tes capacites",
         "montre moi tes capacités", "montre-moi tes capacités",
         "montre moi ce que tu sais faire", "aide moi", "aide-moi",
-        "montre moi tes commandes", "liste tes commandes", "qu'est-ce que tu peux faire"
+        "montre moi tes commandes", "liste tes commandes", "qu'est-ce que tu peux faire",
+        "affiche l'aide", "ouvre l'aide", "montre l'aide", "montre-moi l'aide"
     ]
     if any(q in t for q in _aide_questions):
         module_catalogue.annoncer("JARVIS", "Aide")
@@ -104,7 +105,7 @@ async def _commandes_identite_hud(t):
     # Avant les commandes d'ouverture : « ferme le cortex » contient « cortex ».
     # (Les échecs ont leur propre « quitte les échecs », qui arrête aussi la partie.)
     if any(k in t for k in [
-        "ferme le cortex", "ferme ton cortex", "quitte le cortex", "ferme l'explorateur spatial", "ferme l'explorateur 3d",
+        "ferme le cortex", "ferme ton cortex", "quitte le cortex", "ferme l'explorateur", "quitte l'explorateur", "ferme l'explorateur 3d",
         "ferme la carte domotique", "ferme la carte 3d", "ferme la maison", "ferme ma maison", "ferme le radar",
         "ferme la vue 3d", "quitte la vue 3d", "ferme les vues 3d", "ferme la 3d", "retour jarvis",
         "ferme l'hologramme", "désactive l'hologramme", "desactive l'hologramme",
@@ -128,7 +129,7 @@ async def _commandes_identite_hud(t):
     # --- MODE CARTE 3D DOMOTIQUE ---
     if any(k in t for k in [
         "affiche ma maison", "affiche la maison", "carte domotique", "mode carte 3d", "mode carte", 
-        "carte 3d", "affiche la carte 3d", "affiche la carte de la maison", "affiche la carte domotique", 
+        "carte 3d", "affiche la carte 3d", "montre moi la maison", "montre-moi la maison", "montre la maison", "plan de la maison", "affiche la carte de la maison", "affiche la carte domotique", 
         "ma maison 3d", "maison 3d", "maison en 3d", "vue 3d de la maison", "ouvre la maison", "ouvre ma maison"
     ]):
         module_catalogue.annoncer("JEUX ET 3D", "Maison 3D")
