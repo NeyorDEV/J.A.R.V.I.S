@@ -141,11 +141,28 @@ async def _questions(demande: str, effets, etat: _Etat, images=None) -> tuple[st
     return demande, nom
 
 
+# Torx (ISO 10664) : distance entre pointes opposées, en mm. Laissé au modèle, un T7 sortait une fois à 2 mm, une fois à 15.
+_TORX = {1: 0.90, 2: 1.00, 3: 1.20, 4: 1.35, 5: 1.48, 6: 1.75, 7: 2.08, 8: 2.40, 9: 2.58, 10: 2.81, 15: 3.35, 20: 3.95, 25: 4.52, 27: 5.07, 30: 5.61,
+         40: 6.75, 45: 7.93, 50: 8.95}
+
+
+def cotes_normalisees(demande: str) -> str:
+    """Cotes d'une norme citée dans la demande, ajoutées à ce que reçoit le modèle ; "" sinon."""
+    m = re.search(r"\btorx\s*(?:t\s*)?(\d{1,2})\b", demande, re.I)
+    if not m or int(m.group(1)) not in _TORX:
+        return ""
+    n = int(m.group(1))
+    a = f"{_TORX[n]:.2f}".replace(".", ",")
+    return (f"\nNorme Torx T{n} : {a} mm entre deux pointes opposées, diamètre des creux égal à 0,72 fois cette cote, 6 lobes arrondis. "
+            "Ces cotes sont imposées. Si la demande ne dit pas quel objet, c'est un embout de tournevis : tige hexagonale de 4 mm sur plats, "
+            "longue de 25 mm, avec l'empreinte Torx en saillie au bout.")
+
+
 async def modeliser(demande: str, effets, projets: Projets, images=None) -> dict:
     """Demande -> questions éventuelles -> script -> STL -> nouveau projet (version 1)."""
     etat = _Etat(effets)
     demande, nom = await _questions(demande, effets, etat, images)
-    code, res, dossier = await _generer(f"Objet : {demande}", effets, etat, images)
+    code, res, dossier = await _generer(f"Objet : {demande}{cotes_normalisees(demande)}", effets, etat, images)
     if dossier is None:
         return {"ok": False, "projet": "", "version": 0, "message": f"Je n'ai pas réussi à modéliser : {res.erreur}"}
     try:

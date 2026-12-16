@@ -1,5 +1,5 @@
 // Visionneuse de l'atelier 3D : la pièce (STL du backend) en filaire dans le cylindre, éclatable par pièce.
-// Commandes communes souris / mains : tourner, zoomer, eclater, choisir. Les mains (hand_tracking.ts) appelleront les mêmes fonctions.
+// Commandes communes souris / mains : tourner, deplacer, basculer, zoomer, eclater, choisir. Les mains (hand_tracking.ts) appelleront les mêmes fonctions.
 import * as THREE from "three";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { orb } from "../hud/orb_state";
@@ -122,12 +122,14 @@ function monter(): void {
     const dx = e.clientX - depart.x, dy = e.clientY - depart.y;
     if (Math.abs(dx) + Math.abs(dy) > 3) depart.bouge = true;
     depart.x = e.clientX; depart.y = e.clientY;
-    tourner(dx, dy);
+    // Un geste = un seul mouvement : droit tourne sur elle-même, Ctrl bascule, gauche déplace
+    if (e.buttons & 2) tourner(dx, 0); else if (e.ctrlKey) basculer(dx, dy); else deplacer(dx, dy);
   });
   cv.addEventListener("pointerup", (e) => {
-    if (depart && !depart.bouge) choisir(e.clientX, e.clientY);
+    if (depart && !depart.bouge && e.button === 0) choisir(e.clientX, e.clientY);
     depart = null;
   });
+  cv.addEventListener("contextmenu", (e) => e.preventDefault());
   cv.addEventListener("wheel", (e) => { e.preventDefault(); zoomer(e.deltaY < 0 ? 1.1 : 1 / 1.1); }, { passive: false });
   window.addEventListener("resize", placerHote);
   document.addEventListener("jarvis-hand-move", surMain);
@@ -172,10 +174,26 @@ function liberer(): void {
   objet?.clear();
 }
 
+// Horizontal : la pièce tourne sur son propre axe, même couchée. Vertical : bascule selon l'écran, sans butée
+const AXE_X = new THREE.Vector3(1, 0, 0);
 export function tourner(dx: number, dy: number): void {
   if (!objet) return;
-  objet.rotation.y += dx * 0.01;
-  objet.rotation.x = Math.max(-1.4, Math.min(1.4, objet.rotation.x + dy * 0.01));
+  objet.rotateY(dx * 0.01);
+  objet.rotateOnWorldAxis(AXE_X, dy * 0.01);
+}
+/** Bascule avant / arrière et sur les côtés, sans tourner sur elle-même (Ctrl + glisser). */
+export function basculer(dx: number, dy: number): void {
+  if (!objet) return;
+  objet.rotateOnWorldAxis(camera.position.clone().normalize(), -dx * 0.01);
+  objet.rotateOnWorldAxis(AXE_X, dy * 0.01);
+}
+/** Glisse la pièce avec la souris (au pixel près), sans la laisser sortir de la vue. */
+export function deplacer(dx: number, dy: number): void {
+  if (!objet || !hote) return;
+  const pas = (2 * camera.position.length() * Math.tan((camera.fov * Math.PI) / 360)) / hote.clientHeight;
+  objet.position.addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), dx * pas);
+  objet.position.addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), -dy * pas);
+  objet.position.clampLength(0, (taille * 0.8) / zoom);
 }
 export function zoomer(f: number): void { zoom = Math.max(0.3, Math.min(6, zoom * f)); }
 /** t de 0 (assemblé) à 1 (éclaté) : chaque pièce s'écarte du centre de la pièce entière. */

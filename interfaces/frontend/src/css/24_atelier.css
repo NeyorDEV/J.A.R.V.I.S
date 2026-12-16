@@ -11,10 +11,11 @@
 .at-act b { font: 400 11px Consolas, monospace; color: #e8fbff; }
 .at-act.cours i { background: none; border: 1.5px solid #2fe6ff; box-shadow: 0 0 6px #2fe6ff; }
 .at-act.attente i { background: #ffb648; box-shadow: 0 0 6px #ffb648; }
-.at-cur { display: block; margin: 8px 0; }
-.at-cur span { display: flex; justify-content: space-between; font: 500 8px Orbitron, Consolas, monospace; letter-spacing: 2px; color: #7fc8e8; }
+.at-cur { display: block; height: 31px; scroll-snap-align: start; }
+.at-cur i { font-style: normal; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.at-cur span { display: flex; gap: 8px; justify-content: space-between; font: 500 8px Orbitron, Consolas, monospace; letter-spacing: 2px; color: #7fc8e8; }
 .at-cur b { font: 400 11px Consolas, monospace; color: #fff; letter-spacing: 0; }
-.at-cur input[type="range"] { width: 100%; height: 14px; margin: 2px 0 0; background: none; accent-color: #2fe6ff; cursor: pointer; }
+.at-cur input[type="range"] { display: block; width: 100%; height: 14px; margin: 1px 0 0; background: none; accent-color: #2fe6ff; cursor: pointer; }
 .at-ver { display: flex; gap: 10px; align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(47, 230, 255, 0.12); font: 400 11px Consolas, monospace; color: #8bb4c4; }
 .at-ver span { font: 500 10px Orbitron, Consolas, monospace; letter-spacing: 2px; color: #bff3ff; }
 .at-ver em { font-style: normal; flex: 1; }
@@ -39,3 +40,4 @@
 .at-barre.infinie i { width: 35%; animation: at-glisse 1.4s ease-in-out infinite; }
 @keyframes at-glisse { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
 .at-detail { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.at-liste { max-height: 186px; scroll-snap-type: y mandatory; overflow-x: hidden; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: rgba(47, 230, 255, 0.5) transparent; pointer-events: auto; }

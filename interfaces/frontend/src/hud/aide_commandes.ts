@@ -106,7 +106,7 @@ const PAR_CATEGORIE: Record<string, string[]> = {
     "Reviens à la version précédente", "Mets ça dans mes compétences", "Arrête le projet",
     "Demande à GitHub de lister mes dépôts", "Supprime le projet compteur",
     "Modélise-moi un support de téléphone", "Fais-moi une boîte en 3D", "Scanne cet objet", "Modifie la pièce : ajoute un trou",
-    "Reviens à la version 2", "Exporte la pièce", "Ouvre l'atelier", "Ferme l'atelier", "Arrête l'atelier",
+    "Reviens à la version 2", "Mets la cote 2 à 30", "Exporte la pièce", "Ouvre l'atelier", "Ferme l'atelier", "Arrête l'atelier",
     "Crée une vidéo d'un chat astronaute", "Modifie la vidéo : il neige", "Ferme la vidéo",
   ],
   "DISCORD": [

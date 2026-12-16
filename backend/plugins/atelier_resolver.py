@@ -25,6 +25,8 @@ _ARTICLE = re.compile(r"^(?:le|la|les|ce|cette)\b|^l'")
 _CREE_3D = re.compile(r"^(?:me\s+)?(?:fais|faire|cree|creer|genere|generer|dessine|dessiner|concois|concevoir|fabrique|fabriquer|realise|realiser)(?:[\s-]+moi)?\s+(?P<objet>(?:un|une|des)\s+.+)$")
 _EST_3D = re.compile(r"^(?:un|une)\s+(?:(?:modele|piece|objet|fichier)\s+(?:3d|stl)\b|stl\b|modelisation\b)|\b(?:en 3d|en trois dimensions)$")
 _PAS_3D = re.compile(r"^\S+(?:\s+\S+){0,2}?\s+(?:image|photo|illustration|affiche|dessin|animation|video|site|page|carte|vue|jeu|rendu|plan)\b")
+# « je voudrais un support en 3D » : pas de verbe de création, mais la demande est claire
+_VEUX = re.compile(r"(?:je voudrais|j'aimerais|je veux|il me faut|j'ai besoin d')\s*(?:avoir\s+)?(?P<objet>(?:un|une|des)\s+.+)$")
 _PREFIXE_3D = re.compile(r"^(?:un|une)\s+(?:(?:modele|fichier)\s+(?:3d|stl)|stl|modelisation(?:\s+3d)?)\s+(?:(?:de|du|pour)\s+|d')")
 _PUIS_MODELISE = re.compile(r"^(?P<objet>.*\b3d\b.*?),\s*modelise[\s-](?:le|la)(?:[\s-]moi)?$")
 _SCAN = re.compile(r"^(?:me\s+)?(?:scan|scanne|scanner|numerise|numeriser)(?:[\s-]+moi)?\s+(?:(?:cet|cette|ce|mon|ma)\s+(?:objet|piece)\b|l'\s*(?:objet|piece)\b|ca en 3d\b)|^regarde ce que je te montre$")
@@ -32,11 +34,15 @@ _CANON = re.compile(r"^\s*atelier\s*:\s*(?P<objet>.+)$", re.S)   # phrase canoni
 _ARRETE = re.compile(r"^(?:arrete|stoppe|stop|coupe|annule|interromps)\s+(?:l'\s*atelier|la modelisation|le scan)(?: 3d| en cours)?$")
 # Pièce en cours seulement
 _MODIFIE = re.compile(r"^(?:modifie|change|corrige|ajuste)\s+(?:la piece|le modele(?: 3d)?)(?:\s*[:,]\s*|\s+(?!de\b|d'))(?P<objet>.+)$")
-_AJUSTE = re.compile(r"^(?P<objet>(?:(?:agrandis|reduis|retrecis|epaissis|affine|allonge|raccourcis|elargis|arrondis|perce)(?:[\s-]+moi)?|rends)\s+(?:la piece|le modele)\b.*|(?:ajoute|enleve|retire)\s+.+\s+(?:a|sur|dans|de)\s+(?:la piece|le modele))$")
+_AJUSTE = re.compile(r"^(?P<objet>(?:(?:agrandis|reduis|retrecis|epaissis|affine|allonge|raccourcis|elargis|arrondis|perce)(?:[\s-]+moi)?|rends)\s+(?:la piece|le modele)\b.*|(?:agrandis|reduis|retrecis|epaissis|affine|allonge|raccourcis|elargis|arrondis)-l[ae]\b.*|fais-l[ae] plus \w+|(?:ajoute|enleve|retire)\s+.+\s+(?:a|sur|dans|de)\s+(?:la piece|le modele))$")
 _VERSION = re.compile(r"^(?:reviens?|revenir|retourne)\s+(?:a|en arriere a)\s+la\s+version\s+(?P<v>\d{1,3}|precedente|d'avant)$|^annule(?:r)?\s+la\s+derniere\s+modification$")
-_EXPORTE = re.compile(r"^exporte[rz]?(?:[\s-]+moi)?\s+(?:la piece|le modele(?: 3d)?|le stl)(?: en stl)?$")
+_EXPORTE = re.compile(r"^exporte[rz]?(?:[\s-]+moi)?\s+(?:la piece|le modele(?: 3d)?|le stl)(?: en stl)?$|^exporte-l[ae] en stl$|^telecharger?(?:-moi)? le stl$")
 _OUVRE = re.compile(r"^(?:ouvre|reouvre|rouvre|montre|affiche)(?:[\s-]+moi)?\s+(?:l'\s*atelier(?: 3d)?|la derniere piece)$")
-_FERME = re.compile(r"^(?:ferme|quitte)\s+l'\s*atelier(?: 3d)?$")
+_FERME = re.compile(r"^(?:ferme|quitte)\s+(?:l'\s*atelier(?: 3d)?|la modelisation)$")
+# « mets la cote 2 à 30 » (numéro affiché dans le HUD) ou « mets la longueur de la tige à 30 » : sans appel au modèle
+_REGLE = re.compile(r"^(?:mets|passe|regle|change|modifie)\s+(?:la\s+cote\s+(?:numero\s+)?(?P<num>\d{1,2}|une|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)"
+                    r"|(?:la|le|les|l')\s*(?P<nom>.+?))\s+a\s+(?P<val>\d+(?:[.,]\d+)?)\s*(?P<unite>mm|millimetres?|cm|centimetres?)?$")
+_NOMBRES = {"un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "neuf": 9, "dix": 10}
 _en_cours: set = set()
 
 
@@ -122,6 +128,38 @@ def _numeros(projet: str) -> list[int]:
     return [v["n"] for v in Projets(ef.racine()).versions(projet)]
 
 
+def _noms_cotes(projet: str) -> list[str]:
+    """Constantes réglables, dans l'ordre (et donc les numéros) du panneau COTES."""
+    from module import atelier_effets as ef, atelier_script as sc
+    from module.atelier_projets import Projets
+    code = Projets(ef.racine()).lire(projet)[0]
+    lues = sc.constantes_lues(code)
+    return [k for k in sc.lire_constantes(code) if k in lues]
+
+
+def _regler_cote(m: re.Match, projet: str) -> str | None:
+    try:
+        noms = _noms_cotes(projet)
+    except ValueError:
+        return None
+    if num := m.group("num"):
+        n = int(num) if num.isdigit() else _NOMBRES[num]
+        if not 1 <= n <= len(noms):
+            return f"Cette pièce a {len(noms)} cotes{nom_virgule()}."
+    else:
+        dits = set(re.findall(r"[a-z0-9]+", m.group("nom"))) - {"de", "du", "des", "la", "le", "les", "l", "d"}
+        trouves = [i for i, k in enumerate(noms, 1) if dits and dits <= set(_norm(k).split("_"))]
+        if not trouves:
+            return None   # « mets le volume à 50 » n'est pas une cote
+        if len(trouves) > 1:
+            return f"Plusieurs cotes correspondent : les numéros {' et '.join(map(str, trouves))}{nom_virgule()}. Dites « mets la cote {trouves[0]} à … »."
+        n = trouves[0]
+    valeur = float(m.group("val").replace(",", ".")) * (10 if (m.group("unite") or "").startswith("c") else 1)
+    _annoncer()
+    _tache_hud({"type": "atelier_regler", "projet": projet, "valeurs": {noms[n - 1]: valeur}})
+    return f"Cote {n} à {valeur:g} millimètres{nom_virgule()}."
+
+
 def _commande_piece(t: str) -> str | None:
     """Versions, export, ouverture, fermeture : sans modèle. None si la phrase n'est pas une de ces commandes."""
     projet = atelier.projet_courant
@@ -141,6 +179,8 @@ def _commande_piece(t: str) -> str | None:
         return f"Voici la pièce{nom_virgule()}."
     if projet is None:
         return None
+    if m := _REGLE.match(t):
+        return _regler_cote(m, projet)
     if _EXPORTE.match(t):
         _annoncer()
         _tache_hud({"type": "atelier_export", "projet": projet})
@@ -199,6 +239,10 @@ async def resoudre_atelier(cmd: str):
         demande = objet(m)
     elif (m := _CREE_3D.match(reste)) and _EST_3D.search(m.group("objet")) and not _PAS_3D.match(m.group("objet")):
         demande = objet(m)
+        if p := _PREFIXE_3D.match(m.group("objet")):
+            demande = demande[p.end():]
+    elif (m := _VEUX.search(t)) and _EST_3D.search(m.group("objet")) and not _PAS_3D.match(m.group("objet")):
+        demande = objet(m, 0)
         if p := _PREFIXE_3D.match(m.group("objet")):
             demande = demande[p.end():]
     elif atelier.projet_courant and (m := _MODIFIE.match(reste) or _AJUSTE.match(reste)):

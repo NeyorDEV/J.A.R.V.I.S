@@ -1,7 +1,7 @@
 // Panneau de l'atelier 3D (backend/module/atelier.py) : la pièce en filaire dans le cylindre (atelier_vue.ts), des pièces flottantes autour (hud/eclate.ts).
 //  - à gauche : ÉTAPES (génération en cours) et PIÈCE (cotes, volume, pièce choisie) ;
 //  - à droite : COTES (curseurs, ÉCLATER), VERSIONS, EXPORTER EN STL / FERMER / ARRÊTER.
-// Souris : glisser tourne, molette zoome, clic choisit une pièce. Les mains appelleront les mêmes fonctions (atelier_vue.ts).
+// Souris : glisser déplace, Ctrl + glisser bascule, clic droit tourne la pièce sur elle-même, molette zoome, clic choisit une pièce. Les mains appelleront les mêmes fonctions (atelier_vue.ts).
 import { wsRef } from "../ws_link";
 import { contenuOuvert, fermerPieces, ouvrirPieces, piecesOuvertes, rafraichirPieces, type PieceDef } from "../hud/eclate";
 import { esc } from "./pm_utils";
@@ -19,6 +19,8 @@ export interface EtatAtelier {
 const RAISON = "atelier";
 let etat: EtatAtelier | null = null;
 let fermeture = 0;
+/** Trois décimales au plus : un curseur libre rend 0.210701650943396, qui débordait du panneau. */
+const court = (v: number | string): number => Number(Number(v).toFixed(3));
 let choix: { i: number; vol: number } = { i: -1, vol: 0 };
 let stlCharge = "";
 let debut = 0;   // début du travail en cours : le temps écoulé prouve que ça avance
@@ -54,26 +56,29 @@ function pieces(): PieceDef[] {
     { id: "piece", cote: "g", rang: 1, w: 260, h: 170, classe: "ec-fin", ecart: 10, titre: "PIÈCE", rendre: (k) => {
       const e = etat; if (!e || !e.dims?.length) { k.innerHTML = `<div class="at-vide">${e?.phase === "echec" ? "AUCUNE PIÈCE" : "EN COURS DE CRÉATION"}</div>`; return; }
       const sel = choix.i >= 0 ? `<div class="at-cap">PIÈCE CHOISIE</div><b class="at-val">N° ${choix.i + 1} · ${mm3(choix.vol)}</b>` : `<div class="at-note">CLIQUEZ UNE PIÈCE POUR LA CHOISIR</div>`;
+      const aide = `<div class="at-note">CTRL + GLISSER : BASCULER</div><div class="at-note">CLIC DROIT : TOURNER</div>`;
       k.innerHTML = `<div class="at-cap">DIMENSIONS</div><b class="at-val">${e.dims.map((d) => d.toFixed(1)).join(" × ")} mm</b>
-        <div class="at-chiffres"><div><div class="at-cap">VOLUME</div><b class="at-val">${mm3(e.volume ?? 0)}</b></div><div><div class="at-cap">PIÈCES</div><b class="at-val">${e.pieces ?? 1}</b></div></div>${sel}
+        <div class="at-chiffres"><div><div class="at-cap">VOLUME</div><b class="at-val">${mm3(e.volume ?? 0)}</b></div><div><div class="at-cap">PIÈCES</div><b class="at-val">${e.pieces ?? 1}</b></div></div>${sel}${aide}
         ${e.trop_gros ? `<div class="at-note at-ambre">MODÈLE TROP LOURD POUR L'AFFICHAGE · EXPORT POSSIBLE</div>` : ""}`;
     } },
-    { id: "cotes", cote: "d", rang: 0, w: 250, h: 230, classe: "ec-fin", titre: "COTES", rendre: (k) => {
+    { id: "cotes", cote: "d", rang: 0, w: 250, h: 260, classe: "ec-fin", titre: "COTES", rendre: (k) => {
       const e = etat; if (!e) return;
       const cotes = Object.entries(e.cotes ?? {});
-      const curseurs = cotes.length ? cotes.map(([nom, c]) => `<label class="at-cur"><span>${esc(nom)}<b>${c.valeur}</b></span><input type="range" data-cote="${esc(nom)}" min="${c.min}" max="${c.max}" step="${c.entier ? 1 : "any"}" value="${c.valeur}"></label>`).join("") : `<div class="at-vide">AUCUNE COTE RÉGLABLE</div>`;
-      const ecl = e.actif || !e.dims?.length ? "" : `<label class="at-cur"><span>ÉCLATER</span><input type="range" data-eclat min="0" max="1" step="0.01" value="0"></label>`;
-      k.innerHTML = `${curseurs}${ecl}`;
+      const curseurs = cotes.length ? cotes.map(([nom, c], n) => `<label class="at-cur"><span><i title="${esc(nom)}">${n + 1} · ${esc(nom.replace(/_/g, " "))}</i><b>${court(c.valeur)}</b></span><input type="range" data-cote="${esc(nom)}" min="${c.min}" max="${c.max}" step="${c.entier ? 1 : "any"}" value="${c.valeur}"></label>`).join("") : `<div class="at-vide">AUCUNE COTE RÉGLABLE</div>`;
+      // En tête, hors de la liste qui défile : en bas du panneau, il était coupé dès six cotes
+      const ecl = e.actif || !e.dims?.length ? "" : (e.pieces ?? 1) > 1 ? `<label class="at-cur"><span>ÉCLATER</span><input type="range" data-eclat min="0" max="1" step="0.01" value="0"></label>`
+        : `<div class="at-note">UNE SEULE PIÈCE : RIEN À ÉCLATER</div>`;
+      k.innerHTML = `${ecl}<div class="at-liste">${curseurs}</div>${cotes.length ? `<div class="at-note">À LA VOIX : « METS LA COTE 2 À 30 »</div>` : ""}${cotes.length > 6 ? `<div class="at-note">▾ MOLETTE POUR LES ${cotes.length - 6} AUTRES</div>` : ""}`;
       if (!k.dataset.ecoute) {
         k.dataset.ecoute = "1";
         k.addEventListener("input", (ev) => {
           const i = ev.target as HTMLInputElement;
           if (i.dataset.eclat !== undefined) eclater(Number(i.value));
-          else if (i.dataset.cote) (i.previousElementSibling?.querySelector("b") as HTMLElement | null)?.replaceChildren(i.value);
+          else if (i.dataset.cote) (i.previousElementSibling?.querySelector("b") as HTMLElement | null)?.replaceChildren(String(court(i.value)));
         });
         k.addEventListener("change", (ev) => {   // le backend régénère la pièce (sans appeler le modèle) à la fin du geste
           const i = ev.target as HTMLInputElement;
-          if (i.dataset.cote && etat) envoyer({ type: "atelier_regler", projet: etat.projet, valeurs: { [i.dataset.cote]: Number(i.value) } });
+          if (i.dataset.cote && etat) envoyer({ type: "atelier_regler", projet: etat.projet, valeurs: { [i.dataset.cote]: court(i.value) } });
         });
       }
     } },
@@ -132,7 +137,7 @@ export function majAtelier(e: EtatAtelier): void {
     return;
   }
   if (contenuOuvert(RAISON, ["atelier"])) return;   // un autre panneau occupe l'écran : on ne se superpose pas
-  if (!piecesOuvertes(RAISON)) ouvrirPieces(RAISON, pieces());
+  if (!piecesOuvertes(RAISON)) ouvrirPieces(RAISON, pieces(), undefined, false, () => ({ nu: true, titre: "", valeur: "", sous: "" }));   // rien au milieu du cylindre : la pièce y est
   else rafraichirPieces(RAISON);
   if (e.stl_b64 && e.stl_b64 !== stlCharge) {
     stlCharge = e.stl_b64;

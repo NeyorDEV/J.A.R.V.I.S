@@ -340,3 +340,49 @@ def test_une_constante_jamais_lue_n_a_pas_de_curseur(projets):
     code = "import trimesh\nSIDE = 10.0\nMORTE = 3.0\ndef build():\n    return trimesh.creation.box(extents=[SIDE] * 3)\n"
     _creer(projets, FauxEffets([pret("cube"), bloc(code)]))
     assert list(atelier.etat_atelier("cube", projets)["cotes"]) == ["SIDE"]
+
+
+def test_cote_torx_imposee_au_modele():
+    from module import atelier
+    texte = atelier.cotes_normalisees("un torx 7")
+    assert "T7" in texte and "2,08 mm" in texte and "embout" in texte
+    assert "3,95 mm" in atelier.cotes_normalisees("un embout Torx T20")
+    assert atelier.cotes_normalisees("un support de 7 cm") == "" and atelier.cotes_normalisees("un torx 99") == ""
+
+
+def test_cote_reglee_a_la_voix_par_numero_ou_par_nom(monkeypatch):
+    import asyncio
+    from module import atelier
+    from plugins import atelier_resolver as r
+    envois = []
+    monkeypatch.setattr(atelier, "projet_courant", "embout")
+    monkeypatch.setattr(r, "_noms_cotes", lambda p: ["LONGUEUR_TIGE", "DIAMETRE_TETE", "DIAMETRE_TIGE"])
+    monkeypatch.setattr(r, "_tache_hud", envois.append)
+    monkeypatch.setattr(r, "_annoncer", lambda: None)
+    dire = lambda t: asyncio.run(r.resoudre_atelier(t))
+    for phrase, nom, v in (("mets la cote 2 à 30", "DIAMETRE_TETE", 30.0), ("mets la cote numéro un à 2,5 mm", "LONGUEUR_TIGE", 2.5),
+                           ("passe la longueur de la tige à 40 millimètres", "LONGUEUR_TIGE", 40.0)):
+        envois.clear()
+        assert dire(phrase) and envois == [{"type": "atelier_regler", "projet": "embout", "valeurs": {nom: v}}], phrase
+    envois.clear()
+    assert "2 et 3" in dire("mets le diamètre à 5") and not envois   # deux cotes possibles : on demande le numéro
+    assert "3 cotes" in dire("mets la cote 9 à 5") and not envois
+    assert dire("mets le volume à 50") is None and dire("mets une alarme à 8") is None
+
+
+def test_demandes_sans_verbe_et_pronoms(monkeypatch):
+    import asyncio
+    import plugins.atelier_resolver as r
+    from module import atelier
+    recus = []
+    monkeypatch.setattr(r, "_lancer_en_tache", lambda d, p=None: recus.append(("modele", d, p)) or "ok")
+    monkeypatch.setattr(r, "_tache_hud", lambda m: recus.append(("hud", m["type"])))
+    monkeypatch.setattr(r, "_occupation", lambda: None)
+    monkeypatch.setattr(r, "_annoncer", lambda: None)
+    monkeypatch.setattr(r, "_noms_cotes", lambda p: ["DIAMETRE", "LONGUEUR"])
+    monkeypatch.setattr(atelier, "projet_courant", "vis")
+    for phrase in ("je voudrais un support en 3D", "il me faut un support en 3D", "agrandis-la", "fais-la plus grande",
+                   "exporte-la en STL", "télécharge le STL"):
+        recus.clear()
+        assert asyncio.run(r.resoudre_atelier(phrase)) and recus, phrase
+    assert "25 millimètres" in asyncio.run(r.resoudre_atelier("mets la cote 2 à 2,5 cm"))

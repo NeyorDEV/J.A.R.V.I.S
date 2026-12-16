@@ -15,7 +15,7 @@ import { langueActuelle } from "./i18n/i18n";
 import { CATEGORIES, DEFAUT, choisir, choisirSous, motReconnu } from "./orb_themes";
 
 /** Contenu affiché au milieu du cylindre dressé quand des pièces éclatées sont ouvertes : titre, grande valeur, sous-titre. */
-export interface ContenuCylindre { titre: string; valeur: string; sous: string }
+export interface ContenuCylindre { nu?: boolean; titre: string; valeur: string; sous: string }
 export type OrbState = "idle" | "listening" | "thinking" | "speaking" | "searching";
 
 export interface Orb {
@@ -903,7 +903,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     }
 
     // Contenu au milieu du cylindre (pièces éclatées ouvertes) : un cadran de graduations qui tourne, le titre, la grande valeur, le sous-titre
-    contenuA += ((contenuCyl && h > HF * 0.9 && mode !== "ouvert" ? 1 : 0) - contenuA) * 0.12;
+    contenuA += ((contenuCyl && !contenuCyl.nu && h > HF * 0.9 && mode !== "ouvert" ? 1 : 0) - contenuA) * 0.12;
     // Animation d'« affichage » (un widget est ouvert : ni veille ni écoute) : un anneau de balayage descend le long du cylindre, un second le suit, et des points montent le long de la paroi
     if (contenuA > 0.02 && contenuCyl) {
       const ca2 = sm(contenuA);
@@ -1010,7 +1010,9 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
   function appliquer(etat: OrbState): void {
     etatBackend = etat;
     if (rechercheForcee) return;
-    const prochain: Mode = raisonsOuvert.size > 0 ? "ouvert" : (menuActif || contenuCyl !== null) && etat === "idle" ? "menu" : (MODE_DE_ETAT[etat] ?? "veille");
+    let prochain: Mode = raisonsOuvert.size > 0 ? "ouvert" : (menuActif || contenuCyl !== null) && etat === "idle" ? "menu" : (MODE_DE_ETAT[etat] ?? "veille");
+    // Contenu déjà affiché (pièce de l'atelier, widget) : la parole ne fait pas revenir les cartes de recherche par-dessus
+    if (prochain === "parole" && contenuCyl !== null && mode !== "reflexion") prochain = "menu";
     if (prochain === mode) return;
     // Réponse sans phase de réflexion (commande locale instantanée) : la recherche se joue quand même, pendant la parole
     // Une seule recherche par commande (sequenceJouee, remise à faux par noteText) : si la réflexion est retombée en veille avant que la voix ne démarre
@@ -1071,6 +1073,11 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
         sautJusqua = 0;
         if (module) setModule(module[0], module[1]);
         return Promise.resolve();
+      }
+      // La recherche de cette commande tourne déjà : le panneau attend sa fin au lieu d'en lancer une seconde
+      if (!texte && sequenceJouee && (mode === "reflexion" || mode === "parole")) {
+        if (module) setModule(module[0], module[1]);
+        return new Promise((fin) => setTimeout(fin, Math.max(0, sequence().T + 0.3 - (maintenant() - tSeq)) * 1000));
       }
       return new Promise((fin) => {
         if (texte) noteText(texte);

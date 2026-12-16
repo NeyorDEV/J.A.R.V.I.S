@@ -61,11 +61,11 @@ async def gerer(data: dict, effets=None, projets: Projets | None = None, dossier
     elif kind == "atelier_export":
         if dossier_export is None:
             from core.dossiers import dossier_connu
-            dossier_export = Path(dossier_connu("documents"))
+            dossier_export = Path(dossier_connu("téléchargements"))
         n = (projets.versions(projet) or [{"n": 1}])[-1]["n"]
         try:
             chemin = projets.exporter(projet, n, dossier_export)
         except OSError as e:
             effets.parler(f"L'export a échoué ({type(e).__name__}).")
             return
-        effets.parler(f"Exporté : {chemin.name}, dans vos Documents.")
+        effets.parler(f"Exporté : {chemin.name}, dans vos Téléchargements.")
