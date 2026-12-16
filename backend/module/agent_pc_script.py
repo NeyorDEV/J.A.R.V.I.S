@@ -118,6 +118,17 @@ def attendre(p, delai_s: float, arret=lambda: False) -> tuple:
                 return (*p.communicate(timeout=10), raison)
 
 
+def _nouveau_lot(sauvegardes: str) -> str:
+    """Dossier daté neuf. L'horloge de Windows avance par paliers : deux lots rapprochés peuvent tomber sur le même nom."""
+    while True:
+        dossier = os.path.join(sauvegardes, time.strftime("%Y%m%d-%H%M%S-") + f"{time.time_ns() % 1_000_000_000:09d}")
+        try:
+            os.makedirs(dossier)
+            return dossier
+        except FileExistsError:
+            time.sleep(0.001)
+
+
 def executer(code: str, externe: bool = False, sauvegardes: str | None = None, travail: str | None = None, proteges: list | None = None, delai_s: int = 60, seulement: str | None = None, arret=lambda: False) -> str:
     """Sortie du script (ou « Erreur : … »). Les anciennes versions des fichiers touchés vont dans un dossier daté de `sauvegardes`."""
     sauvegardes = sauvegardes or SAUVEGARDES
@@ -127,8 +138,7 @@ def executer(code: str, externe: bool = False, sauvegardes: str | None = None, t
     if proteges is None:
         proteges = [os.environ.get(v, d) for v, d in (("SystemRoot", r"C:\Windows"), ("ProgramFiles", r"C:\Program Files"),
                                                       ("ProgramFiles(x86)", r"C:\Program Files (x86)"), ("ProgramData", r"C:\ProgramData"))] + [RACINE]
-    dossier = os.path.join(sauvegardes, time.strftime("%Y%m%d-%H%M%S-") + f"{time.time_ns() % 1_000_000_000:09d}")
-    os.makedirs(dossier)
+    dossier = _nouveau_lot(sauvegardes)
     with tempfile.TemporaryDirectory() as t:
         lanceur, script, reglages = (os.path.join(t, n) for n in ("lanceur.py", "script.py", "reglages.json"))
         for chemin, texte in ((lanceur, _LANCEUR), (script, code)):
@@ -156,8 +166,7 @@ def garder(chemins: list, sauvegardes: str | None = None, deplace: tuple | None 
     """Filet des outils fichiers (hors script) : copie les fichiers qui vont être écrasés ou déplacés, pour « annule la dernière modification »."""
     lignes = []
     sauvegardes = sauvegardes or SAUVEGARDES
-    dossier = os.path.join(sauvegardes, time.strftime("%Y%m%d-%H%M%S-") + f"{time.time_ns() % 1_000_000_000:09d}")
-    os.makedirs(dossier)
+    dossier = _nouveau_lot(sauvegardes)
     for i, chemin in enumerate(chemins):
         p = os.path.abspath(chemin)
         if os.path.isfile(p):

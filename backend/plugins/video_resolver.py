@@ -11,8 +11,13 @@ _en_cours: set = set()
 _affichee = False
 
 
+_SANS_SUJET = re.compile(r"^(?:jarvis[\s,]+)?(?:cr[ée]e|g[ée]n[èe]re|fais)(?:[- ]moi)? une vid[ée]o[\s.!?]*$", re.IGNORECASE)
+
+
 async def resoudre_video(cmd: str):
     global _affichee
+    if _SANS_SUJET.match(cmd.strip()):
+        return f"Une vidéo de quoi{nom_virgule()} ? Dites « crée une vidéo de » puis ce qu'elle doit montrer."
     if _affichee and _FERME.match(cmd.strip()):
         _affichee = False
         from core.web_bridge import diffuser_web_sync

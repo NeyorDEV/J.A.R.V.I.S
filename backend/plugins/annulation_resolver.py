@@ -9,7 +9,9 @@ _DEMANDE = re.compile(r"^(?:jarvis[\s,]+)?(?:annule(?:[- ](?:ça|ca|cela|la dern
 
 
 async def resoudre_annulation(cmd: str):
-    if not _DEMANDE.match(cmd.strip()) or not annulation.disponible():
+    t = cmd.strip()
+    # « annule » seul reste aux autres quand il n'y a rien ; « la dernière action » reçoit toujours une réponse
+    if not _DEMANDE.match(t) or not (annulation.disponible() or "action" in t.lower()):
         return None
     return await asyncio.to_thread(annulation.annuler)
 

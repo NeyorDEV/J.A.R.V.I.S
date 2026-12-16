@@ -1594,11 +1594,14 @@
   ]
  },
  "annule la dernière action": {
-  "resolveur": null,
+  "resolveur": "resoudre_annulation",
   "reponse": "",
   "effets": [],
   "gardes": [],
-  "module": null
+  "module": [
+   "SYSTÈME",
+   "Annuler"
+  ]
  },
  "lis mes notifications": {
   "resolveur": "resoudre_sources",

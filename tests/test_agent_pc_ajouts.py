@@ -115,3 +115,11 @@ def test_le_studio_ne_peut_pas_ecrire_hors_du_projet(tmp_path, monkeypatch):
     (p / "x.py").write_text("open('../dehors.txt','w')")
     assert tempfile.gettempdir()
     assert "hors du projet" in studio_hote.executer(str(p), "python x.py", sauvegardes=str(tmp_path / "svg")).sortie
+
+
+def test_deux_lots_au_meme_instant(tmp_path, monkeypatch):
+    from module import agent_pc_script as script
+    instants = iter([5, 5, 6])
+    monkeypatch.setattr(script.time, "time_ns", lambda: next(instants))
+    monkeypatch.setattr(script.time, "strftime", lambda f: "20261216-000000-")
+    assert script._nouveau_lot(str(tmp_path)) < script._nouveau_lot(str(tmp_path))

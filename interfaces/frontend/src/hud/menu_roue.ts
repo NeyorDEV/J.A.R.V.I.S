@@ -55,6 +55,9 @@ const COMMANDES: Record<string, string> = {
   "JARVIS|Voix": "teste les voix", "JARVIS|Profil vocal": "#settings-button", "JARVIS|Thème": "#settings-button", "JARVIS|Mode local": "active le mode local", "JARVIS|Micro": "#mic-btn", "JARVIS|Macros": "mes macros", "JARVIS|Langue": "#settings-button", "JARVIS|Téléphone": "#settings-button", "JARVIS|Affichage": "#settings-button",
   "ASSISTANT|Question libre": "j'ai une question", "ASSISTANT|Calcul": "j'ai un calcul à faire", "ASSISTANT|Traduction": "j'ai besoin d'une traduction", "ASSISTANT|Explication": "j'ai besoin d'une explication", "ASSISTANT|Conseil": "j'ai besoin d'un conseil", "ASSISTANT|Définition": "j'ai besoin d'une définition", "ASSISTANT|Blague": "raconte-moi une blague",
   "ALARMES|Liste": "liste mes alarmes", "INTERNET|Actualités": "les actualités",
+  "ALARMES|Pomodoro": "lance un pomodoro", "SYSTÈME|Notifications": "lis mes notifications", "SYSTÈME|Annuler": "annule la dernière action",
+  "INTERNET|Sujets surveillés": "qu'est-ce que tu surveilles ?", "CRÉATION|Vidéo": "crée une vidéo", "ASSISTANT|Révisions": "interroge-moi",
+  "JARVIS|Statistiques": "tes statistiques", "JARVIS|Cartes": "réactive les cartes",
 };
 
 const cl = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
