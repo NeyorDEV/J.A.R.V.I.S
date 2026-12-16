@@ -197,7 +197,7 @@ async def _commandes_competences_systeme(t):
         if p in t:
             module_catalogue.annoncer("LOGICIELS", "Mises à jour")
             if shared.CONNECTED_CLIENTS:
-                msg = json.dumps({"action": "winget_open"})
+                msg = json.dumps({"action": "maj_logiciels_ouvrir"})
                 await asyncio.gather(*[ws.send(msg) for ws in shared.CONNECTED_CLIENTS], return_exceptions=True)
             return f"J'ouvre le gestionnaire de mise à jour système et je lance la recherche des mises à jour disponibles{nom_virgule()}."
 
@@ -211,7 +211,7 @@ async def _commandes_competences_systeme(t):
         if p in t:
             module_catalogue.annoncer("SÉCURITÉ", "Antivirus")
             if shared.CONNECTED_CLIENTS:
-                msg = json.dumps({"type": "av_open"})
+                msg = json.dumps({"type": "antivirus_ouvrir"})
                 await asyncio.gather(*[ws.send(msg) for ws in shared.CONNECTED_CLIENTS], return_exceptions=True)
             return f"J'ouvre la console de sécurité et j'initialise le scan antivirus de votre ordinateur{nom_virgule()}."
 

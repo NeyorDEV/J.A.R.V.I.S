@@ -141,7 +141,7 @@ def lancer_mise_a_jour_winget(args, loop, websocket_client, paquet=None):
             
             asyncio.run_coroutine_threadsafe(
                 websocket_client.send(json.dumps({
-                    "type": "winget_upgrade_progress",
+                    "type": "maj_logiciels_etat",
                     "id": paquet,
                     "status": "running",
                     "log": "[JARVIS] Demande d'élévation Administrateur (UAC) en cours...\n[JARVIS] Une fenêtre de commande administrateur va s'ouvrir pour effectuer l'installation.\n"
@@ -174,7 +174,7 @@ def lancer_mise_a_jour_winget(args, loop, websocket_client, paquet=None):
                 if text:
                     asyncio.run_coroutine_threadsafe(
                         websocket_client.send(json.dumps({
-                            "type": "winget_upgrade_progress",
+                            "type": "maj_logiciels_etat",
                             "id": paquet,
                             "status": "running",
                             "log": text + "\n"
@@ -186,7 +186,7 @@ def lancer_mise_a_jour_winget(args, loop, websocket_client, paquet=None):
             
         asyncio.run_coroutine_threadsafe(
             websocket_client.send(json.dumps({
-                "type": "winget_upgrade_progress",
+                "type": "maj_logiciels_etat",
                 "id": paquet,
                 "status": "complete",
                 "returncode": return_code
@@ -198,7 +198,7 @@ def lancer_mise_a_jour_winget(args, loop, websocket_client, paquet=None):
         print(f"[WINGET] winget upgrade a échoué : {e}")
         asyncio.run_coroutine_threadsafe(
             websocket_client.send(json.dumps({
-                "type": "winget_upgrade_progress",
+                "type": "maj_logiciels_etat",
                 "id": paquet,
                 "status": "complete",
                 "returncode": -1,

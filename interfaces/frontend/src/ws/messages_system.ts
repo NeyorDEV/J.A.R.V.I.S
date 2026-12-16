@@ -43,19 +43,19 @@ export function handleSystemMessage(data: JarvisMessage): boolean {
   }
 
   // ── Antivirus WS Messages ──
-  if (data.type === "av_open") {
+  if (data.type === "antivirus_ouvrir") {
     openAntivirusPanel();
     return true;
   }
 
-  if (data.type === "av_start" || data.type === "av_progress" || data.type === "av_threat_detected" || data.type === "av_complete" || data.type === "av_cancel" || data.type === "av_action_result") {
+  if (data.type === "antivirus_debut" || data.type === "antivirus_progression" || data.type === "antivirus_menace" || data.type === "antivirus_termine" || data.type === "antivirus_annule" || data.type === "antivirus_resultat") {
     handleAntivirusWSMessage(data);
     return true;
   }
 
   // Messages que le HUD ignorait : alerte de la protection temps réel, résultat de
   // l'export du coffre-fort, vidage du cache WebView.
-  if (data.type === "av_live_threat_intercepted") {
+  if (data.type === "antivirus_menace_bloquee") {
     const menace = (data as any).threat || {};
     cardManager.showCard({
       title: "PROTECTION TEMPS RÉEL",
@@ -94,17 +94,17 @@ export function handleSystemMessage(data: JarvisMessage): boolean {
     return true;
   }
 
-  if (data.type === "installed_programs" && (data as any).programs) {
+  if (data.type === "logiciels_liste" && (data as any).programs) {
     handleInstalledPrograms((data as any).programs);
     return true;
   }
 
-  if (data.type === "uninstall_progress") {
+  if (data.type === "logiciels_desinstallation_etat") {
     updateUninstallProgress(data);
     return true;
   }
 
-  if (data.type === "uninstall_complete") {
+  if (data.type === "logiciels_desinstallation_fin") {
     showUninstallComplete(data);
     return true;
   }
@@ -114,17 +114,17 @@ export function handleSystemMessage(data: JarvisMessage): boolean {
     return true;
   }
         // ── Winget WS Messages ──
-  if (data.action === "winget_open" || data.type === "winget_open") {
+  if (data.action === "maj_logiciels_ouvrir" || data.type === "maj_logiciels_ouvrir") {
     openWingetPanel();
     return true;
   }
 
-  if (data.type === "winget_upgrades" && (data as any).upgrades) {
+  if (data.type === "maj_logiciels_liste" && (data as any).upgrades) {
     handleWingetUpgrades((data as any).upgrades);
     return true;
   }
 
-  if (data.type === "winget_upgrade_progress") {
+  if (data.type === "maj_logiciels_etat") {
     appendWingetProgress(data as any);
     return true;
   }

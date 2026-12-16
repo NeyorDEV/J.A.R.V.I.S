@@ -166,14 +166,14 @@ async def executer_scan_antivirus(ws_broadcast_callback, parler_callback):
     try:
         # Étape 1 : Initialisation
         await ws_broadcast_callback({
-            "type": "av_start",
+            "type": "antivirus_debut",
             "message": "Initialisation du moteur antivirus de J.A.R.V.I.S..."
         })
         await asyncio.sleep(1.0)
         
         # Étape 2 : Analyse du Registre de démarrage
         await ws_broadcast_callback({
-            "type": "av_progress",
+            "type": "antivirus_progression",
             "step": "registry",
             "message": "Analyse de la base de registre de démarrage Windows...",
             "scanned": 0,
@@ -200,13 +200,13 @@ async def executer_scan_antivirus(ws_broadcast_callback, parler_callback):
                         continue
                     threats_detected.append(threat)
                     await ws_broadcast_callback({
-                        "type": "av_threat_detected",
+                        "type": "antivirus_menace",
                         "threat": threat
                     })
         
         # Étape 3 : Analyse des Processus Actifs
         await ws_broadcast_callback({
-            "type": "av_progress",
+            "type": "antivirus_progression",
             "step": "processes",
             "message": "Analyse des processus en cours d'exécution...",
             "scanned": 0,
@@ -243,14 +243,14 @@ async def executer_scan_antivirus(ws_broadcast_callback, parler_callback):
                     continue
                 threats_detected.append(threat)
                 await ws_broadcast_callback({
-                    "type": "av_threat_detected",
+                    "type": "antivirus_menace",
                     "threat": threat
                 })
             
             # Transmettre périodiquement pour faire vivre l'UI
             if i % 15 == 0:
                 await ws_broadcast_callback({
-                    "type": "av_progress",
+                    "type": "antivirus_progression",
                     "step": "processes",
                     "message": f"Vérification des processus actifs : {proc['name']} (PID {proc['pid']})",
                     "scanned": i,
@@ -262,7 +262,7 @@ async def executer_scan_antivirus(ws_broadcast_callback, parler_callback):
                 
         # Étape 4 : Analyse des fichiers physiques
         await ws_broadcast_callback({
-            "type": "av_progress",
+            "type": "antivirus_progression",
             "step": "files",
             "message": "Indexation et collecte des fichiers récents...",
             "scanned": 0,
@@ -289,14 +289,14 @@ async def executer_scan_antivirus(ws_broadcast_callback, parler_callback):
                     continue
                 threats_detected.append(threat)
                 await ws_broadcast_callback({
-                    "type": "av_threat_detected",
+                    "type": "antivirus_menace",
                     "threat": threat
                 })
                 
             # Envoyer la progression pour chaque fichier (pour que les logs défilent joliment sur l'écran !)
             pct = int(30 + ((idx + 1) / total_files) * 69) if total_files > 0 else 99
             await ws_broadcast_callback({
-                "type": "av_progress",
+                "type": "antivirus_progression",
                 "step": "files",
                 "message": filepath,
                 "scanned": idx + 1,
@@ -310,7 +310,7 @@ async def executer_scan_antivirus(ws_broadcast_callback, parler_callback):
         # Étape 5 : Finalisation
         status = "infected" if threats_detected else "clean"
         await ws_broadcast_callback({
-            "type": "av_complete",
+            "type": "antivirus_termine",
             "status": status,
             "percent": 100,
             "threats": threats_detected
@@ -324,13 +324,13 @@ async def executer_scan_antivirus(ws_broadcast_callback, parler_callback):
     except asyncio.CancelledError:
         print("[AV] Analyse antivirus annulée par l'utilisateur.")
         await ws_broadcast_callback({
-            "type": "av_cancel",
+            "type": "antivirus_annule",
             "message": "Analyse interrompue par l'utilisateur."
         })
     except Exception as e:
         print(f"[AV] Erreur pendant l'analyse antivirus : {e}")
         await ws_broadcast_callback({
-            "type": "av_complete",
+            "type": "antivirus_termine",
             "status": "error",
             "message": f"Erreur système durant le scan : {e}"
         })

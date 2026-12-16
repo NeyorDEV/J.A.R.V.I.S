@@ -290,24 +290,24 @@ async def gerer_connexion_ws(websocket):
                     await ws_vault(websocket, data)
 
                 # ── Shopping List ──────────────────────────────────────────
-                elif data.get("type") == "get_shopping_list":
+                elif data.get("type") == "courses_demander":
                     listes = _relire_listes()
-                    await websocket.send(json.dumps({"type": "shopping_list", "items": listes.get("courses", [])}))
-                elif data.get("type") == "update_shopping_list":
+                    await websocket.send(json.dumps({"type": "courses_liste", "items": listes.get("courses", [])}))
+                elif data.get("type") == "courses_modifier":
                     await ws_update_shopping_list(websocket, data)
-                elif data.get("type") == "get_installed_programs":
+                elif data.get("type") == "logiciels_lister":
                     from module.uninstaller_helper import inventaire_logiciels
                     programs = inventaire_logiciels()
-                    await websocket.send(json.dumps({"type": "installed_programs", "programs": programs}))
-                elif data.get("type") == "uninstall_program":
+                    await websocket.send(json.dumps({"type": "logiciels_liste", "programs": programs}))
+                elif data.get("type") == "logiciels_desinstaller":
                     _en_tache_de_fond(ws_uninstall_program(websocket, data))  # attend une confirmation
-                elif data.get("type") == "clean_leftovers":
+                elif data.get("type") == "logiciels_nettoyer_restes":
                     _en_tache_de_fond(ws_clean_leftovers(websocket, data))  # attend une confirmation
                 elif data.get("type") in ["read_file", "write_file"] or data.get("action") in ["read_file", "write_file"]:
                     await ws_fichier(websocket, data)
-                elif data.get("type") == "get_winget_upgrades":
+                elif data.get("type") == "maj_logiciels_lister":
                     await ws_get_winget_upgrades(websocket, data)
-                elif data.get("type") == "run_winget_upgrade":
+                elif data.get("type") == "maj_logiciels_lancer":
                     await ws_run_winget_upgrade(websocket, data)
                 elif data.get("type") in ("ha_get_states", "ha_call_service"):
                     # ── Home Assistant Dashboard ──────────────────────────────
@@ -436,7 +436,7 @@ async def gerer_connexion_ws(websocket):
                 elif data.get("type") == "detect_apps":
                     apps = await asyncio.to_thread(recenser_applications)
                     await websocket.send(json.dumps({"type": "detected_apps", "apps": apps}))
-                elif data.get("type") == "av_scan_start":
+                elif data.get("type") == "antivirus_analyser":
                     import antivirus_scanner
                     if antivirus_scanner.ACTIVE_SCAN_TASK is None or antivirus_scanner.ACTIVE_SCAN_TASK.done():
                         async def ws_diffuser(m):
@@ -450,16 +450,16 @@ async def gerer_connexion_ws(websocket):
                             antivirus_scanner.executer_scan_antivirus(ws_diffuser, parler)
                         )
                         print("[AV] Démarrage de l'analyse antivirus...")
-                elif data.get("type") == "av_scan_cancel":
+                elif data.get("type") == "antivirus_arreter":
                     import antivirus_scanner
                     if antivirus_scanner.ACTIVE_SCAN_TASK and not antivirus_scanner.ACTIVE_SCAN_TASK.done():
                         antivirus_scanner.ACTIVE_SCAN_TASK.cancel()
                         print("[AV] Analyse antivirus annulée depuis le HUD.")
                 elif data.get("type") == "clear_cache":
                     await ws_clear_cache(websocket, data)
-                elif data.get("type") == "av_threat_action":
+                elif data.get("type") == "antivirus_traiter_menace":
                     _en_tache_de_fond(ws_av_threat_action(websocket, data))  # attend une confirmation
-                elif data.get("type") == "av_speak":
+                elif data.get("type") == "antivirus_dire":
                     text = data.get("text")
                     if text:
                         parler(text)   # synchrone (create_task(None) levait une erreur)

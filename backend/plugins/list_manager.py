@@ -31,8 +31,8 @@ async def _notifier_web():
     """Notifie le frontend d'ouvrir le panneau courses et lui envoie la liste à jour."""
     if hasattr(builtins, "CONNECTED_CLIENTS") and builtins.CONNECTED_CLIENTS:
         listes = _relire_listes()
-        msg_open = json.dumps({"type": "shopping_open"})
-        msg_list = json.dumps({"type": "shopping_list", "items": listes.get("courses", [])})
+        msg_open = json.dumps({"type": "courses_ouvrir"})
+        msg_list = json.dumps({"type": "courses_liste", "items": listes.get("courses", [])})
         await asyncio.gather(*[ws.send(msg_open) for ws in builtins.CONNECTED_CLIENTS], return_exceptions=True)
         await asyncio.gather(*[ws.send(msg_list) for ws in builtins.CONNECTED_CLIENTS], return_exceptions=True)
 

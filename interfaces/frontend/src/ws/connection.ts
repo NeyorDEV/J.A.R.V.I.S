@@ -39,7 +39,7 @@ export function connect(): void {
     setConnected(true);
     // Demander la liste de courses courante
     if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ type: "get_shopping_list" }));
+      ws.send(JSON.stringify({ type: "courses_demander" }));
       ws.send(JSON.stringify({ type: "get_setup_state" }));
       verificationAuLancement();
     }

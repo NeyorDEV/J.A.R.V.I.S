@@ -97,7 +97,7 @@ export function openUninstallerPanel() {
   }
   if (uninstallerResume) uninstallerResume.textContent = "Chargement des programmes…";
   if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-    wsRef.current.send(JSON.stringify({ type: "get_installed_programs" }));
+    wsRef.current.send(JSON.stringify({ type: "logiciels_lister" }));
   }
 }
 
@@ -200,7 +200,7 @@ function triggerUninstall(prog: Programme) {
 
   if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
     wsRef.current.send(JSON.stringify({
-      type: "uninstall_program",
+      type: "logiciels_desinstaller",
       name: prog.name,
       publisher: prog.publisher,
       install_location: prog.install_location,
@@ -297,7 +297,7 @@ uninstallerCleanBtn?.addEventListener("click", () => {
   }
   uninstallerCleanBtn.disabled = true;
   if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-    wsRef.current.send(JSON.stringify({ type: "clean_leftovers", items: selection }));
+    wsRef.current.send(JSON.stringify({ type: "logiciels_nettoyer_restes", items: selection }));
   }
 });
 

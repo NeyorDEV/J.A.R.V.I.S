@@ -85,5 +85,5 @@ def test_reglage_acces_desactive_par_defaut(stock):
 
 def test_un_appareil_distant_n_a_que_les_messages_de_commande():
     assert "user_input" in A.TYPES_DISTANTS and "confirm_response" in A.TYPES_DISTANTS
-    for dangereux in ("update_settings", "read_file", "write_file", "uninstall_program", "restart", "vault_unlock", "ha_call_service", "toggle_mic"):
+    for dangereux in ("update_settings", "read_file", "write_file", "logiciels_desinstaller", "restart", "vault_unlock", "ha_call_service", "toggle_mic"):
         assert dangereux not in A.TYPES_DISTANTS

@@ -503,7 +503,7 @@ async def _alarme_cancel(action, data, block, texte_utilisateur, reponse_propre)
 @registre_actions.action("antivirus_scan", reserve=True)
 async def _antivirus_scan(action, data, block, texte_utilisateur, reponse_propre):
     if shared.CONNECTED_CLIENTS:
-        msg = json.dumps({"type": "av_open"})
+        msg = json.dumps({"type": "antivirus_ouvrir"})
         await asyncio.gather(*[ws.send(msg) for ws in shared.CONNECTED_CLIENTS], return_exceptions=True)
     parler(f"J'initialise le protocole d'analyse de sécurité de votre système{nom_virgule()}. Scan en cours.")
 

@@ -71,7 +71,7 @@ function demanderListe() {
   if (wingetList) wingetList.innerHTML = '<div class="pm-vide">RECHERCHE DES MISES À JOUR…</div>';
   if (wingetResume) wingetResume.textContent = "Recherche des mises à jour…";
   if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-    wsRef.current.send(JSON.stringify({ type: "get_winget_upgrades" }));
+    wsRef.current.send(JSON.stringify({ type: "maj_logiciels_lister" }));
   }
 }
 
@@ -211,7 +211,7 @@ function runWingetUpgrade(ids: string[]) {
   if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
     // Par identifiants : le serveur les traite un par un et indique lequel est en cours,
     // d'où l'état affiché sur chaque ligne.
-    wsRef.current.send(JSON.stringify({ type: "run_winget_upgrade", ids }));
+    wsRef.current.send(JSON.stringify({ type: "maj_logiciels_lancer", ids }));
   }
 }
 
@@ -242,7 +242,7 @@ wingetUpgradeAllBtn?.addEventListener("click", () => {
   mettreAJourSelection();
   if (wingetConsole) wingetConsole.textContent = "[JARVIS] Mise à jour de tous les logiciels (winget --all)…\n\n";
   if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-    wsRef.current.send(JSON.stringify({ type: "run_winget_upgrade", all: true }));
+    wsRef.current.send(JSON.stringify({ type: "maj_logiciels_lancer", all: true }));
   }
 });
 

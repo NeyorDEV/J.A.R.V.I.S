@@ -244,11 +244,11 @@ export function handleVues3DMessage(data: JarvisMessage): boolean {
   }
 
   // ── Shopping List ────────────────────────────────────────────────────
-  if (data.type === "shopping_list" && (data as any).items !== undefined) {
+  if (data.type === "courses_liste" && (data as any).items !== undefined) {
     setShoppingList((data as any).items);
     return true;
   }
-  if (data.type === "shopping_open") {
+  if (data.type === "courses_ouvrir") {
     openShoppingPanel();
     return true;
   }

@@ -145,7 +145,7 @@ export function openAntivirusPanel() {
   demarrerMinuterie();
   signaler();
   if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-    wsRef.current.send(JSON.stringify({ type: "av_scan_start" }));
+    wsRef.current.send(JSON.stringify({ type: "antivirus_analyser" }));
   }
 }
 
@@ -163,7 +163,7 @@ export function closeAntivirusPanel() {
 function cancelAvScan() {
   finAnalyse();
   if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-    wsRef.current.send(JSON.stringify({ type: "av_scan_cancel" }));
+    wsRef.current.send(JSON.stringify({ type: "antivirus_arreter" }));
   }
 }
 
@@ -186,11 +186,11 @@ avLiveToggle?.addEventListener("change", () => {
 
 // ── Messages du serveur ─────────────────────────────────────────────────────
 export function handleAntivirusWSMessage(data: any) {
-  if (data.type === "av_start") {
+  if (data.type === "antivirus_debut") {
     journal(`[NOYAU] ${data.message || "Moteur antivirus démarré."}`);
   }
 
-  else if (data.type === "av_progress") {
+  else if (data.type === "antivirus_progression") {
     if (data.percent !== undefined) progression(data.percent);
     if (data.step) { avEtat.etape = data.step; etat(ETAPES[data.step] || "Analyse en cours", avThreatsList.length ? "threat-detected" : ""); }
     if (data.threats_found !== undefined) compterMenaces(data.threats_found);
@@ -203,14 +203,14 @@ export function handleAntivirusWSMessage(data: any) {
     }
   }
 
-  else if (data.type === "av_threat_detected" && data.threat) {
+  else if (data.type === "antivirus_menace" && data.threat) {
     avThreatsList.push(data.threat);
     avEtat.cellules.push({ suspect: true });
     etat("Menace détectée — analyse en cours", "threat-detected");
     journal(`[DANGER] ${data.threat.class} : ${data.threat.name} (${data.threat.desc || ""})`, "menace");
   }
 
-  else if (data.type === "av_complete") {
+  else if (data.type === "antivirus_termine") {
     finAnalyse();
     progression(100);
     if (avCurrentFile) avCurrentFile.style.display = "none";
@@ -231,13 +231,13 @@ export function handleAntivirusWSMessage(data: any) {
     }
   }
 
-  else if (data.type === "av_cancel") {
+  else if (data.type === "antivirus_annule") {
     finAnalyse();
     etat("Analyse interrompue");
     journal(`[INTERROMPU] ${data.message || "L'analyse a été annulée."}`);
   }
 
-  else if (data.type === "av_action_result") {
+  else if (data.type === "antivirus_resultat") {
     const idx = avThreatsList.findIndex(t => t.target === data.threat_target);
     const ligne = idx !== -1 ? document.getElementById(`av-threat-${idx}`) : null;
     if (data.success) {
@@ -255,7 +255,7 @@ export function handleAntivirusWSMessage(data: any) {
           journal("[SYSTÈME] Toutes les menaces ont été traitées.", "ok");
           if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
             wsRef.current.send(JSON.stringify({
-              type: "av_speak",
+              type: "antivirus_dire",
               text: "Toutes les menaces détectées ont été traitées. Votre système est sécurisé.",
             }));
           }
@@ -303,7 +303,7 @@ function triggerAvThreatAction(action: string, idx: number) {
   document.getElementById(`av-threat-${idx}`)?.querySelectorAll<HTMLButtonElement>("button")
     .forEach(b => { b.disabled = true; });
   if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-    wsRef.current.send(JSON.stringify({ type: "av_threat_action", action, threat: menace }));
+    wsRef.current.send(JSON.stringify({ type: "antivirus_traiter_menace", action, threat: menace }));
   }
 }
 

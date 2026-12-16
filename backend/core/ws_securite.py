@@ -214,7 +214,7 @@ async def ws_av_threat_action(websocket, data):
         verbe = "Supprimer" if action == "delete" else "Neutraliser"
         if not await demander_confirmation(websocket, f"{verbe} {threat.get('name') or target} ?"):
             await websocket.send(json.dumps({
-                "type": "av_action_result", "success": False, "action": action,
+                "type": "antivirus_resultat", "success": False, "action": action,
                 "threat_target": target, "message": "Action annulée."
             }))
             return
@@ -279,7 +279,7 @@ async def ws_av_threat_action(websocket, data):
         msg = f"Échec de l'action {action} : {e}"
         print(f"[AV] Échec action {action} : {e}")
     await websocket.send(json.dumps({
-        "type": "av_action_result",
+        "type": "antivirus_resultat",
         "success": success,
         "action": action,
         "threat_target": target,

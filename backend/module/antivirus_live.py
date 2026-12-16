@@ -11,7 +11,7 @@ from core.speech import parler
 def _alerter(menace, phrase, quarantaine=None):
     """Alerte HUD (carte + liste de l'antivirus) et annonce vocale d'une détection."""
     import json
-    message = {"type": "av_live_threat_intercepted", "threat": menace}
+    message = {"type": "antivirus_menace_bloquee", "threat": menace}
     if quarantaine:
         message["quarantine_file"] = quarantaine
     if shared.CONNECTED_CLIENTS:
@@ -119,7 +119,7 @@ async def boucle_surveillance_av():
 
                                             # Alerte WebSocket
                                             msg = {
-                                                "type": "av_live_threat_intercepted",
+                                                "type": "antivirus_menace_bloquee",
                                                 "threat": {
                                                     "type": "file",
                                                     "name": file,
@@ -185,7 +185,7 @@ async def boucle_surveillance_av():
                                 
                             # Alerte WebSocket
                             msg = {
-                                "type": "av_live_threat_intercepted",
+                                "type": "antivirus_menace_bloquee",
                                 "threat": {
                                     "type": "process",
                                     "name": name,

@@ -77,7 +77,7 @@ shoppingListContainer?.addEventListener("click", (e) => {
 function sendShoppingListToBackend() {
   if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
     wsRef.current.send(JSON.stringify({
-      type: "update_shopping_list",
+      type: "courses_modifier",
       items: currentShoppingList
     }));
   }

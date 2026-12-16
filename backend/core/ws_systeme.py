@@ -144,7 +144,7 @@ async def ws_update_shopping_list(websocket, data):
     listes = _relire_listes()
     listes["courses"] = items
     _ecrire_listes(listes)
-    msg = json.dumps({"type": "shopping_list", "items": items})
+    msg = json.dumps({"type": "courses_liste", "items": items})
     if shared.CONNECTED_CLIENTS:
         await asyncio.gather(*[ws.send(msg) for ws in shared.CONNECTED_CLIENTS], return_exceptions=True)
 
@@ -166,7 +166,7 @@ async def ws_uninstall_program(websocket, data):
     inventaire = await asyncio.to_thread(inventaire_logiciels)
     programme = next((p for p in inventaire if p["name"] == app_name and p.get("uninstall_string")), None)
     if programme is None:
-        await websocket.send(json.dumps({"type": "uninstall_complete", "app_name": app_name, "success": False,
+        await websocket.send(json.dumps({"type": "logiciels_desinstallation_fin", "app_name": app_name, "success": False,
                                          "message": "Programme introuvable dans la liste des logiciels installés.", "leftovers": []}))
         return
     publisher = programme["publisher"]
@@ -185,7 +185,7 @@ async def ws_uninstall_program(websocket, data):
         noter("core/ws_systeme.py:183", _exc_silencieuse)
     if not await demander_confirmation(websocket, f"Désinstaller {app_name} ?", details=details):
         await websocket.send(json.dumps({
-            "type": "uninstall_complete",
+            "type": "logiciels_desinstallation_fin",
             "app_name": app_name,
             "success": False,
             "cancelled": True,
@@ -195,7 +195,7 @@ async def ws_uninstall_program(websocket, data):
 
     print(f"[UNINSTALLER] Désinstallation en cours : {app_name}...")
     await websocket.send(json.dumps({
-        "type": "uninstall_progress",
+        "type": "logiciels_desinstallation_etat",
         "status": "started",
         "message": f"Démarrage du désinstallateur de {app_name}..."
     }))
@@ -205,7 +205,7 @@ async def ws_uninstall_program(websocket, data):
         # programme encore installé (on proposerait de supprimer ses vrais fichiers).
         print(f"[UNINSTALLER] {msg_un}")
         await websocket.send(json.dumps({
-            "type": "uninstall_complete",
+            "type": "logiciels_desinstallation_fin",
             "app_name": app_name,
             "success": False,
             "message": msg_un,
@@ -213,7 +213,7 @@ async def ws_uninstall_program(websocket, data):
         }))
         return
     await websocket.send(json.dumps({
-        "type": "uninstall_progress",
+        "type": "logiciels_desinstallation_etat",
         "status": "scanning",
         "message": f"Désinstallation faite. Recherche des traces restantes de {app_name}..."
     }))
@@ -223,7 +223,7 @@ async def ws_uninstall_program(websocket, data):
     _memoriser_traces(all_leftovers)   # seules ces traces pourront être effacées ensuite (clean_leftovers)
     print(f"[UNINSTALLER] Scan fini, {len(all_leftovers)} traces trouvées.")
     await websocket.send(json.dumps({
-        "type": "uninstall_complete",
+        "type": "logiciels_desinstallation_fin",
         "app_name": app_name,
         "success": success,
         "leftovers": all_leftovers
@@ -332,7 +332,7 @@ async def ws_get_winget_upgrades(websocket, data):
     print("[WINGET] Recherche des mises à jour...")
     upgrades = await asyncio.to_thread(inventorier_mises_a_jour)
     await websocket.send(json.dumps({
-        "type": "winget_upgrades",
+        "type": "maj_logiciels_liste",
         "upgrades": upgrades
     }))
 
