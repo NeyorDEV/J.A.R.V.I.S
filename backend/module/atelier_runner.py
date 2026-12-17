@@ -41,8 +41,30 @@ def plafonner_memoire() -> None:
         raise OSError(f"plafond mémoire impossible ({ctypes.get_last_error()})")
 
 
+SURPLOMB = 0.7071   # cos 45° : au-delà, l'impression FDM a besoin de supports
+# direction « vers le haut » essayée -> façon de poser la pièce
+ORIENTATIONS = [((0, 0, 1), "telle quelle"), ((0, 0, -1), "retournée tête en bas"), ((1, 0, 0), "couchée sur le côté (axe X en haut)"),
+                ((-1, 0, 0), "couchée sur le côté (axe X en bas)"), ((0, 1, 0), "couchée sur le côté (axe Y en haut)"), ((0, -1, 0), "couchée sur le côté (axe Y en bas)")]
+
+
+def surplombs(maillage) -> dict:
+    """Part de la surface qui surplombe (> 45°) selon l'orientation ; la face posée sur le plateau n'en est pas un."""
+    import numpy as np
+    n, aire, centres = maillage.face_normals, maillage.area_faces, maillage.triangles_center
+    total = float(aire.sum()) or 1.0
+    resultats = []
+    for haut, nom in ORIENTATIONS:
+        h = np.array(haut, dtype=float)
+        hauteur = centres @ h
+        pose = hauteur < hauteur.min() + 0.05
+        pct = float(aire[(n @ h < -SURPLOMB) & ~pose].sum()) / total * 100
+        resultats.append((round(pct, 1), nom))
+    return {"surplomb_pct": resultats[0][0], "meilleure_pct": min(resultats)[0], "meilleure": min(resultats)[1]}
+
+
 def main(script: str, sortie: str) -> None:
     plafonner_memoire()
+    sys.path.insert(0, os.path.dirname(os.path.abspath(script)))   # -I retire le dossier du script : assemblage.py y est copié
     spec = importlib.util.spec_from_file_location("script_atelier", script)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -58,6 +80,7 @@ def main(script: str, sortie: str) -> None:
         "volume": round(float(maillage.volume), 3),
         "dims": [round(float(x), 3) for x in (bornes[1] - bornes[0])],
         "pieces": int(len(maillage.split(only_watertight=False))),
+        "impression": surplombs(maillage),
     }))
 
 

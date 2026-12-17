@@ -8,6 +8,7 @@ import re
 import subprocess
 import unicodedata
 
+from core import module_catalogue
 from core.interlocuteur import nom_virgule
 
 _CREATE_NO_WINDOW = 0x08000000
@@ -97,10 +98,11 @@ def est_commande_alimentation(cmd: str) -> bool:
 async def resoudre_alimentation(cmd: str):
     t = _norm(cmd)
     nv = nom_virgule()
-    for rx, mode, verbe, nom in ((_ETEINDRE, "s", "Éteindre", "éteint"), (_REDEMARRER, "r", "Redémarrer", "redémarre")):
+    for rx, mode, verbe, nom, sous in ((_ETEINDRE, "s", "Éteindre", "éteint", "Arrêt"), (_REDEMARRER, "r", "Redémarrer", "redémarre", "Redémarrage")):
         m = rx.match(t)
         if not m:
             continue
+        module_catalogue.annoncer("SYSTÈME", sous)   # le HUD ne devine pas la sous-catégorie : ses mots-clés sont français
         s = _secondes(m)
         if s > _MAX_S:
             return f"Je ne programme pas un arrêt au-delà de 24 heures{nv}."
@@ -111,19 +113,23 @@ async def resoudre_alimentation(cmd: str):
         _journaliser("alimentation", f"{mode} dans {s} s")
         return f"Le PC {nom} dans {_en_clair(s)}{nv}. Dites « annule l'arrêt » pour l'empêcher."
     if _VEILLE.match(t):
+        module_catalogue.annoncer("SYSTÈME", "Veille")
         if not await _confirmer("Mettre le PC en veille ?"):
             return f"D'accord{nv}, je ne fais rien."
         _journaliser("alimentation", "veille")
         SYSTEME.veille()
         return f"Mise en veille{nv}."
     if _ANNULER.match(t):
+        module_catalogue.annoncer("SYSTÈME", "Annuler")
         if SYSTEME.annuler_arret():
             _journaliser("alimentation", "annulation")
             return f"Arrêt annulé{nv}."
         return f"Aucun arrêt ni redémarrage n'est programmé{nv}."
     if _VERROUILLER.match(t):
+        module_catalogue.annoncer("SYSTÈME", "Verrouiller")
         return f"Session verrouillée{nv}." if SYSTEME.verrouiller() else f"Je n'ai pas pu verrouiller la session{nv}."
     if _CORBEILLE.match(t):
+        module_catalogue.annoncer("SYSTÈME", "Corbeille")
         if not await _confirmer("Vider définitivement la corbeille ?"):
             return f"D'accord{nv}, je la laisse telle quelle."
         _journaliser("alimentation", "corbeille")

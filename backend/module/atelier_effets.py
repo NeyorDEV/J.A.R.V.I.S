@@ -56,6 +56,30 @@ class EffetsReels:
                 raise RuntimeError(p.stderr.strip().splitlines()[-1][:200] if p.stderr.strip() else "rendu impossible")
             return [Path(f).read_bytes() for f in json.loads(p.stdout.strip().splitlines()[-1])]
 
+    def image_vers_stl(self, photo: bytes) -> Path:
+        """Photo -> service externe (GLB) -> STL simplifié par le venv isolé. Rend le chemin d'un STL temporaire ; lève Image3DImpossible."""
+        import shutil
+        import subprocess
+        import tempfile
+        from module import atelier_image3d as i3d
+        glb = i3d.generer(photo)
+        tmp = Path(tempfile.mkdtemp(prefix="atelier_img3d_"))
+        try:
+            (tmp / "modele.glb").write_bytes(glb)
+            script = tmp / "atelier_convert.py"
+            shutil.copyfile(Path(__file__).with_name("atelier_convert.py"), script)
+            env = {k: os.environ[k] for k in ("SYSTEMROOT", "TEMP", "TMP") if k in os.environ}
+            from module.atelier import MAX_TRIANGLES_ORGANIQUE
+            p = subprocess.run([self.python, "-I", str(script), str(tmp / "modele.glb"), str(tmp / "sortie.stl"), str(MAX_TRIANGLES_ORGANIQUE)],
+                               capture_output=True, text=True, timeout=120, cwd=str(tmp), env=env)
+            if p.returncode != 0:
+                raise i3d.Image3DImpossible("Je n'ai pas pu convertir le modèle reçu.")
+            final = Path(tempfile.mkstemp(prefix="atelier_img3d_", suffix=".stl")[1])
+            shutil.copyfile(tmp / "sortie.stl", final)
+            return final
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
     def parler(self, texte: str) -> None:
         from core import parole
         parole.parler(texte)

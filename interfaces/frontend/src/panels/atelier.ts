@@ -5,7 +5,7 @@
 import { wsRef } from "../ws_link";
 import { contenuOuvert, fermerPieces, ouvrirPieces, piecesOuvertes, rafraichirPieces, type PieceDef } from "../hud/eclate";
 import { esc } from "./pm_utils";
-import { chargerStl, eclater, fermerVue, pleinEcran } from "./atelier_vue";
+import { chargerStl, couper, eclater, fermerVue, pleinEcran } from "./atelier_vue";
 
 export interface EtatAtelier {
   actif: boolean; phase: string; projet: string; version?: number;
@@ -13,7 +13,8 @@ export interface EtatAtelier {
   versions?: { n: number; date: string }[];
   cotes?: Record<string, { valeur: number; min: number; max: number; entier?: boolean }>;
   pieces?: number; dims?: number[]; volume?: number; stl_b64?: string; trop_gros?: boolean; camera?: boolean; plein_ecran?: boolean;
-  progres?: number; detail?: string;
+  progres?: number; detail?: string; coupe?: number;
+  impression?: { surplomb_pct: number; meilleure_pct: number; meilleure: string } | null;
 }
 
 const RAISON = "atelier";
@@ -53,12 +54,13 @@ function pieces(): PieceDef[] {
       const texte = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
       if (el && el.textContent !== texte) el.textContent = texte;
     } },
-    { id: "piece", cote: "g", rang: 1, w: 260, h: 170, classe: "ec-fin", ecart: 10, titre: "PIÈCE", rendre: (k) => {
+    { id: "piece", cote: "g", rang: 1, w: 260, h: 215, classe: "ec-fin", ecart: 10, titre: "PIÈCE", rendre: (k) => {
       const e = etat; if (!e || !e.dims?.length) { k.innerHTML = `<div class="at-vide">${e?.phase === "echec" ? "AUCUNE PIÈCE" : "EN COURS DE CRÉATION"}</div>`; return; }
       const sel = choix.i >= 0 ? `<div class="at-cap">PIÈCE CHOISIE</div><b class="at-val">N° ${choix.i + 1} · ${mm3(choix.vol)}</b>` : `<div class="at-note">CLIQUEZ UNE PIÈCE POUR LA CHOISIR</div>`;
+      const imp = e.impression ? `<div class="at-cap">SURPLOMBS · IMPRESSION</div><b class="at-val">${e.impression.surplomb_pct} %</b><div class="at-note">${e.impression.meilleure_pct < e.impression.surplomb_pct ? `MIEUX : ${esc(e.impression.meilleure.toUpperCase())} (${e.impression.meilleure_pct} %)` : "ORIENTATION ACTUELLE : LA MEILLEURE"}</div>` : "";
       const aide = `<div class="at-note">CTRL + GLISSER : BASCULER</div><div class="at-note">CLIC DROIT : TOURNER</div>`;
       k.innerHTML = `<div class="at-cap">DIMENSIONS</div><b class="at-val">${e.dims.map((d) => d.toFixed(1)).join(" × ")} mm</b>
-        <div class="at-chiffres"><div><div class="at-cap">VOLUME</div><b class="at-val">${mm3(e.volume ?? 0)}</b></div><div><div class="at-cap">PIÈCES</div><b class="at-val">${e.pieces ?? 1}</b></div></div>${sel}${aide}
+        <div class="at-chiffres"><div><div class="at-cap">VOLUME</div><b class="at-val">${mm3(e.volume ?? 0)}</b></div><div><div class="at-cap">PIÈCES</div><b class="at-val">${e.pieces ?? 1}</b></div></div>${imp}${sel}${aide}
         ${e.trop_gros ? `<div class="at-note at-ambre">MODÈLE TROP LOURD POUR L'AFFICHAGE · EXPORT POSSIBLE</div>` : ""}`;
     } },
     { id: "cotes", cote: "d", rang: 0, w: 250, h: 260, classe: "ec-fin", titre: "COTES", rendre: (k) => {
@@ -66,14 +68,16 @@ function pieces(): PieceDef[] {
       const cotes = Object.entries(e.cotes ?? {});
       const curseurs = cotes.length ? cotes.map(([nom, c], n) => `<label class="at-cur"><span><i title="${esc(nom)}">${n + 1} · ${esc(nom.replace(/_/g, " "))}</i><b>${court(c.valeur)}</b></span><input type="range" data-cote="${esc(nom)}" min="${c.min}" max="${c.max}" step="${c.entier ? 1 : "any"}" value="${c.valeur}"></label>`).join("") : `<div class="at-vide">AUCUNE COTE RÉGLABLE</div>`;
       // En tête, hors de la liste qui défile : en bas du panneau, il était coupé dès six cotes
-      const ecl = e.actif || !e.dims?.length ? "" : (e.pieces ?? 1) > 1 ? `<label class="at-cur"><span>ÉCLATER</span><input type="range" data-eclat min="0" max="1" step="0.01" value="0"></label>`
-        : `<div class="at-note">UNE SEULE PIÈCE : RIEN À ÉCLATER</div>`;
+      const cpe = e.actif || !e.dims?.length ? "" : `<label class="at-cur"><span>COUPE</span><input type="range" data-coupe min="0" max="1" step="0.01" value="0"></label>`;
+      const ecl = cpe + (e.actif || !e.dims?.length ? "" : (e.pieces ?? 1) > 1 ? `<label class="at-cur"><span>ÉCLATER</span><input type="range" data-eclat min="0" max="1" step="0.01" value="0"></label>`
+        : `<div class="at-note">UNE SEULE PIÈCE : RIEN À ÉCLATER</div>`);
       k.innerHTML = `${ecl}<div class="at-liste">${curseurs}</div>${cotes.length ? `<div class="at-note">À LA VOIX : « METS LA COTE 2 À 30 »</div>` : ""}${cotes.length > 6 ? `<div class="at-note">▾ MOLETTE POUR LES ${cotes.length - 6} AUTRES</div>` : ""}`;
       if (!k.dataset.ecoute) {
         k.dataset.ecoute = "1";
         k.addEventListener("input", (ev) => {
           const i = ev.target as HTMLInputElement;
           if (i.dataset.eclat !== undefined) eclater(Number(i.value));
+          else if (i.dataset.coupe !== undefined) couper(Number(i.value));
           else if (i.dataset.cote) (i.previousElementSibling?.querySelector("b") as HTMLElement | null)?.replaceChildren(String(court(i.value)));
         });
         k.addEventListener("change", (ev) => {   // le backend régénère la pièce (sans appeler le modèle) à la fin du geste
@@ -94,17 +98,18 @@ function pieces(): PieceDef[] {
         });
       }
     } },
-    { id: "actions", cote: "d", rang: 2, w: 250, h: 110, classe: "ec-fin", ecart: 4, rendre: (k) => {
+    { id: "actions", cote: "d", rang: 2, w: 250, h: 150, classe: "ec-fin", ecart: 4, rendre: (k) => {
       const e = etat; if (!e) return;
       k.innerHTML = e.actif
         ? `<button type="button" class="at-btn at-rouge" data-a="stop">▸ ARRÊTER</button><div class="at-note">« ARRÊTE L'ATELIER » À LA VOIX</div>`
-        : `${e.projet ? `<button type="button" class="at-btn" data-a="export">▸ EXPORTER EN STL</button><button type="button" class="at-btn" data-a="plein">▸ PLEIN ÉCRAN</button>` : ""}<button type="button" class="at-btn at-gris" data-a="fermer">▸ FERMER</button><div class="at-note">LE CODE S'EXÉCUTE DANS UN ENVIRONNEMENT ISOLÉ</div>`;
+        : `${e.projet ? `<button type="button" class="at-btn" data-a="export">▸ EXPORTER EN STL</button><button type="button" class="at-btn" data-a="export3mf">▸ EXPORTER EN 3MF</button><button type="button" class="at-btn" data-a="plein">▸ PLEIN ÉCRAN</button>` : ""}<button type="button" class="at-btn at-gris" data-a="fermer">▸ FERMER</button><div class="at-note">LE CODE S'EXÉCUTE DANS UN ENVIRONNEMENT ISOLÉ</div>`;
       if (!k.dataset.ecoute) {
         k.dataset.ecoute = "1";
         k.addEventListener("click", (ev) => {
           const a = ((ev.target as HTMLElement).closest("button[data-a]") as HTMLElement | null)?.dataset.a;
           if (a === "stop") envoyer({ type: "atelier_stop" });
           else if (a === "export" && etat) envoyer({ type: "atelier_export", projet: etat.projet });
+          else if (a === "export3mf" && etat) envoyer({ type: "atelier_export", projet: etat.projet, format: "3mf" });
           else if (a === "plein") pleinEcran(true);
           else if (a === "fermer") fermer();
         });
@@ -127,6 +132,7 @@ function voyantCamera(ouverte: boolean): void {
 /** Message `atelier_etat` du backend : génération en cours (étapes) ou pièce prête (cotes, versions, STL). */
 export function majAtelier(e: EtatAtelier): void {
   if (e.camera !== undefined) { voyantCamera(e.camera); return; }   // le voyant ne remplace pas l'état de la pièce
+  if (e.coupe !== undefined) { couper(e.coupe); return; }   // « coupe la pièce » à la voix
   if (e.phase === "ferme") { fermer(); return; }
   if (e.actif && !etat?.actif) debut = performance.now();
   etat = e;

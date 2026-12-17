@@ -64,8 +64,8 @@ async def gerer(data: dict, effets=None, projets: Projets | None = None, dossier
             dossier_export = Path(dossier_connu("téléchargements"))
         n = (projets.versions(projet) or [{"n": 1}])[-1]["n"]
         try:
-            chemin = projets.exporter(projet, n, dossier_export)
-        except OSError as e:
+            chemin = projets.exporter(projet, n, dossier_export, "3mf" if data.get("format") == "3mf" else "stl")
+        except (OSError, ValueError) as e:
             effets.parler(f"L'export a échoué ({type(e).__name__}).")
             return
         effets.parler(f"Exporté : {chemin.name}, dans vos Téléchargements.")

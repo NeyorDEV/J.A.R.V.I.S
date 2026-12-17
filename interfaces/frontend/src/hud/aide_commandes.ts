@@ -107,6 +107,9 @@ const PAR_CATEGORIE: Record<string, string[]> = {
     "Demande à GitHub de lister mes dépôts", "Supprime le projet compteur",
     "Modélise-moi un support de téléphone", "Fais-moi une boîte en 3D", "Scanne cet objet", "Modifie la pièce : ajoute un trou",
     "Reviens à la version 2", "Mets la cote 2 à 30", "Exporte la pièce", "Ouvre l'atelier", "Ferme l'atelier", "Arrête l'atelier",
+    "Modélise-moi un engrenage", "Importe le fichier support.stl", "Est-ce que la pièce est imprimable ?", "Donne-moi les dimensions de la pièce", "Coupe la pièce",
+    "Enlève la coupe", "Fais-moi comme le boîtier d'hier mais plus grand",
+    "Exporte la pièce en 3MF", "Scanne cet objet en organique",
     "Crée une vidéo d'un chat astronaute", "Modifie la vidéo : il neige", "Ferme la vidéo",
   ],
   "DISCORD": [

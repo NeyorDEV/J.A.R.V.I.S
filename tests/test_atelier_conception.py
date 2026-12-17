@@ -80,7 +80,7 @@ def test_reponse_correcte_sans_relance(projets, bonne):
 def test_question_sans_mesure_accepte_un_mot(projets):
     q = '{"questions": [{"question": "avec ou sans couvercle ?", "defaut": "avec"}]}'
     f = FauxEffets([q, bloc()], reponses_user=["sans"])
-    run(atelier.modeliser("une boîte", f, projets))
+    run(atelier.modeliser("un support", f, projets))
     assert len(f.questions_posees) == 1 and "sans" in f.appels_modele[1][1]
 
 

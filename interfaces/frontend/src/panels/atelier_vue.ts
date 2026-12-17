@@ -14,6 +14,9 @@ let scene: THREE.Scene, camera: THREE.PerspectiveCamera, objet: THREE.Group;
 let morceaux: Morceau[] = [];
 let taille = 1, zoom = 1, ecl = 0, choisi = -1, raf = 0;
 let surChoix: ((i: number, vol: number) => void) | null = null;
+// Plan de coupe horizontal (repère de l'écran) : tout ce qui est au-dessus est caché, la pièce se voit en coupe. Inactif tant que la coupe vaut 0.
+const planCoupe = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e6);
+let coupe = 0;
 
 /** Sépare le maillage en pièces (composantes connexes, sommets soudés au 1/1000). Une pièce = un bloc de triangles reliés. */
 function composantes(g: THREE.BufferGeometry): number[][] {
@@ -108,6 +111,7 @@ function monter(): void {
   document.body.appendChild(hote);
   rendu = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
   rendu.setPixelRatio(Math.min(2, window.devicePixelRatio));
+  rendu.localClippingEnabled = true;
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(35, 1, 0.01, 10000);
   camera.position.set(0, 0.35, 1);   // direction de la caméra ; la distance est recalculée à chaque image (taille de la pièce, zoom)
@@ -153,8 +157,8 @@ export function chargerStl(b64: string, auChoix: (i: number, vol: number) => voi
   morceaux = composantes(geo).map((tri) => {
     const g = sousGeometrie(geo, tri);
     const groupe = new THREE.Group();
-    groupe.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0.07, side: THREE.DoubleSide })));
-    const mat = new THREE.LineBasicMaterial({ color: CYAN, transparent: true, opacity: 0.9 });
+    groupe.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0.07, side: THREE.DoubleSide, clippingPlanes: [planCoupe] })));
+    const mat = new THREE.LineBasicMaterial({ color: CYAN, transparent: true, opacity: 0.9, clippingPlanes: [planCoupe] });
     groupe.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 28), mat));
     g.computeBoundingBox();
     objet.add(groupe);
@@ -162,6 +166,7 @@ export function chargerStl(b64: string, auChoix: (i: number, vol: number) => voi
   });
   choisi = -1;
   eclater(ecl);
+  couper(coupe);
 }
 
 /** Retire la pièce affichée et rend la mémoire de la carte graphique. */
@@ -202,6 +207,12 @@ export function eclater(t: number): void {
   for (const m of morceaux) m.groupe.position.copy(m.centre).multiplyScalar(t * 1.2);
 }
 
+/** t de 0 (pièce entière) à 1 (tout coupé) : le plan descend à travers la pièce, qui se voit alors en coupe. */
+export function couper(t: number): void {
+  coupe = Math.max(0, Math.min(1, t));
+  planCoupe.constant = coupe === 0 ? 1e6 : (taille / 2) * (1 - 2 * coupe);
+}
+
 function choisir(x: number, y: number): void {
   if (!hote || !rendu) return;
   const r = hote.getBoundingClientRect(), p = new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
@@ -221,7 +232,7 @@ export function fermerVue(): void {
   mainPrec = null; ecartPrec = 0;
   liberer();
   morceaux = [];
-  zoom = 1; ecl = 0;   // la pièce suivante s'ouvre assemblée, à la bonne taille
+  zoom = 1; ecl = 0; coupe = 0; planCoupe.constant = 1e6;   // la pièce suivante s'ouvre assemblée, à la bonne taille
   rendu?.forceContextLoss();   // sans cela chaque ouverture garde un contexte WebGL (16 au plus, le cylindre finirait par perdre le sien)
   rendu?.dispose();
   rendu = null;

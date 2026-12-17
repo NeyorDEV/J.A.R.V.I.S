@@ -11,6 +11,11 @@ Règles strictes :
 - une fonction build() sans argument renvoie un seul trimesh.Trimesh fermé (watertight), une seule pièce si possible.
 - un nombre d'éléments (dents, trous, branches) est une constante entière, sans point décimal.
 - respecte exactement les cotes données dans la demande ; chaque constante déclarée doit changer la forme quand on la modifie.
+- une constante peut être bornée par un commentaire sur sa ligne : `LARGEUR = 40.0  # plage 20-80` (mm). Fais-le quand certaines valeurs casseraient la pièce.
+- les dimensions dérivées se calculent dans build() à partir des constantes, jamais en dur : un curseur ne doit pas casser la pièce.
+- assemblage de plusieurs pièces : `import assemblage` fournit des contraintes qui suivent les cotes : poser_sur(piece, base, jeu=0.0), centrer_sur(piece, ref, axes="xy"),
+  coaxial(piece, ref, axe="z"), a_cote(piece, ref, axe="x", jeu=0.2), placer(piece, x, y, z), fusionner([pieces]) ; chacune rend une copie déplacée. Un JEU de 0,2 mm entre pièces mobiles
+  est une constante. Rends fusionner([...]) à la fin de build().
 - pas de print, pas de main. Réponds avec le code seul dans un bloc ```python."""
 
 CONSIGNE_QUESTIONS = """Tu prépares la modélisation 3D d'un objet. Décide si une cote ESSENTIELLE manque (une cote que tu ne peux pas

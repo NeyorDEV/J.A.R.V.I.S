@@ -2,6 +2,10 @@
 
 ## Non publié
 
+- **Atelier 3D** : bibliothèque de pièces vérifiées (vis, écrou, rondelle, entretoise, engrenage, boîtier) : sans cote dans la demande, la pièce sort sans appel au modèle ; avec des cotes, elle sert de base au modèle. Le modèle juge des rendus de la pièce d'après la demande et la corrige une fois. Cotes bornées par le modèle (`# plage 20-80`). « Importe le fichier x.stl » (Téléchargements, Documents, Bureau), « coupe la pièce » (plan de coupe, curseur COUPE), « est-ce que la pièce est imprimable ? » (surplombs et meilleure pose), « donne-moi les dimensions de la pièce », « fais comme le boîtier mais plus grand » (copie d'une pièce déjà faite).
+- **Atelier 3D (suite)** : export 3MF (« exporte la pièce en 3MF », bouton du panneau) ; vraies contraintes d'assemblage pour les scripts (`import assemblage` : poser_sur, centrer_sur, coaxial, a_cote, fusionner), qui suivent les cotes ; « scanne cet objet en organique » : une photo envoyée, après accord, à un service externe (Hugging Face TripoSR) pour les formes libres, importée comme un STL (jamais essayé en vrai).
+- **Anglais** : les ~30 commandes les plus courantes (lumières, minuteurs, météo, musique, volume, heure, capture, applications…) et toutes les phrases de l'aide sont comprises sans appel à Gemini (`core/commandes_en.py`) ; les autres passent toujours par la traduction.
+- **HUD** : « éteins le PC », « redémarre », « veille », « verrouille », « vide la corbeille » annoncent leur sous-catégorie au cylindre (en anglais, il tombait sur « Volume »).
 - **Cylindre** : l'« orbe » devient « cylindre » partout dans le code (fichiers `cylindre.ts`, `cylindre_themes.ts`, `hud/cylindre_etat.ts`, ids du HUD, `speech.parler(cylindre=…)`) ; la page téléphone garde son orbe, et les réglages déjà enregistrés sont conservés.
 - **Chargement** : les conduits sortent du disque de l'orbe en fondu au lieu d'être coupés net. Titre « 24 HEURES » du HUD traduit en anglais.
 

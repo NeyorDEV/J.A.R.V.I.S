@@ -83,9 +83,10 @@ async def demander_echelle(effets) -> str:
     return (await effets.demander(q) or "").strip()
 
 
-async def scanner(cam, effets, vues: int = 5, delai_s: int = 120, encoder=en_jpeg, horloge=time.monotonic, dormir=asyncio.sleep) -> list[bytes]:
-    """4 à 6 photos nettes, immobiles et d'angles différents. Au délai : celles déjà prises si 4 au moins, sinon ScanImpossible."""
-    vues = max(VUES_MIN, min(VUES_MAX, vues))
+async def scanner(cam, effets, vues: int = 5, delai_s: int = 120, encoder=en_jpeg, horloge=time.monotonic, dormir=asyncio.sleep, une_photo: bool = False) -> list[bytes]:
+    """4 à 6 photos nettes, immobiles et d'angles différents. Au délai : celles déjà prises si 4 au moins, sinon ScanImpossible. `une_photo` : une seule (modèle organique)."""
+    vues = 1 if une_photo else max(VUES_MIN, min(VUES_MAX, vues))
+    minimum = 1 if une_photo else VUES_MIN
     if not cam.ouvrir():
         raise ScanImpossible("Je n'arrive pas à ouvrir la caméra : une autre application l'utilise peut-être.")
     effets.diffuser({"camera": True})
@@ -97,7 +98,7 @@ async def scanner(cam, effets, vues: int = 5, delai_s: int = 120, encoder=en_jpe
         effets.parler("Montrez-moi l'objet, bien en face, et tenez-le immobile.")
         while len(photos) < vues:
             if horloge() > fin:
-                if len(photos) >= VUES_MIN:
+                if len(photos) >= minimum:
                     break
                 raise ScanImpossible("Délai écoulé : je n'ai pas pu prendre assez de photos nettes.")
             img = await asyncio.to_thread(cam.lire)

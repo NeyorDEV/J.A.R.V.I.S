@@ -40,6 +40,22 @@ class Projets:
         (self.racine / choisi).mkdir(parents=True)
         return choisi
 
+    def chercher(self, mots: str) -> str | None:
+        """Projet dont le nom contient tous les mots dits (« boîtier » -> boitier-2) ; le plus récent s'il y en a plusieurs ; None sinon."""
+        voulus = set(re.findall(r"[a-z0-9]+", unicodedata.normalize("NFD", mots.lower()).encode("ascii", "ignore").decode())) - {"de", "du", "des", "la", "le", "les", "l", "d"}
+        if not voulus:
+            return None
+        faits = [(f.stat().st_mtime, f.parent.name) for f in self.racine.glob("*/v*.json") if voulus <= set(f.parent.name.split("-"))]
+        return max(faits)[1] if faits else None
+
+    def dupliquer(self, source: str, nom: str) -> str:
+        """Nouveau projet dont la version 1 est la dernière version de `source` (la source n'est pas touchée)."""
+        code, stl = self.lire(source)
+        stats = self.versions(source)[-1]["stats"]
+        projet = self.creer(nom)
+        self.enregistrer(projet, code, stl, stats)
+        return projet
+
     def dernier(self) -> str | None:
         """La pièce modifiée le plus récemment (pour « ouvre l'atelier » après un redémarrage)."""
         faits = [(f.stat().st_mtime, f.parent.name) for f in self.racine.glob("*/v*.json")]
@@ -75,13 +91,18 @@ class Projets:
         stats = json.loads((self._dossier(projet) / f"v{n:02d}.json").read_text(encoding="utf-8"))["stats"]
         return self.enregistrer(projet, code, stl, stats)
 
-    def exporter(self, projet: str, n: int, dossier: Path) -> Path:
-        """Copie le STL ; ne remplace jamais un fichier existant (suffixe -2, -3…)."""
+    def exporter(self, projet: str, n: int, dossier: Path, format: str = "stl") -> Path:
+        """Copie le STL (ou le convertit en 3MF) ; ne remplace jamais un fichier existant (suffixe -2, -3…)."""
         _, stl = self.lire(projet, n)
         dossier = Path(dossier)
         dossier.mkdir(parents=True, exist_ok=True)
-        dest, i = dossier / f"{projet}-v{n}.stl", 2
+        ext = "3mf" if format == "3mf" else "stl"
+        dest, i = dossier / f"{projet}-v{n}.{ext}", 2
         while dest.exists():
-            dest, i = dossier / f"{projet}-v{n}-{i}.stl", i + 1
-        shutil.copyfile(stl, dest)
+            dest, i = dossier / f"{projet}-v{n}-{i}.{ext}", i + 1
+        if ext == "3mf":
+            from module.atelier_3mf import ecrire_3mf
+            ecrire_3mf(stl, dest)
+        else:
+            shutil.copyfile(stl, dest)
         return dest

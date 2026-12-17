@@ -109,8 +109,8 @@ def test_commande_anglaise_traduite_en_francais(langue, monkeypatch):
     faux = _FauxClient("Ma journée")
     _brancher(monkeypatch, faux)
     langue.definir("en")
-    assert asyncio.run(langue.commande_en_francais("my day")) == "Ma journée"
-    assert asyncio.run(langue.commande_en_francais("my day")) == "Ma journée" and len(faux.appels) == 1   # 2e fois : cache
+    assert asyncio.run(langue.commande_en_francais("how does my afternoon look")) == "Ma journée"
+    assert asyncio.run(langue.commande_en_francais("how does my afternoon look")) == "Ma journée" and len(faux.appels) == 1   # 2e fois : cache
     prompt = faux.appels[0][2].system_instruction
     assert "PRIORITY examples" in prompt and "Ouvre le coffre-fort" in prompt and "Monte le volume" in prompt   # exemples de l'aide + exemples prioritaires
     assert asyncio.run(langue.commande_en_francais("Monte le volume")) == "Monte le volume" and len(faux.appels) == 1   # déjà français : pas d'appel
@@ -119,12 +119,12 @@ def test_commande_anglaise_traduite_en_francais(langue, monkeypatch):
 def test_commande_inchangee_en_francais_et_apres_echec(langue, monkeypatch):
     faux = _FauxClient("x", erreurs_avant=5)
     _brancher(monkeypatch, faux)
-    assert asyncio.run(langue.commande_en_francais("open the vault")) == "open the vault" and not faux.appels   # langue fr : rien n'est fait
+    assert asyncio.run(langue.commande_en_francais("unlock the secret chest")) == "unlock the secret chest" and not faux.appels   # langue fr : rien n'est fait
     langue.definir("en")
-    assert asyncio.run(langue.commande_en_francais("open the vault")) == "open the vault" and len(faux.appels) == 2   # 2 essais puis la phrase d'origine
+    assert asyncio.run(langue.commande_en_francais("unlock the secret chest")) == "unlock the secret chest" and len(faux.appels) == 2   # 2 essais puis la phrase d'origine
     faux.erreurs = 1
     faux.texte = "Ouvre le coffre-fort"
-    assert asyncio.run(langue.commande_en_francais("open the vault please")) == "Ouvre le coffre-fort"   # la seconde chance réussit
+    assert asyncio.run(langue.commande_en_francais("unlock the secret chest please")) == "Ouvre le coffre-fort"   # la seconde chance réussit
 
 
 def test_reponse_traduite_et_deja_anglaise_laissee(langue, monkeypatch):
@@ -320,3 +320,11 @@ def test_relanceur_ferme_la_console_start_bat_mais_pas_un_autre_cmd(tmp_path):
     finally:
         for p in (console, autre):
             p.kill()
+
+
+def test_commande_courante_ne_passe_pas_par_gemini(langue, monkeypatch):
+    faux = _FauxClient("ne doit pas servir")
+    _brancher(monkeypatch, faux)
+    langue.definir("en")
+    assert asyncio.run(langue.commande_en_francais("my day")) == "Ma journée" and asyncio.run(langue.commande_en_francais("open the vault")) == "Ouvre le coffre-fort"
+    assert not faux.appels

@@ -257,6 +257,9 @@ async def commande_en_francais(texte: str) -> str:
     """Mode anglais : commande dite en anglais -> la phrase française que comprennent les resolvers (Gemini rapide, avec les commandes de l'aide en exemples ; cache). Sinon le texte inchangé."""
     if _langue != "en" or not texte or not texte.strip() or parait_francais(texte):
         return texte
+    from core import commandes_en
+    if (local := commandes_en.en_local(texte)) is not None:   # commandes courantes : aucun appel à Gemini
+        return local
     cle = "cmd:" + texte.strip().lower()
     with _verrou:
         trouve = _charger_cache().get(cle)

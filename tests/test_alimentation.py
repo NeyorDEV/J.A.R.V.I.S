@@ -107,3 +107,14 @@ def test_les_routines_laissent_passer_les_arrets_programmes():
     from module.routines import resoudre_routines
     for phrase in ("Éteins le PC dans 5 minutes", "Redémarre le PC", "Mets le PC en veille", "Vide la corbeille"):
         assert asyncio.run(resoudre_routines(phrase)) is None, phrase
+
+
+
+@pytest.mark.parametrize("phrase,sous", [
+    ("éteins le PC", "Arrêt"), ("redémarre le PC", "Redémarrage"), ("mets le PC en veille", "Veille"),
+    ("annule l'arrêt", "Annuler"), ("verrouille le PC", "Verrouiller"), ("vide la corbeille", "Corbeille")])
+def test_annonce_la_sous_categorie_au_hud(pc, monkeypatch, phrase, sous):
+    annonces = []
+    monkeypatch.setattr(al.module_catalogue, "annoncer", lambda cat, s=None: annonces.append((cat, s)))
+    asyncio.run(al.resoudre_alimentation(phrase))
+    assert annonces == [("SYSTÈME", sous)]

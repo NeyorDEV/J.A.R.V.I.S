@@ -30,6 +30,7 @@ _VEUX = re.compile(r"(?:je voudrais|j'aimerais|je veux|il me faut|j'ai besoin d'
 _PREFIXE_3D = re.compile(r"^(?:un|une)\s+(?:(?:modele|fichier)\s+(?:3d|stl)|stl|modelisation(?:\s+3d)?)\s+(?:(?:de|du|pour)\s+|d')")
 _PUIS_MODELISE = re.compile(r"^(?P<objet>.*\b3d\b.*?),\s*modelise[\s-](?:le|la)(?:[\s-]moi)?$")
 _SCAN = re.compile(r"^(?:me\s+)?(?:scan|scanne|scanner|numerise|numeriser)(?:[\s-]+moi)?\s+(?:(?:cet|cette|ce|mon|ma)\s+(?:objet|piece)\b|l'\s*(?:objet|piece)\b|ca en 3d\b)|^regarde ce que je te montre$")
+_SCAN_ORGA = re.compile(r"^(?:me\s+)?(?:scan|scanne|scanner|numerise|numeriser|modelise|modeliser)(?:[\s-]+moi)?\s+(?:cet objet|cette piece|ca|l'objet)\s+(?:en\s+(?:organique|forme libre|detail)|par photo|avec l'ia)$")
 _CANON = re.compile(r"^\s*atelier\s*:\s*(?P<objet>.+)$", re.S)   # phrase canonique (routeur d'intentions, action atelier_task)
 _ARRETE = re.compile(r"^(?:arrete|stoppe|stop|coupe|annule|interromps)\s+(?:l'\s*atelier|la modelisation|le scan)(?: 3d| en cours)?$")
 # Pièce en cours seulement
@@ -42,6 +43,14 @@ _FERME = re.compile(r"^(?:ferme|quitte)\s+(?:l'\s*atelier(?: 3d)?|la modelisatio
 # « mets la cote 2 à 30 » (numéro affiché dans le HUD) ou « mets la longueur de la tige à 30 » : sans appel au modèle
 _REGLE = re.compile(r"^(?:mets|passe|regle|change|modifie)\s+(?:la\s+cote\s+(?:numero\s+)?(?P<num>\d{1,2}|une|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)"
                     r"|(?:la|le|les|l')\s*(?P<nom>.+?))\s+a\s+(?P<val>\d+(?:[.,]\d+)?)\s*(?P<unite>mm|millimetres?|cm|centimetres?)?$")
+_EXPORTE_3MF = re.compile(r"^exporte[rz]?(?:[\s-]+moi)?(?:\s+la piece|\s+le modele(?: 3d)?)?\s+en\s+(?:3mf|3 mf|trois mf|trois m f)$")
+_IMPORTE = re.compile(r"^(?:importe|charge|ouvre)(?:-moi)?\s+(?:le\s+|mon\s+)?(?:fichier\s+|modele\s+)?(?P<nom>.+?)(?:\.stl|\s+stl)$")
+_IMPRIMABLE = re.compile(r"^(?:est-ce que\s+)?(?:(?:la piece|le modele|c'est)\s+(?:est\s+)?imprimable|(?:la piece|le modele)\s+est[- ](?:il|elle)\s+imprimable"
+                         r"|analyse\s+(?:l'impression|l'imprimabilite)(?:\s+de la piece)?|(?:je peux|peut-on)\s+imprimer\s+(?:la piece|le modele|ca))$")
+_DIMENSIONS = re.compile(r"^(?:mesure\s+(?:la piece|le modele)|(?:donne(?:-moi)?|quelles sont)\s+les dimensions de\s+(?:la piece|le modele)|quelle est la taille de\s+(?:la piece|le modele))$")
+_COUPE = re.compile(r"^(?:coupe|sectionne)\s+(?:la piece|le modele)(?:\s+en deux|\s+a\s+(?P<pct>\d{1,3})\s*(?:%|pour ?cent))?$")
+_SANS_COUPE = re.compile(r"^(?:enleve|retire|supprime|annule|ferme)\s+la coupe$")
+_COMME = re.compile(r"^(?:fais|refais|cree|modelise)(?:-moi)?\s+comme\s+(?:le |la |l'|mon |ma )?(?P<nom>.+?)\s+(?:d'hier\s+|de tout a l'heure\s+|de l'autre jour\s+)?(?:mais|avec|sauf)\s+(?P<objet>.+)$")
 _NOMBRES = {"un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "neuf": 9, "dix": 10}
 _en_cours: set = set()
 
@@ -65,6 +74,45 @@ async def _travail(demande: str, projet: str | None) -> None:
         parole.parler(f"L'atelier a rencontré une erreur ({cause}){nom_virgule()}.")
 
 
+async def _travail_import(chemin) -> None:
+    from module import atelier_effets as ef
+    from module.atelier_projets import Projets
+    try:
+        py = await ef.preparer_env()
+        if py is None:
+            parole.parler("Sans l'environnement isolé, je ne peux pas ouvrir de pièce.")
+            return
+        r = await atelier.importer(chemin, ef.EffetsReels(py), Projets(ef.racine()))
+        parole.parler(r["message"])
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        print(f"[ATELIER] Erreur import : {e}")
+        parole.parler(f"L'import a rencontré une erreur ({type(e).__name__}){nom_virgule()}.")
+
+
+def _importer(nom: str) -> str:
+    """Cherche le STL dans Téléchargements, Documents et Bureau, puis l'importe en tâche de fond."""
+    from core.dossiers import dossier_connu
+    from module import atelier_import as imp
+    from pathlib import Path
+    dossiers = [Path(d) for n in ("téléchargements", "documents", "bureau") if (d := dossier_connu(n))]
+    chemin = imp.trouver_fichier(nom, dossiers)
+    if chemin is None:
+        return f"Je ne trouve pas de fichier STL « {nom} » dans vos Téléchargements, Documents ou Bureau{nom_virgule()}."
+    tache = asyncio.create_task(_travail_import(chemin))
+    atelier.suivre(tache)
+    _en_cours.add(tache)
+    tache.add_done_callback(_en_cours.discard)
+    return f"Très bien{nom_virgule()}, j'ouvre {chemin.name}."
+
+
+def _stats_courantes(projet: str) -> dict:
+    from module import atelier_effets as ef
+    from module.atelier_projets import Projets
+    return Projets(ef.racine()).versions(projet)[-1]["stats"]
+
+
 async def _travail_scan() -> None:
     from module import atelier_effets as ef
     from module.atelier_projets import Projets
@@ -81,6 +129,41 @@ async def _travail_scan() -> None:
     except Exception as e:  # noqa: BLE001
         print(f"[ATELIER] Erreur scan : {e}")
         parole.parler(f"Le scan a rencontré une erreur ({type(e).__name__}){nom_virgule()}.")
+
+
+async def _travail_organique() -> None:
+    from module import atelier_effets as ef
+    from module.atelier_projets import Projets
+    from module.atelier_scan import ScanImpossible, WebcamCV, scanner
+    try:
+        py = await ef.preparer_env()
+        if py is None:
+            parole.parler("Sans l'environnement isolé, je ne peux pas générer de pièce.")
+            return
+        effets = ef.EffetsReels(py)
+        if not await ef.oui_non("Pour modéliser une forme libre, j'envoie UNE photo de l'objet à un service externe, Hugging Face TripoSR. La photo quitte le PC. D'accord ?"):
+            parole.parler(f"Très bien{nom_virgule()}, rien n'est envoyé.")
+            return
+        try:
+            photos = await scanner(WebcamCV(), effets, une_photo=True)
+        except ScanImpossible as e:
+            parole.parler(str(e))
+            return
+        r = await atelier.organique(photos[0], effets, Projets(ef.racine()))
+        parole.parler(r["message"])
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        print(f"[ATELIER] Erreur modèle organique : {e}")
+        parole.parler(f"Le modèle organique a rencontré une erreur ({type(e).__name__}){nom_virgule()}.")
+
+
+def _lancer_organique_en_tache() -> str:
+    tache = asyncio.create_task(_travail_organique())
+    atelier.suivre(tache)
+    _en_cours.add(tache)
+    tache.add_done_callback(_en_cours.discard)
+    return f"Très bien{nom_virgule()}, je vous demande d'abord l'accord pour l'envoi de la photo."
 
 
 def _lancer_scan_en_tache() -> str:
@@ -181,6 +264,23 @@ def _commande_piece(t: str) -> str | None:
         return None
     if m := _REGLE.match(t):
         return _regler_cote(m, projet)
+    if _IMPRIMABLE.match(t):
+        _annoncer()
+        return atelier.phrase_impression(_stats_courantes(projet))
+    if _DIMENSIONS.match(t):
+        _annoncer()
+        return atelier.phrase_dimensions(_stats_courantes(projet))
+    if (_COUPE.match(t) or _SANS_COUPE.match(t)):
+        from core.web_bridge import diffuser_web_sync
+        m = _COUPE.match(t)
+        valeur = 0.0 if m is None else min(100, int(m.group("pct"))) / 100 if m.group("pct") else 0.5
+        _annoncer()
+        diffuser_web_sync({"action": "atelier_etat", "coupe": valeur})
+        return f"Pièce coupée{nom_virgule()}." if valeur else f"Coupe retirée{nom_virgule()}."
+    if _EXPORTE_3MF.match(t):
+        _annoncer()
+        _tache_hud({"type": "atelier_export", "projet": projet, "format": "3mf"})
+        return f"J'exporte la pièce en 3MF{nom_virgule()}."
     if _EXPORTE.match(t):
         _annoncer()
         _tache_hud({"type": "atelier_export", "projet": projet})
@@ -222,13 +322,33 @@ async def resoudre_atelier(cmd: str):
             return None
         atelier.arreter()
         return f"J'interromps l'atelier{nom_virgule()}."
+    if _SCAN_ORGA.match(reste):
+        if (refus := _occupation()) is not None:
+            return refus
+        _annoncer()
+        return _lancer_organique_en_tache()
     if _SCAN.match(reste):
         if (refus := _occupation()) is not None:
             return refus
         _annoncer()
         return _lancer_scan_en_tache()
+    if m := _IMPORTE.match(reste):
+        if (refus := _occupation()) is not None:
+            return refus
+        _annoncer()
+        return _importer(m.group("nom"))
     if (reponse := _commande_piece(reste)) is not None:
         return reponse
+    if m := _COMME.match(reste):   # « fais comme le boîtier d'hier mais plus grand » : copie d'une pièce déjà faite, puis modification
+        from module import atelier_effets as ef
+        from module.atelier_projets import Projets
+        projets = Projets(ef.racine())
+        if (source := projets.chercher(m.group("nom"))) is not None:
+            if (refus := _occupation()) is not None:
+                return refus
+            atelier.projet_courant = nouveau = projets.dupliquer(source, source)
+            _annoncer()
+            return _lancer_en_tache(objet(m), nouveau)
 
     demande, projet = None, None
     if canon:

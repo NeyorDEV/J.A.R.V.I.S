@@ -13,6 +13,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from module import atelier_bibliotheque as bibliotheque
 from module import atelier_script as sc
 from module.atelier_prompts import CONSIGNE_CODE, CONSIGNE_QUESTIONS
 from module.atelier_projets import Projets, nettoyer_nom
@@ -161,8 +162,23 @@ def cotes_normalisees(demande: str) -> str:
 async def modeliser(demande: str, effets, projets: Projets, images=None) -> dict:
     """Demande -> questions éventuelles -> script -> STL -> nouveau projet (version 1)."""
     etat = _Etat(effets)
+    base = None if images else bibliotheque.trouver(demande)
+    if base and not re.search(r"\d", demande):   # pièce classique sans cote : la version éprouvée, sans appel au modèle
+        etat.etape("Pièce de la bibliothèque")
+        dossier = Path(tempfile.mkdtemp(prefix="atelier_"))
+        res = await asyncio.to_thread(effets.executer, base[1], dossier)
+        try:
+            if res.ok:
+                projet = projets.creer(base[0])
+                n = projets.enregistrer(projet, base[1], res.stl, res.stats)
+                etat.projet = projet
+                etat.etape("Pièce prête", etat="fait", phase="atelier")
+                return {"ok": True, "projet": projet, "version": n, "sur": True, "message": f"Pièce prête : {projet}, version de la bibliothèque. Dites « mets la cote 1 à … » pour l'ajuster."}
+        finally:
+            shutil.rmtree(dossier, ignore_errors=True)
     demande, nom = await _questions(demande, effets, etat, images)
-    code, res, dossier = await _generer(f"Objet : {demande}{cotes_normalisees(demande)}", effets, etat, images)
+    ajout = f"\nBase éprouvée, à adapter aux cotes demandées (garde sa structure) :\n```python\n{base[1]}```" if base else ""
+    code, res, dossier = await _generer(f"Objet : {demande}{cotes_normalisees(demande)}{ajout}", effets, etat, images)
     if dossier is None:
         return {"ok": False, "projet": "", "version": 0, "message": f"Je n'ai pas réussi à modéliser : {res.erreur}"}
     try:
@@ -233,6 +249,12 @@ async def lancer(demande: str, effets, projets: Projets, projet: str | None = No
                 if a["tours"]:
                     r["version"] = projets.versions(piece)[-1]["n"]
                     r["message"] += f" Comparé aux photos en {a['tours']} tour{'s' if a['tours'] > 1 else ''}" + (", conforme." if a["conforme"] else ".")
+            elif not r.get("sur"):   # pièce écrite par le modèle : il juge des rendus d'après la demande, puis corrige une fois si besoin
+                from module import atelier_comparer
+                a = await atelier_comparer.affiner(piece, [], effets, projets, tours=2, demande=demande)
+                if a["tours"]:
+                    r["version"] = projets.versions(piece)[-1]["n"]
+                    r["message"] += " Vérifiée sur des rendus" + (", conforme." if a["conforme"] else ", corrigée.")
         return r
     except Abandon:
         return {"ok": False, "projet": "", "version": 0, "message": "Très bien, j'abandonne la modélisation."}
@@ -241,6 +263,73 @@ async def lancer(demande: str, effets, projets: Projets, projet: str | None = No
         if not suivie:
             _tache = None
         effets.diffuser(etat_atelier(piece, projets) if piece else {"actif": False, "phase": "echec", "etapes": [], "projet": ""})
+
+
+async def importer(chemin: Path, effets, projets: Projets, nom: str | None = None, max_triangles: int | None = None) -> dict:
+    """« importe le fichier x.stl » : le maillage devient un projet (version 1), affichable, éclatable, exportable ; pas de cote réglable."""
+    global projet_courant
+    from module import atelier_import as imp
+    try:
+        code = await asyncio.to_thread(imp.code_depuis_stl, chemin, max_triangles or imp.MAX_TRIANGLES)
+    except (imp.ImportImpossible, OSError) as e:
+        return {"ok": False, "projet": "", "version": 0, "message": str(e) if isinstance(e, imp.ImportImpossible) else "Je n'arrive pas à lire ce fichier."}
+    dossier = Path(tempfile.mkdtemp(prefix="atelier_"))
+    try:
+        res = await asyncio.to_thread(effets.executer, code, dossier)
+        if not res.ok:
+            return {"ok": False, "projet": "", "version": 0, "message": f"Ce fichier n'est pas utilisable : {res.erreur}"}
+        projet = projets.creer(nettoyer_nom(nom or Path(chemin).stem))
+        n = projets.enregistrer(projet, code, res.stl, res.stats)
+    finally:
+        shutil.rmtree(dossier, ignore_errors=True)
+    projet_courant = projet
+    effets.diffuser(etat_atelier(projet, projets))
+    return {"ok": True, "projet": projet, "version": n, "message": f"Fichier importé : {projet}. Vous pouvez le tourner, l'éclater, le couper et l'exporter."}
+
+
+async def organique(photo: bytes, effets, projets: Projets) -> dict:
+    """Une photo -> maillage 3D par le service externe (atelier_image3d) -> projet importé. L'accord de l'utilisateur est demandé AVANT, par l'appelant."""
+    from module import atelier_image3d as i3d
+    try:
+        stl = await asyncio.to_thread(effets.image_vers_stl, photo)
+    except i3d.Image3DImpossible as e:
+        return {"ok": False, "projet": "", "version": 0, "message": str(e)}
+    try:
+        r = await importer(stl, effets, projets, nom="objet-organique", max_triangles=MAX_TRIANGLES_ORGANIQUE)
+    finally:
+        Path(stl).unlink(missing_ok=True)
+    if r["ok"]:
+        r["message"] = "Modèle organique prêt, fait par un service externe d'après votre photo : forme approximative, sans cote réglable. Vous pouvez le tourner, le couper et l'exporter."
+    return r
+
+
+MAX_TRIANGLES_ORGANIQUE = 60000
+
+
+def phrase_dimensions(stats: dict) -> str:
+    d = stats.get("dims") or []
+    if len(d) != 3:
+        return "Je n'ai pas les dimensions de cette pièce."
+    return f"La pièce mesure {d[0]:.1f} par {d[1]:.1f} par {d[2]:.1f} millimètres, pour {stats.get('volume', 0) / 1000:.1f} centimètres cubes."
+
+
+def phrase_impression(stats: dict) -> str:
+    """Verdict d'impression 3D FDM d'après les mesures du runner : surplombs (> 45°), meilleure pose, taille, pièces séparées."""
+    imp = stats.get("impression")
+    if not imp:
+        return "Je n'ai pas cette analyse pour cette version : changez une cote pour la refaire."
+    pct, mieux, pose = imp["surplomb_pct"], imp["meilleure_pct"], imp["meilleure"]
+    if pct < 5:
+        verdict = f"Imprimable telle quelle, sans supports : {pct} pour cent de surplomb."
+    elif mieux < pct - 2:
+        verdict = f"Mieux vaut la poser {pose} : {mieux} pour cent de surplomb au lieu de {pct}."
+    else:
+        verdict = f"Prévoyez des supports : {pct} pour cent de la surface surplombe à plus de 45 degrés."
+    if max(stats.get("dims") or [0]) > 220:
+        verdict += " Elle dépasse 220 millimètres : vérifiez la taille de votre plateau."
+    if stats.get("pieces", 1) > 1:
+        verdict += f" Elle est en {stats['pieces']} morceaux séparés : ils s'impriment chacun à part."
+    return verdict
 
 
 STL_MAX_OCTETS = 5_000_000   # au-delà, le STL n'est pas envoyé au HUD (message trop lourd) ; il reste exportable
@@ -254,10 +343,12 @@ def etat_atelier(projet: str, projets: Projets, version: int | None = None) -> d
     stats = next((v["stats"] for v in versions if v["n"] == n), {})
     entiers, lues = sc.constantes_entieres(code), sc.constantes_lues(code)
     taille = stl.stat().st_size
+    plages = sc.lire_plages(code)
     return {
-        "actif": False, "phase": "atelier", "projet": projet, "version": n,
+        "actif": False, "phase": "atelier", "projet": projet, "version": n, "impression": stats.get("impression"),
         "versions": [{"n": v["n"], "date": v["date"]} for v in versions],
-        "cotes": {k: {"valeur": v, "min": 1 if k in entiers else round(max(0.1, v / 3), 3), "max": round(min(sc.COTE_MAX, v * 3), 3), "entier": k in entiers}
+        "cotes": {k: {"valeur": v, "min": plages[k][0] if k in plages else 1 if k in entiers else round(max(0.1, v / 3), 3),
+                      "max": plages[k][1] if k in plages else round(min(sc.COTE_MAX, v * 3), 3), "entier": k in entiers}
                   for k, v in sc.lire_constantes(code).items() if k in lues},
         "pieces": stats.get("pieces", 1), "dims": stats.get("dims", []), "volume": stats.get("volume", 0),
         "stl_b64": base64.b64encode(stl.read_bytes()).decode("ascii") if taille <= STL_MAX_OCTETS else "",

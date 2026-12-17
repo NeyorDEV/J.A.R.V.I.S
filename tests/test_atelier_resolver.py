@@ -113,3 +113,44 @@ def test_routeur_d_intentions_traduit_tache_atelier():
 def test_action_json_atelier_task_connue():
     from core import module_catalogue, traitement  # noqa: F401
     assert module_catalogue.ACTION_VERS_CATEGORIE["atelier_task"] == ("CRÉATION", "Projet")
+
+
+# ── Commandes ajoutées : import, impression, dimensions, coupe, « fais comme » ──
+@pytest.mark.parametrize("phrase,regle,nom", [
+    ("importe le fichier support téléphone.stl", "_IMPORTE", "support telephone"), ("ouvre mon bracket stl", "_IMPORTE", "bracket"),
+    ("est-ce que la pièce est imprimable", "_IMPRIMABLE", None), ("analyse l'impression de la pièce", "_IMPRIMABLE", None), ("la pièce est-elle imprimable", "_IMPRIMABLE", None),
+    ("donne-moi les dimensions de la pièce", "_DIMENSIONS", None), ("mesure la pièce", "_DIMENSIONS", None),
+    ("coupe la pièce", "_COUPE", None), ("coupe la pièce à 30 %", "_COUPE", None), ("enlève la coupe", "_SANS_COUPE", None),
+    ("fais-moi comme le boîtier d'hier mais plus grand", "_COMME", "boitier"), ("fais comme le boîtier d'hier mais plus grand", "_COMME", "boitier"),
+])
+def test_nouvelles_phrases_reconnues(phrase, regle, nom):
+    t = res._norm(phrase)
+    m = getattr(res, regle).match(t)
+    assert m, phrase
+    if nom:
+        assert m.group("nom") == nom
+
+
+@pytest.mark.parametrize("phrase", ["coupe le son", "coupe la musique", "ouvre le fichier texte", "ouvre youtube", "importe mes contacts", "fais comme tu veux"])
+def test_les_autres_commandes_ne_sont_pas_prises(phrase):
+    t = res._norm(phrase)
+    assert not any(getattr(res, r).match(t) for r in ("_IMPORTE", "_IMPRIMABLE", "_DIMENSIONS", "_COUPE", "_SANS_COUPE", "_COMME"))
+
+
+@pytest.mark.parametrize("phrase", ["scanne cet objet en organique", "numérise cet objet en forme libre", "modélise-moi cet objet par photo"])
+def test_scan_organique_reconnu(phrase):
+    assert res._SCAN_ORGA.match(res._norm(phrase))
+
+
+def test_scan_organique_passe_avant_le_scan_normal(monkeypatch):
+    vus = []
+    monkeypatch.setattr(res, "_lancer_organique_en_tache", lambda: vus.append("orga") or "ok")
+    monkeypatch.setattr(res, "_occupation", lambda: None)
+    monkeypatch.setattr(res, "_annoncer", lambda: None)
+    assert run(res.resoudre_atelier("scanne cet objet en organique")) == "ok" and vus == ["orga"]
+
+
+def test_export_3mf_reconnu():
+    for p in ("exporte la pièce en 3MF", "exporte en 3mf", "exporte-moi le modèle en 3mf"):
+        assert res._EXPORTE_3MF.match(res._norm(p)), p
+    assert not res._EXPORTE_3MF.match(res._norm("exporte la pièce"))
