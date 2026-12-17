@@ -9,7 +9,7 @@
   width: 100vw;
   height: 100vh;
   object-fit: cover;
-  z-index: 0; /* Devant le fond noir, mais derrière l'Orbe et les widgets */
+  z-index: 0; /* Devant le fond noir, mais derrière le cylindre et les widgets */
   transform: scaleX(-1); /* Effet miroir vital pour l'intuition gestuelle */
   display: none;
   opacity: 0.45; /* Opacité idéale pour voir en transparence et garder les widgets lisibles */
@@ -24,7 +24,7 @@
   width: 100vw;
   height: 100vh;
   pointer-events: none; /* Laisse passer les clics de la souris réelle */
-  z-index: 10; /* Dessine par-dessus l'Orbe et le Globe mais sous certains modals */
+  z-index: 10; /* Dessine par-dessus le cylindre et le Globe mais sous certains modals */
   display: none;
 }
 

@@ -3,7 +3,7 @@
 // sans donnée, la pièce l'écrit. Quatre pièces par widget (deux de chaque côté), comme sur les maquettes validées.
 import { locale, nomJour, nomMois } from "../i18n/i18n";
 import { rafraichirPieces, type PieceDef } from "./eclate";
-import type { ContenuCylindre } from "../orb_cylindre";
+import type { ContenuCylindre } from "../cylindre";
 import { donnees, positionMusique } from "./donnees_widgets";
 import { lirePrevisions } from "../weather_vues";
 import { esc } from "../panels/pm_utils";

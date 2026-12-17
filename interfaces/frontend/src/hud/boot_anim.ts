@@ -1,11 +1,11 @@
 // Séquence d'initialisation (écran de chargement) : des données montent vers le cylindre, qui les redistribue par des
 // conduits holographiques (boot_conduits.ts) vers les modules éloignés ; chaque nom s'allume lettre après lettre. Le cylindre n'est pas redessiné
-// ici : c'est celui de l'orbe lui-même (son canvas, visible sous cet écran) : une bande monte avec la progression, à 100 %
+// ici : c'est celui du HUD lui-même (son canvas, visible sous cet écran) : une bande monte avec la progression, à 100 %
 // il se dresse tout entier, reste allumé un instant, puis se referme en disque de veille ; le HUD réel prend le relais.
 // Le temps de la séquence (« t », en secondes de conception) avance plus vite que le temps réel ; il s'arrête à
 // PORTE (100 %) tant que le serveur n'a pas répondu, puis la séquence se termine d'elle-même (rappel `fini`).
 
-import { orb } from "./orb_state";
+import { cylindre } from "./cylindre_etat";
 import { t as traduit } from "../i18n/i18n";
 import { bez, cl, conduit, lueur, socle, type Pt } from "./boot_conduits";
 
@@ -14,7 +14,7 @@ const VITESSE = 9.2 / 5;         // secondes de conception par seconde réelle (
 const PORTE = 4.4;               // la séquence attend ici (100 %) la connexion au serveur
 const REVELE = 8.5;              // le HUD réel apparaît en fondu (rappel `fini`) alors que le disque de veille se dessine
 const FIN = 9.2;
-const HF = 345, HB = 58;   // hauteur du cylindre de l'orbe ouvert, et de la bande pendant le chargement
+const HF = 345, HB = 58;   // hauteur du cylindre ouvert, et de la bande pendant le chargement
 const C = "80,165,255", GR = "120,255,190", WH = "235,248,255", BL = "70,150,255";
 const MODULES = ["VOIX", "VISION", "MÉMOIRE", "CERVEAU", "DOMOTIQUE", "RÉSEAU", "MUSIQUE"];
 // angle de chaque module sur le sol, autour du cylindre (0° à droite, 90° devant, 270° derrière)
@@ -47,9 +47,9 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
   let dpr = 1, w = 0, h = 0;
   let t = 0, ta = 0, connecte = false, termine = false, revele = false, msg = "";
   let dernier = performance.now(), attenteDepuis = -1;
-  let orbeOuvert = false, orbeFerme = false;
-  const orbCanvas = document.getElementById("orb-canvas") as HTMLCanvasElement | null;
-  if (orbCanvas) { orbCanvas.style.opacity = "0"; window.setTimeout(() => { orbCanvas.style.opacity = "1"; }, 300); }
+  let cylindreOuvert = false, cylindreFerme = false;
+  const cylindreCanvas = document.getElementById("cylindre-canvas") as HTMLCanvasElement | null;
+  if (cylindreCanvas) { cylindreCanvas.style.opacity = "0"; window.setTimeout(() => { cylindreCanvas.style.opacity = "1"; }, 300); }
 
   const taille = (): void => {
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -68,6 +68,20 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
     if ("letterSpacing" in g) lettres.letterSpacing = "0px";
   };
   const HALO_C = halo(C), HALO_GR = halo(GR);
+  // Couche de travail d'un conduit : son départ s'efface en fondu (il sort du disque du cylindre) au lieu d'être coupé net par le masque du cylindre
+  const couche = document.createElement("canvas");
+  const k = couche.getContext("2d")!;
+  const conduitFondu = (p: Pt[], fin: number, teinte: { col: string; halo: HTMLCanvasElement }, alpha: number, d: number, decalage: number): void => {
+    if (couche.width !== canvas.width || couche.height !== canvas.height) { couche.width = canvas.width; couche.height = canvas.height; }
+    k.setTransform(dpr, 0, 0, dpr, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = "source-over"; k.clearRect(0, 0, w, h);
+    k.globalCompositeOperation = "lighter";
+    conduit(k, p, fin, teinte, alpha, d, decalage, ta);
+    const [x0, y0] = p[0], [x1, y1] = bez(p, 0.2);
+    const fondu = k.createLinearGradient(x0, y0, x1, y1);
+    fondu.addColorStop(0, "rgba(0,0,0,1)"); fondu.addColorStop(1, "rgba(0,0,0,0)");
+    k.globalCompositeOperation = "destination-out"; k.fillStyle = fondu; k.fillRect(0, 0, w, h);
+    g.drawImage(couche, 0, 0, w, h);
+  };
   // nom d'un module : chaque lettre s'allume à son tour dans la lueur que le flux dépose
   const nomModule = (nom: string, x: number, y: number, px: number, rempli: number, col: string, a: number): void => {
     const lettresNom = [...traduit(nom)], ls = px * 0.28;
@@ -85,13 +99,13 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
   };
 
   function dessiner(): void {
-    // ── placement identique à celui de l'orbe : centre à la moitié de la largeur, base à 74 % de la hauteur
+    // ── placement identique à celui du cylindre : centre à la moitié de la largeur, base à 74 % de la hauteur
     const baseY = h * 0.74;
     const s = cl(Math.min((baseY - 130) / (HF + 50), w / 1000), 0.45, 1.6);
 
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
-    g.clearRect(0, 0, w, h);   // transparent : le fond et le cylindre sont ceux de l'orbe, dessous
+    g.clearRect(0, 0, w, h);   // transparent : le fond et le cylindre sont ceux du HUD, dessous
     const globale = 1 - seg(t, 8.7, 9.2);
     g.globalAlpha = globale;
 
@@ -100,12 +114,12 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
     const progA = 1 - seg(t, 4.6, 5.6), reseauA = 1 - seg(t, 4.8, 5.6);
     const lvl = fait ? 1 : pr;
 
-    // ── le vrai cylindre de l'orbe : bande qui monte avec la progression, dressé à 100 %, puis refermé en disque de veille
-    if (orb && !orbeOuvert && t < 7.4) { orbeOuvert = true; orb.setMenu(true); }
-    orb?.setMenuHauteur(t >= 7.4 ? 0 : fait && t >= 4.7 ? 1 : (HB / HF) * lvl);
-    if (!orbeFerme && t >= 7.4) { orbeFerme = true; orb?.setMenu(false); }
+    // ── le vrai cylindre du HUD : bande qui monte avec la progression, dressé à 100 %, puis refermé en disque de veille
+    if (cylindre && !cylindreOuvert && t < 7.4) { cylindreOuvert = true; cylindre.setMenu(true); }
+    cylindre?.setMenuHauteur(t >= 7.4 ? 0 : fait && t >= 4.7 ? 1 : (HB / HF) * lvl);
+    if (!cylindreFerme && t >= 7.4) { cylindreFerme = true; cylindre?.setMenu(false); }
 
-    // ── flux, en pixels écran. Mesures du cylindre de l'orbe : rayon et hauteur de la bande à l'échelle s
+    // ── flux, en pixels écran. Mesures du cylindre : rayon et hauteur de la bande à l'échelle s
     g.globalCompositeOperation = "lighter";
     const cx = w / 2, rx = 115 * s, bas = baseY - 15 * s, haut = bas - HB * s * lvl;
     const px = cl(Math.min(w / 80, h / 48), 11, 20);
@@ -139,7 +153,7 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
         // flaque de lumière écrasée sur le sol : c'est elle qui pose le module par terre
         const flaque = (r: number, alpha: number): void => { g.save(); g.translate(x, y); g.scale(1, 0.26); lueur(g, img, 0, 0, r, alpha); g.restore(); };
         if (pousse > 0) {
-          conduit(g, p, pousse, { col, halo: img }, reseauA, 16.5 * s * prof, i * 0.13, ta);
+          conduitFondu(p, pousse, { col, halo: img }, reseauA, 16.5 * s * prof, i * 0.13);
           const tete = bez(p, pousse);
           lueur(g, img, tete[0], tete[1], 14, reseauA * (ok ? 0.6 + 0.2 * Math.sin(ta * 3 + i) : 1));
           lueur(g, img, depart[0], depart[1], 12, 0.7 * reseauA);
@@ -185,8 +199,8 @@ export function demarrerAnimationBoot(canvas: HTMLCanvasElement, fini: () => voi
     message: (texte) => { msg = texte; },
     stop: () => {
       window.clearInterval(id); window.removeEventListener("resize", taille);
-      if (orbCanvas) orbCanvas.style.opacity = "";
-      orb?.setMenuHauteur(1); orb?.setMenu(false);
+      if (cylindreCanvas) cylindreCanvas.style.opacity = "";
+      cylindre?.setMenuHauteur(1); cylindre?.setMenu(false);
     },
   };
 }

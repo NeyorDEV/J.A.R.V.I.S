@@ -345,7 +345,7 @@
 /* ══════════════════════════════════════════════════════════════════════════════
    3. ORB CLOCK HUD — Upgraded with Orbitron, lighter glassmorphism
    ══════════════════════════════════════════════════════════════════════════════ */
-#orb-clock-hud {
+#cylindre-clock-hud {
   position: fixed !important;
   top: 18px !important;
   left: 50% !important;
@@ -365,7 +365,7 @@
 }
 
 /* Subtle scan sweep */
-#orb-clock-hud::before {
+#cylindre-clock-hud::before {
   content: '' !important;
   position: absolute !important;
   left: 0 !important;
@@ -385,7 +385,7 @@
 .hud-br { bottom: 3px; right: 3px; border-bottom: 1px solid rgba(0, 229, 255, 0.5); border-right: 1px solid rgba(0, 229, 255, 0.5); }
 
 /* Time with Orbitron */
-#orb-time-display {
+#cylindre-time-display {
   font-family: 'Orbitron', 'Courier New', monospace !important;
   font-size: 44px !important;
   font-weight: 900 !important;
@@ -455,7 +455,7 @@
   text-transform: uppercase !important;
 }
 
-#orb-date-display {
+#cylindre-date-display {
   font-family: 'Courier New', monospace !important;
   font-size: 9px !important;
   letter-spacing: 2px !important;
@@ -606,8 +606,8 @@
   height: 100%;
 }
 
-/* Override orb-clock-hud to fit the canvas and make it completely borderless and transparent */
-#orb-clock-hud {
+/* Override cylindre-clock-hud to fit the canvas and make it completely borderless and transparent */
+#cylindre-clock-hud {
   width: 380px;
   height: 95px;
   padding: 0 !important;
@@ -621,7 +621,7 @@
   align-items: center;
   justify-content: center;
 }
-#orb-clock-hud::before {
+#cylindre-clock-hud::before {
   display: none !important;
 }
 

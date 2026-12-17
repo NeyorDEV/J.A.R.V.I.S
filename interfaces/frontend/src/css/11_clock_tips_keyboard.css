@@ -69,7 +69,7 @@
   text-shadow: 0 0 5px var(--clock-glow);
 }
 
-/* ── CLOCK THEMES (Synchronized with JARVIS Orb) ── */
+/* ── CLOCK THEMES (Synchronized with JARVIS Cylindre) ── */
 /* Cyan Theme */
 .refined-clock-hud.theme-cyan {
   --clock-color: #00e5ff;
@@ -178,7 +178,7 @@
 
 /* ── CALQUE D'AIDE (liste des commandes) ───────────────────────────────────────
    Ce n'est PAS une modale : les vignettes de commandes flottent sur les bords et
-   l'orbe doit rester visible et cliquable au centre. Donc : pas de fond assombri,
+   le cylindre doit rester visible et cliquable au centre. Donc : pas de fond assombri,
    pas de z-index au-dessus du carrousel (sinon on ne peut plus le refermer), et
    pointer-events:none pour laisser passer les clics vers le HUD en dessous. */
 #help-overlay.visible,

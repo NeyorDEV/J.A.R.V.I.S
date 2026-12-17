@@ -363,7 +363,7 @@ async def resoudre_developpement(cmd):
         "modifie le style", "ajoute un bouton", "cree un bouton", "cree le bouton",
         "ajoute une commande", "cree un resolver", "cree un nouveau resolver",
         "developpe une fonctionnalite", "developpe un nouveau widget",
-        "ajoute un commentaire de test", "modifie l'orbe", "ajoute un effet",
+        "ajoute un commentaire de test", "modifie l'orbe", "modifie le cylindre", "ajoute un effet",
     ]
     # Les préfixes nus « ajoute … » / « cree … » ont été retirés : ils faisaient
     # entrer dans l'auto-modification du code des phrases du quotidien comme
@@ -373,7 +373,7 @@ async def resoudre_developpement(cmd):
     # préfixe accompagné d'un terme du domaine technique).
     _termes_techniques = (
         "code", "widget", "bouton", "resolver", "plugin", "fonctionnalite",
-        "orbe", "hud", "interface", "module", "script", "commande vocale",
+        "orbe", "cylindre", "hud", "interface", "module", "script", "commande vocale",
         "effet", "animation", "style", "css", "page",
     )
     _prefixe_dev = (t.startswith("modifie ") or t.startswith("ajoute ")

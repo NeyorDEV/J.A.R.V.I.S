@@ -11,7 +11,7 @@
       background-color: #050508 !important;
       overflow: hidden !important;
     }
-    body.loading > *:not(#boot-overlay):not(#orb-canvas) {
+    body.loading > *:not(#boot-overlay):not(#cylindre-canvas) {
       display: none !important;
     }
   </style>
@@ -106,12 +106,12 @@
     <canvas id="boot-canvas"></canvas>
   </div>
 
-    <canvas id="orb-canvas"></canvas>
+    <canvas id="cylindre-canvas"></canvas>
 
   <!-- Ambient Glow Background Auras -->
   <div class="ambient-glow-auras"></div>
 
-  <div id="orb-clock-hud">
+  <div id="cylindre-clock-hud">
     <div id="holo-clock-canvas-wrap"></div>
   </div>
     <!-- ══ BOUTON MIC (le « stop » se dit à la voix) ═══════════════════════════════════════════ -->
@@ -833,7 +833,7 @@
         <section class="settings-panel" data-panel="apparence">
           <header class="settings-panel-header">
             <h2>Apparence</h2>
-            <p>Couleur de l'orbe cylindre et des éléments lumineux de l'interface.</p>
+            <p>Couleur du cylindre et des éléments lumineux de l'interface.</p>
           </header>
           <div class="settings-card">
             <div class="settings-group">
@@ -845,8 +845,8 @@
               <div class="ha-hint">Interface, reconnaissance vocale, voix et réponses de JARVIS.</div>
             </div>
             <div class="settings-group">
-              <label for="settings-orb-style">Couleur</label>
-              <select id="settings-orb-style">
+              <label for="settings-cylindre-style">Couleur</label>
+              <select id="settings-cylindre-style">
                 <option value="cyan">Bleu JARVIS (par défaut)</option>
                 <option value="emerald">Émeraude</option>
                 <option value="amber">Ambre</option>
@@ -857,13 +857,13 @@
               <div class="ha-hint">S'applique tout de suite à toute l'interface de JARVIS.</div>
             </div>
             <div class="settings-group">
-              <label for="settings-orb-eco">Mode économe</label>
-              <select id="settings-orb-eco">
+              <label for="settings-cylindre-eco">Mode économe</label>
+              <select id="settings-cylindre-eco">
                 <option value="auto">Automatique (30 images/s si la fenêtre n'est pas active)</option>
                 <option value="1">Toujours (30 images/s, résolution réduite)</option>
                 <option value="0">Jamais (60 images/s)</option>
               </select>
-              <div class="ha-hint">Allège l'orbe pour ne pas gêner un jeu. Pour mesurer son coût : localStorage.setItem("jarvis-perf", "1") dans la console du HUD, puis recharger.</div>
+              <div class="ha-hint">Allège le cylindre pour ne pas gêner un jeu. Pour mesurer son coût : localStorage.setItem("jarvis-perf", "1") dans la console du HUD, puis recharger.</div>
             </div>
           </div>
         </section>

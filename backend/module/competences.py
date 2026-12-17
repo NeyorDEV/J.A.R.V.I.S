@@ -162,7 +162,7 @@ def _effet_hud_matrice(stop_event):
     import random
     import time
 
-    # Passer l'orbe en état thinking immédiatement pour l'animer à l'écran
+    # Passer le cylindre en état thinking immédiatement pour l'animer à l'écran
     diffuser_web_sync({"action": "set_state", "state": "thinking"})
 
     logs_fictifs = [
@@ -219,7 +219,7 @@ def _effet_hud_matrice(stop_event):
     print("   JARVIS · COMPÉTENCE INTÉGRÉE")
     print("="*60 + "\033[0m\n")
 
-    # Restaurer l'état d'origine de l'orbe et du texte
+    # Restaurer l'état d'origine du cylindre et du texte
     diffuser_web_sync({"action": "set_state", "state": "idle"})
     diffuser_web_sync({"action": "jarvis_text", "text": "COMPÉTENCE PRÊTE ET CHARGÉE"})
 

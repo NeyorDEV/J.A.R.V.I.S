@@ -2,7 +2,7 @@ import { icone } from "../panels/pm_utils";
 import { definirLangue, langueActuelle } from "../i18n/i18n";
 import { wsRef } from "../ws_link";
 import { appAddBtn, appAddNameEl, appAddPathEl, appDetectBtn, appDetectSelect, keyboardHudEl, keyboardToggleButtonEl, settingsAgeEl, settingsAppsListEl, settingsCameraSelect, settingsCloseBtn, settingsMicSelect, settingsModalEl, settingsMusiqueLien, settingsNameEl, settingsSaveBtn, swarmLoungeClose, swarmLoungeHud } from "./dom_refs";
-import { orb } from "./orb_state";
+import { cylindre } from "./cylindre_etat";
 import { hudState } from "./state";
 import { type JarvisMessage } from "../ws/message_types";
 import { donneesOutils, signalerOutils } from "./donnees_outils";
@@ -74,18 +74,18 @@ export function handleSettingsMessage(data: JarvisMessage): boolean {
       renderCustomApps();
     }
 
-    // Orb Style & Antivirus Live
-            const settingsOrbStyleEl = document.getElementById("settings-orb-style") as HTMLSelectElement;
-    if (settingsOrbStyleEl) {
+    // Cylindre Style & Antivirus Live
+            const settingsCylindreStyleEl = document.getElementById("settings-cylindre-style") as HTMLSelectElement;
+    if (settingsCylindreStyleEl) {
       // Le dernier choix fait dans la liste (gardé dans localStorage dès le changement) prime sur la config du backend, qui
       // ne connaît que la valeur enregistrée avec « Sauvegarder » : sinon fermer les réglages sans sauvegarder, puis les
       // rouvrir, remettait la couleur d'avant. Valeur absente ou inconnue (ex. ancien « default ») : le bleu JARVIS.
-      const valides = Array.from(settingsOrbStyleEl.options).map((o) => o.value);
+      const valides = Array.from(settingsCylindreStyleEl.options).map((o) => o.value);
       let choisi = "";
       try { choisi = localStorage.getItem("jarvis-orb-style") || ""; } catch { /* stockage indisponible */ }
       if (!valides.includes(choisi)) choisi = valides.includes(settings.orb_style) ? settings.orb_style : "cyan";
-      settingsOrbStyleEl.value = choisi;
-      orb.setTheme(choisi);
+      settingsCylindreStyleEl.value = choisi;
+      cylindre.setTheme(choisi);
       localStorage.setItem("jarvis-orb-style", choisi);
     }
     const settingsAvLiveEl = document.getElementById("settings-av-live") as HTMLInputElement;
@@ -320,12 +320,12 @@ export function initSettingsForm(): void {
   settingsSaveBtn.addEventListener("click", () => {
     const selectedMic = settingsMicSelect.value;
 
-    // Sauvegarde du style de l'orbe dans le localStorage et application instantanée
-    const orbStyleSelect = document.getElementById("settings-orb-style") as HTMLSelectElement;
-    if (orbStyleSelect) {
-      const selectedStyle = orbStyleSelect.value;
+    // Sauvegarde du style du cylindre dans le localStorage et application instantanée
+    const cylindreStyleSelect = document.getElementById("settings-cylindre-style") as HTMLSelectElement;
+    if (cylindreStyleSelect) {
+      const selectedStyle = cylindreStyleSelect.value;
       localStorage.setItem("jarvis-orb-style", selectedStyle);
-      orb.setTheme(selectedStyle);
+      cylindre.setTheme(selectedStyle);
     }
   
     // Sauvegarde de la caméra sélectionnée dans le localStorage
@@ -340,7 +340,7 @@ export function initSettingsForm(): void {
       mic_device_index: selectedMic === "" ? null : parseInt(selectedMic, 10),
       musique_lien: settingsMusiqueLien.value.trim(),
       custom_apps: currentCustomApps,
-      orb_style: orbStyleSelect ? orbStyleSelect.value : "default",
+      orb_style: cylindreStyleSelect ? cylindreStyleSelect.value : "default",
       av_live_protection: settingsAvLiveEl ? settingsAvLiveEl.checked : false
     };
   

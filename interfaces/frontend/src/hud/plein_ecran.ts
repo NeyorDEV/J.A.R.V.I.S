@@ -1,7 +1,7 @@
 // Les vues en grand (vues 3D, globe, salon d'agents, éditeur) sortent du cylindre : la roue trouve la fiche, l'écran du
 // cylindre s'ouvre, puis la vue s'étend depuis cet écran jusqu'à sa taille ; la fermeture fait le trajet inverse.
 // Le contenu est découpé par un clip-path animé (aucun changement de la vue elle-même) et un cadre lumineux suit le bord.
-import { orb } from "./orb_state";
+import { cylindre } from "./cylindre_etat";
 
 type Rect = { left: number; top: number; width: number; height: number };
 type Module = [categorie: string, sous: string | null];
@@ -46,23 +46,23 @@ function jouer(raison: string, el: HTMLElement, de: Rect, vers: Rect, sens: 1 | 
 
 /**
  * Étend la vue `el` (déjà affichée par l'appelant) depuis l'écran du cylindre. `module` : fiche à trouver sur la roue ;
- * `apres` : appelé une fois la vue en place (par ex. masquer l'orbe qu'elle recouvre).
+ * `apres` : appelé une fois la vue en place (par ex. masquer le cylindre qu'elle recouvre).
  */
 export function ouvrirPleinEcran(raison: string, el: HTMLElement, module?: Module, apres?: () => void): void {
   const jeton = ++compteur;
   jetons.set(raison, jeton);
   annuler(raison);
   el.style.clipPath = "inset(50% 50% 50% 50%)"; el.style.pointerEvents = "none";
-  void orb.chercher(undefined, module).then(() => {
+  void cylindre.chercher(undefined, module).then(() => {
     if (jetons.get(raison) !== jeton) return;
-    orb.setOuvert(raison, true);
+    cylindre.setOuvert(raison, true);
     const debut = performance.now();
     const id = window.setInterval(() => {
       if (jetons.get(raison) !== jeton) { clearInterval(id); return; }
-      if (!orb.ecranOuvert() && performance.now() - debut < 3500) return;
+      if (!cylindre.ecranOuvert() && performance.now() - debut < 3500) return;
       clearInterval(id);
       const cible = boiteDe(el);
-      jouer(raison, el, orb.rectEcran(), cible, 1, () => {
+      jouer(raison, el, cylindre.rectEcran(), cible, 1, () => {
         if (jetons.get(raison) !== jeton) return;
         el.style.clipPath = ""; el.style.pointerEvents = "";
         ouverts.add(raison);
@@ -73,7 +73,7 @@ export function ouvrirPleinEcran(raison: string, el: HTMLElement, module?: Modul
 }
 
 /**
- * Referme la vue : l'appelant a déjà rendu l'orbe visible (`retour`), la vue se rétracte dans l'écran du cylindre, puis `fini`
+ * Referme la vue : l'appelant a déjà rendu le cylindre visible (`retour`), la vue se rétracte dans l'écran du cylindre, puis `fini`
  * la masque pour de bon. Si la vue n'avait pas fini de s'ouvrir, elle est simplement annulée.
  */
 export function fermerPleinEcran(raison: string, el: HTMLElement, fini: () => void, retour?: () => void): void {
@@ -84,20 +84,20 @@ export function fermerPleinEcran(raison: string, el: HTMLElement, fini: () => vo
   retour?.();
   if (!etendue) {
     el.style.clipPath = ""; el.style.pointerEvents = "";
-    orb.setOuvert(raison, false);
+    cylindre.setOuvert(raison, false);
     fini();
     return;
   }
   el.style.pointerEvents = "none";
-  jouer(raison, el, orb.rectEcran(), boiteDe(el), -1, () => {
+  jouer(raison, el, cylindre.rectEcran(), boiteDe(el), -1, () => {
     if (jetons.get(raison) !== jeton) return;
     el.style.clipPath = ""; el.style.pointerEvents = "";
-    orb.setOuvert(raison, false);
+    cylindre.setOuvert(raison, false);
     fini();
   });
 }
 
-// ── Panneaux posés sur les côtés du cylindre : ils sortent du sol, comme ceux dessinés dans l'orbe (sol() de orb_cylindre.ts) ──
+// ── Panneaux posés sur les côtés du cylindre : ils sortent du sol, comme ceux dessinés dans le cylindre (sol() de cylindre.ts) ──
 // Attribut data (et non style ou classe) : le panneau est observé sur ses classes et son style, et ses transitions de glissement
 // latéral ne doivent pas se jouer pendant la sortie du sol. « attente » : invisible le temps de la recherche ; « anim » : en mouvement.
 const ATTR_SOL = "data-sortie-sol";
@@ -106,7 +106,7 @@ const lisse = (v: number): number => { v = Math.min(1, Math.max(0, v)); return v
 
 /** Sortie (sens = 1) ou enfoncement (sens = -1) : le panneau se dresse de profil depuis une barre lumineuse au sol, ou fait l'inverse. */
 export function jouerSol(raison: string, el: HTMLElement, sens: 1 | -1, fin: () => void): void {
-  const b = el.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, fy = orb.sol().y;
+  const b = el.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, fy = cylindre.sol().y;
   const N = 24, duree = sens > 0 ? DUREE_SOL_OUVERTURE : DUREE_SOL_FERMETURE;
   const panneau: Keyframe[] = [], barre: Keyframe[] = [], ellipse: Keyframe[] = [];
   for (let i = 0; i <= N; i++) {
@@ -142,9 +142,9 @@ export function ouvrirDuSol(raison: string, el: HTMLElement, module?: Module, ap
   jetons.set(raison, jeton);
   annuler(raison);
   el.setAttribute(ATTR_SOL, "attente");
-  void orb.chercher(undefined, module).then(() => {
+  void cylindre.chercher(undefined, module).then(() => {
     if (jetons.get(raison) !== jeton) return;
-    orb.setOuvert(raison, false);         // rend l'orbe à son état : la recherche seule suffit, l'écran du cylindre reste fermé
+    cylindre.setOuvert(raison, false);         // rend le cylindre à son état : la recherche seule suffit, l'écran du cylindre reste fermé
     jouerSol(raison, el, 1, () => { ouverts.add(raison); apres?.(); });
   });
 }
@@ -156,7 +156,7 @@ export function fermerDansSol(raison: string, el: HTMLElement, fini: () => void)
   const sorti = ouverts.delete(raison);
   annuler(raison);
   if (!sorti) {                           // pas encore sorti (recherche en cours) : rien à rejouer
-    orb.setOuvert(raison, false);
+    cylindre.setOuvert(raison, false);
     fini();                               // l'attribut garde le panneau invisible et sans transition le temps que l'appelant le masque
     void el.offsetWidth;
     el.removeAttribute(ATTR_SOL);

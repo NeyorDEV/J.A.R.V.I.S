@@ -1,13 +1,13 @@
 // Menu de JARVIS : le disque de veille s'ouvre en cylindre et les 21 catégories de la voix y forment la même roue que la recherche vocale
-// (orb_cylindre.ts) : cartes courbes qui épousent le cylindre, rangées en colonnes autour de lui. La molette (ou les flèches) fait avancer la
+// (cylindre.ts) : cartes courbes qui épousent le cylindre, rangées en colonnes autour de lui. La molette (ou les flèches) fait avancer la
 // sélection et tourner la roue ; un clic ouvre la catégorie (ses sous-catégories se déroulent sous elle, comme à la recherche) ; un clic
 // sur une sous-catégorie lance la commande. Une commande passe par le bouton historique du carrousel (caché) quand il existe, sinon par la
 // phrase que JARVIS reçoit comme si elle était dite (même chemin que le clavier). Badge en direct dans le coin de certaines cartes ;
 // aperçu de la catégorie à droite du cylindre (texte flottant).
-// Même repère et même placement que l'orbe : le cylindre s'ouvre exactement sur le disque de veille.
+// Même repère et même placement que le cylindre au repos : il s'ouvre exactement sur le disque de veille.
 
-import { orb } from "./orb_state";
-import { CATEGORIES } from "../orb_themes";
+import { cylindre } from "./cylindre_etat";
+import { CATEGORIES } from "../cylindre_themes";
 import { wsRef } from "../ws_link";
 import { donnees } from "./donnees_widgets";
 import { donneesOutils } from "./donnees_outils";
@@ -31,7 +31,7 @@ const COMMANDES: Record<string, string> = {
   "JEUX ET 3D|Échecs": "on joue aux échecs", "JEUX ET 3D|Maison 3D": "ouvre la maison 3D", "JEUX ET 3D|Cortex": "ouvre le cortex", "JEUX ET 3D|Explorateur": "ouvre l'explorateur", "JEUX ET 3D|Globe": "montre le globe", "JEUX ET 3D|Vue de Dieu": "active la vue de Dieu",
   "JARVIS|Aide": "aide", "JARVIS|Habitudes": "mes habitudes", "JARVIS|Dépenses IA": "mes quotas",
   "SÉCURITÉ|Journal": "ce que tu as fait aujourd'hui", "SÉCURITÉ|Appareils": "mes appareils appairés", "SÉCURITÉ|Réseau": "montre les connexions réseau",
-  // Une phrase (ou un bouton « # ») pour CHAQUE sous-catégorie de orb_themes.ts : sans entrée, « sous-catégorie catégorie » partait au LLM (« appareils sécurité » lançait l'agent web).
+  // Une phrase (ou un bouton « # ») pour CHAQUE sous-catégorie de cylindre_themes.ts : sans entrée, « sous-catégorie catégorie » partait au LLM (« appareils sécurité » lançait l'agent web).
   // Vérifiées au banc des commandes (scratch/outils_test/banc_chaine.py) : resolver local quand il existe, sinon routeur d'intentions du LLM. Les phrases qui demandent un détail (sujet, nom) font poser la question par JARVIS.
   "MUSIQUE|Flow": "lance mon flow Deezer", "MUSIQUE|Spotify": "lance Spotify", "MUSIQUE|Playlists": "lance ma playlist Deezer", "MUSIQUE|Albums": "ouvre Deezer", "MUSIQUE|Artistes": "ouvre Deezer", "MUSIQUE|Volume": "monte le volume",
   "TÉLÉ|Chaîne": "retour à l'accueil de la télé", "TÉLÉ|Volume": "monte le son de la télé", "TÉLÉ|Applications": "retour à l'accueil de la télé", "TÉLÉ|Netflix": "lance Netflix sur la télé", "TÉLÉ|YouTube": "lance YouTube sur la télé",
@@ -69,8 +69,8 @@ const norm = (s: string): string => s.toUpperCase();
 interface Zone { cat: number; sous: number; x0: number; x1: number; y0: number; y1: number; c: number }   // sous = -1 : carte de catégorie
 
 export function initMenuRoue(): void {
-  const orbCanvas = document.getElementById("orb-canvas") as HTMLCanvasElement | null;
-  if (!orbCanvas) return;
+  const cylindreCanvas = document.getElementById("cylindre-canvas") as HTMLCanvasElement | null;
+  if (!cylindreCanvas) return;
   const cv = document.createElement("canvas");
   cv.id = "menu-canvas";
   document.body.appendChild(cv);
@@ -87,7 +87,7 @@ export function initMenuRoue(): void {
   let ouvert = false, masque = false, sel = 0, ouv = -1, selSous = -1, expand = 0, expandCible = 0, tNiv = 0, tExp = 0, rho = 0;
   let vis = 0;                // visibilité des cartes : retombe vite à 0 dès que le menu est fermé (sinon elles restent sous les cartes de la recherche de la roue)
   let largeur = 0, hauteur = 0, dpr = 1, s = 1, origX = 0, origY = 0, boucle = 0;
-  let sx = -1, sy = -1;       // souris, dans le repère de l'orbe
+  let sx = -1, sy = -1;       // souris, dans le repère du cylindre
   let zones: Zone[] = [];
   let apercuCle = "";
   let survol = false;         // la souris a bougé depuis le dernier défilement : seul alors le survol choisit la carte (sinon il écraserait la molette et les flèches)
@@ -195,7 +195,7 @@ export function initMenuRoue(): void {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
     g.setTransform(dpr * s, 0, 0, dpr * s, dpr * origX, dpr * origY);
     zones = [];
-    const aff = sm((orb.cylindreOuvert() - 0.88) / 0.12) * vis;   // les cartes se posent quand le cylindre de l'orbe est dressé
+    const aff = sm((cylindre.cylindreOuvert() - 0.88) / 0.12) * vis;   // les cartes se posent quand le cylindre est dressé
     if (aff <= 0.005) return;
     const ch = 28, hb = ch - 3, gap = (HF - 2 * ry0 - 46 - ch) / (NLIG - 1);
     const clipHaut = TOP0 + ry0 * 0.6 + 4, clipBas = BY - ry0 - 12, R = RX * 0.9, DEP = ry0 * 0.9, y0 = TOP0 + ry0 + 22;
@@ -253,7 +253,7 @@ export function initMenuRoue(): void {
     if (expandCible === 0 && expand < 0.02) { expand = 0; ouv = -1; selSous = -1; }
     // Plus court chemin modulo un tour : de la dernière colonne à la première, la roue continue dans le même sens au lieu de refaire tout le tour à l'envers
     rho += (((angleCol(ouv >= 0 ? ouv : sel) - rho + Math.PI) % TAU + TAU) % TAU - Math.PI) * 0.14;
-    if (ouvert && orb.modeActuel() !== "menu") fermer(false);   // la voix ou un panneau reprend la main
+    if (ouvert && cylindre.modeActuel() !== "menu") fermer(false);   // la voix ou un panneau reprend la main
     if (ouvert && sx >= 0 && survol) {
       const z = zones.filter((q) => sx >= q.x0 && sx <= q.x1 && sy >= q.y0 && sy <= q.y1).sort((u, v) => v.c - u.c)[0];
       if (z && z.c > 0.5) { if (z.sous < 0) { if (ouv < 0) sel = z.cat; } else selSous = z.sous; }
@@ -261,19 +261,19 @@ export function initMenuRoue(): void {
     dessiner(ms / 1000);
     if (ouvert) majApercu();
     apercu.classList.toggle("visible", ouvert && vis > 0.6);
-    if (!ouvert && (orb.cylindreOuvert() < 0.02 || vis === 0)) { cancelAnimationFrame(boucle); boucle = 0; }
+    if (!ouvert && (cylindre.cylindreOuvert() < 0.02 || vis === 0)) { cancelAnimationFrame(boucle); boucle = 0; }
   }
 
   function ouvrir(): void {
     if (ouvert || masque) return;
     ouvert = true; vis = 1; ouv = -1; selSous = -1; expand = 0; expandCible = 0; tNiv = performance.now() / 1000 + 0.6; apercuCle = "";
-    cv.style.pointerEvents = "auto"; disque.style.display = "none"; orb.setMenu(true);
+    cv.style.pointerEvents = "auto"; disque.style.display = "none"; cylindre.setMenu(true);
     if (!boucle) boucle = requestAnimationFrame(image);
   }
 
   function fermer(retour = true): void {
     if (!ouvert) return;
-    ouvert = false; cv.style.pointerEvents = "none"; orb.setMenu(false); apercu.classList.remove("visible");
+    ouvert = false; cv.style.pointerEvents = "none"; cylindre.setMenu(false); apercu.classList.remove("visible");
     if (retour) disque.style.display = "block";
   }
 
@@ -285,7 +285,7 @@ export function initMenuRoue(): void {
     fermer();
     if (cmd.startsWith("#")) {
       const bouton = document.getElementById(cmd.slice(1));
-      window.setTimeout(() => { orb.sauterProchaineRecherche(); bouton?.click(); }, 320);
+      window.setTimeout(() => { cylindre.sauterProchaineRecherche(); bouton?.click(); }, 320);
     } else window.setTimeout(() => { if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify({ type: "user_input", text: cmd })); }, 320);
   }
 
@@ -327,13 +327,13 @@ export function initMenuRoue(): void {
   });
   disque.addEventListener("click", ouvrir);
 
-  // Le disque n'est cliquable que lorsque l'orbe est au repos et que le HUD est affiché
+  // Le disque n'est cliquable que lorsque le cylindre est au repos et que le HUD est affiché
   window.setInterval(() => {
-    const visible = !ouvert && !masque && orb.modeActuel() === "veille" && !document.body.classList.contains("loading");
+    const visible = !ouvert && !masque && cylindre.modeActuel() === "veille" && !document.body.classList.contains("loading");
     disque.style.display = visible ? "block" : "none";
   }, 250);
 
-  // Commande vocale « ouvre / ferme le cylindre » : l'ouverture attend que l'orbe soit revenu au repos (la voix le tient en écoute / parole)
+  // Commande vocale « ouvre / ferme le cylindre » : l'ouverture attend que le cylindre soit revenu au repos (la voix le tient en écoute / parole)
   let attente = 0;
   const commande = (o: boolean): void => {
     window.clearInterval(attente); attente = 0;
@@ -342,7 +342,7 @@ export function initMenuRoue(): void {
     const tenter = (): boolean => {
       if (ouvert) return true;
       if (masque || ++essais > 100) return true;
-      if (orb.modeActuel() !== "veille" || document.body.classList.contains("loading")) return false;
+      if (cylindre.modeActuel() !== "veille" || document.body.classList.contains("loading")) return false;
       ouvrir(); return true;
     };
     if (!tenter()) attente = window.setInterval(() => { if (tenter()) { window.clearInterval(attente); attente = 0; } }, 200);

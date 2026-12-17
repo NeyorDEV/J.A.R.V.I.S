@@ -16,7 +16,7 @@
 </div>
 
 <p align="center">
-  <img src="docs/images/apercu.webp" alt="HUD de J.A.R.V.I.S au repos : le cylindre holographique, l'horloge et la barre de commande" width="900" />
+  <video src="docs/images/demo.fr.mp4" poster="docs/images/apercu.webp" width="900" controls muted loop playsinline>Démo de J.A.R.V.I.S : des commandes vocales enchaînées sur le HUD</video>
   <br />
   <sub><i>Le HUD au repos : le cylindre holographique, l'horloge et la barre de commande. Menus, widgets et panneaux sortent du cylindre à la voix.</i></sub>
 </p>
@@ -40,7 +40,7 @@ Backend Python (WebSocket) + frontend TypeScript/Three.js (Vite).
 - Mémoire à deux niveaux : faits clé-valeur persistants + mémoire vectorielle (ChromaDB) des conversations passées
 
 **Interface (HUD)**
-- Orbe 3D animé (repos / écoute / réflexion / parole)
+- Cylindre 3D animé (repos / écoute / réflexion / parole)
 - Widgets calendrier, météo et musique affichés à la voix ; panneaux éclatés autour d'un cylindre holographique, avec une palette de commandes (Ctrl+K) de 434 phrases d'exemple
 - Mode réalité augmentée (MediaPipe) avec glisser-déposer gestuel
 - Globe 3D et carte pour la navigation géographique

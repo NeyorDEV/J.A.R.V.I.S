@@ -29,7 +29,7 @@ async def _action(action, selector=None, **kw):
     return await builtins.send_web_action(action, selector=selector, **kw)
 
 async def _menu_roue(ouvert):
-    """Dit au HUD d'ouvrir (ou fermer) le cylindre à catégories ; il attend que l'orbe soit au repos."""
+    """Dit au HUD d'ouvrir (ou fermer) le cylindre à catégories ; il attend que le cylindre soit au repos."""
     import json, asyncio
     if getattr(builtins, "CONNECTED_CLIENTS", None):
         msg = json.dumps({"action": "menu_roue", "ouvert": bool(ouvert)})

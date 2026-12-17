@@ -1,7 +1,7 @@
 import { toggleArMirror } from "../hand_tracking";
 import { wsRef } from "../ws_link";
 import { haPanel, haToggleBtn, micBtnEl, settingsModalEl } from "./dom_refs";
-import { setMuted } from "./orb_state";
+import { setMuted } from "./cylindre_etat";
 import { openAntivirusPanel } from "../panels/antivirus_panel";
 
 export function initControlButtons(): void {

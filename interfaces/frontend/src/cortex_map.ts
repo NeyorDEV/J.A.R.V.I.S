@@ -185,7 +185,7 @@ class CortexNode {
 
     this.group.position.copy(this.currentPos);
 
-    // B. Pulsation d'Orbe
+    // B. Pulsation du cylindre
     let targetScale = 1.0;
     if (this.hovered) {
       targetScale = 1.6;

@@ -12,7 +12,7 @@ export type TypeVue3D = "explorer" | "domotic" | "cortex" | "chess" | "radar";
 
 const overlay = document.getElementById("holo-overlay") as HTMLDivElement | null;
 let fermeture = false;   // la vue se rétracte dans le cylindre
-// Fiche de la roue du cylindre (orb_themes.ts) d'où sort chaque vue
+// Fiche de la roue du cylindre (cylindre_themes.ts) d'où sort chaque vue
 const MODULES: Record<TypeVue3D, [string, string]> = {
   chess: ["JEUX ET 3D", "Échecs"], explorer: ["JEUX ET 3D", "Explorateur"], domotic: ["JEUX ET 3D", "Maison 3D"],
   cortex: ["JEUX ET 3D", "Cortex"], radar: ["JEUX ET 3D", "Radar réseau"],
@@ -20,18 +20,18 @@ const MODULES: Record<TypeVue3D, [string, string]> = {
 
 /** Affiche la vue demandée (en fermant l'autre) et renvoie son instance, ou null. */
 export function ouvrirVue3D(type: TypeVue3D): any {
-  // Une seule vue en grand à la fois : le globe ouvert se ferme (il restait ouvert sous la vue, orbe réduite)
+  // Une seule vue en grand à la fois : le globe ouvert se ferme (il restait ouvert sous la vue, cylindre réduit)
   if (document.getElementById("globe-overlay")?.style.display === "flex") (window as any).jarvisGlobe?.({ globe_action: "hide" });
   // Rouverte pendant sa fermeture : on repart d'une ouverture, sinon la fin de l'animation masquait la nouvelle vue
   if (overlay && (fermeture || overlay.style.display !== "block")) {
     fermeture = false;
     overlay.style.display = "block";
     hideCarouselArrow();
-    // la vue sort du cylindre ; l'orbe n'est masqué qu'une fois la vue étendue par-dessus
+    // la vue sort du cylindre ; le cylindre n'est masqué qu'une fois la vue étendue par-dessus
     decorVue3D(true);
     ouvrirPleinEcran("vue3d", overlay, MODULES[type], () => {
-      const orbCanvas = document.getElementById("orb-canvas");
-      if (orbCanvas) orbCanvas.style.display = "none";
+      const cylindreCanvas = document.getElementById("cylindre-canvas");
+      if (cylindreCanvas) cylindreCanvas.style.display = "none";
     });
   }
   const vue = ouvrirDansHote(type);
@@ -51,10 +51,10 @@ export function fermerVues3D(): void {
     overlay.style.display = "none";
     fermeture = false;
   }, () => {
-    const orbCanvas = document.getElementById("orb-canvas");
-    if (orbCanvas) orbCanvas.style.display = "block";
+    const cylindreCanvas = document.getElementById("cylindre-canvas");
+    if (cylindreCanvas) cylindreCanvas.style.display = "block";
   });
-  // fermée avant d'avoir fini de s'ouvrir : l'orbe n'a jamais été masqué
+  // fermée avant d'avoir fini de s'ouvrir : le cylindre n'a jamais été masqué
 }
 
 /** Vrai si une vue 3D est ouverte (ou cette vue précise, si `type` est donné). */

@@ -55,10 +55,10 @@ export function ouvrirVueDeDieu(url: string, installation = false): void {
   racine.style.display = "block";
   hideCarouselArrow();
   signaler(true);
-  // la vue sort du cylindre ; l'orbe n'est masqué qu'une fois la vue étendue par-dessus (comme les vues 3D)
+  // la vue sort du cylindre ; le cylindre n'est masqué qu'une fois la vue étendue par-dessus (comme les vues 3D)
   ouvrirPleinEcran("vue-de-dieu", racine, MODULE, () => {
-    const orbCanvas = document.getElementById("orb-canvas");
-    if (orbCanvas) orbCanvas.style.display = "none";
+    const cylindreCanvas = document.getElementById("cylindre-canvas");
+    if (cylindreCanvas) cylindreCanvas.style.display = "none";
   });
   if (!installation) attendreServeur(url, ce);   // en installation, le backend annonce « prête » (vue_de_dieu_pret) quand il a fini
 }
@@ -118,8 +118,8 @@ export function fermerVueDeDieu(): void {
     if (cadre) { cadre.onload = null; cadre.removeAttribute("src"); }   // la page se décharge : le globe libère la carte graphique
     fermeture = false;
   }, () => {
-    const orbCanvas = document.getElementById("orb-canvas");
-    if (orbCanvas) orbCanvas.style.display = "block";
+    const cylindreCanvas = document.getElementById("cylindre-canvas");
+    if (cylindreCanvas) cylindreCanvas.style.display = "block";
   });
 }
 

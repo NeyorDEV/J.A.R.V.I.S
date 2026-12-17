@@ -133,7 +133,7 @@ programmed in the J.A.R.V.I.S. system.
 * Real-time Protection: Hot-toggleable resident monitor to block malicious script writes.
 
 ================================================================================
-18. HOLOGRAPHIC CYLINDER AND SEARCH WHEEL (frontend/src/orb_cylindre.ts, orb_themes.ts)
+18. HOLOGRAPHIC CYLINDER AND SEARCH WHEEL (frontend/src/cylindre.ts, cylindre_themes.ts)
 ================================================================================
 * Search Wheel: Category and subcategory are inferred from the phrase, then confirmed by the backend (module actually executed).
 * Cylinder Screen: Opens for widgets and panels, featuring a module card (phrase, recognized word, subcategories, rank, search duration, steps).

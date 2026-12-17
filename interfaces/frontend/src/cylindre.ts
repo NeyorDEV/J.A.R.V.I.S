@@ -1,25 +1,25 @@
 /**
- * Orbe de JARVIS : cylindre holographique (canvas 2D), inspiré d'une borne holographique.
+ * Cylindre holographique de JARVIS (canvas 2D), inspiré d'une borne holographique.
  *
- * États (OrbState du backend) :
+ * États (CylindreState du backend) :
  *   idle      → disque posé au sol, anneaux au repos
  *   listening → le cylindre se dresse, vide ; colonnes de pixels lentes qui montent du socle
  *   thinking  → la sélection parcourt les fiches (modules), ralentit et se verrouille sur la bonne
  *   speaking  → la fiche trouvée sort du cylindre et s'affiche à gauche ; ondes douces au sol
  *   searching → le cylindre s'étire en écran panoramique
  *
- * Même interface que l'ancien orbe (setState, setVolume, setMicLevel…) : le reste du HUD n'a pas changé.
+ * Même interface que l'ancien affichage (setState, setVolume, setMicLevel…) : le reste du HUD n'a pas changé.
  */
 
 import { langueActuelle } from "./i18n/i18n";
-import { CATEGORIES, DEFAUT, choisir, choisirSous, motReconnu } from "./orb_themes";
+import { CATEGORIES, DEFAUT, choisir, choisirSous, motReconnu } from "./cylindre_themes";
 
 /** Contenu affiché au milieu du cylindre dressé quand des pièces éclatées sont ouvertes : titre, grande valeur, sous-titre. */
 export interface ContenuCylindre { nu?: boolean; titre: string; valeur: string; sous: string }
-export type OrbState = "idle" | "listening" | "thinking" | "speaking" | "searching";
+export type CylindreState = "idle" | "listening" | "thinking" | "speaking" | "searching";
 
-export interface Orb {
-  setState(s: OrbState): void;
+export interface Cylindre {
+  setState(s: CylindreState): void;
   setVolume(v: number): void;
   /** Niveau du micro (0 à 1) envoyé par le backend : onde du panneau « entrée audio ». */
   setMicLevel(niveau: number): void;
@@ -36,9 +36,9 @@ export interface Orb {
   sauterProchaineRecherche(): void;
   /** Écran presque entièrement ouvert (les widgets attendent ce moment pour apparaître). */
   ecranOuvert(): boolean;
-  /** Mode courant de l'orbe : "veille", "ecoute", "reflexion", "parole" ou "ouvert" (le menu en roue ne s'ouvre qu'en veille). */
+  /** Mode courant du cylindre : "veille", "ecoute", "reflexion", "parole" ou "ouvert" (le menu en roue ne s'ouvre qu'en veille). */
   modeActuel(): string;
-  /** Dresse le cylindre (vide) pour le menu en roue ; il se referme dès que la voix ou un panneau reprend l'orbe. */
+  /** Dresse le cylindre (vide) pour le menu en roue ; il se referme dès que la voix ou un panneau reprend le cylindre. */
   setMenu(actif: boolean): void;
   /** Hauteur visée du cylindre en mode menu (0 à 1) : l'écran de chargement l'utilise pour faire monter une bande. */
   setMenuHauteur(h: number): void;
@@ -52,7 +52,7 @@ export interface Orb {
   sol(): { x: number; y: number };
   /** Géométrie du cylindre en pixels écran (axe, sol, haut, rayon, largeur et hauteur du canvas) : sert à placer les panneaux éclatés autour de lui. */
   geometrie(): { cx: number; solY: number; haut: number; rayon: number; echelle: number; largeur: number; hauteur: number };
-  /** Efface (ou rend) la fiche du module, le grand radar et les panneaux latéraux de l'orbe (entrée audio, analyse des flux) : les pièces éclatées occupent la même zone et portent déjà l'information. */
+  /** Efface (ou rend) la fiche du module, le grand radar et les panneaux latéraux du cylindre (entrée audio, analyse des flux) : les pièces éclatées occupent la même zone et portent déjà l'information. */
   masquerFiche(actif: boolean): void;
   /** Affiche (ou retire avec null) un contenu au milieu du cylindre : il se dresse, vide sinon, pour le porter. Peut être rappelé à chaque image pour le mettre à jour. */
   setContenu(c: ContenuCylindre | null): void;
@@ -70,7 +70,7 @@ interface Colonne { r: number; th: number; sp: number; ph: number; w: number }
 
 const W = 900, CX = 450, BY = 452, TAU = Math.PI * 2, RX = 108, HF = 345, TOP0 = BY - HF, NL = 130, PLX = 44;
 const TIERS = [1.06, 0.94, 0.82, 0.7, 0.58, 0.44, 0.3];
-// Rotation de teinte appliquée au canvas pour les styles de l'orbe (le style « cyan » est la teinte d'origine)
+// Rotation de teinte appliquée au canvas pour les styles du cylindre (le style « cyan » est la teinte d'origine)
 export const TEINTES: Record<string, number> = { cyan: 0, default: 0, emerald: -50, amber: -165, red: -200, gold: -150, anneaux: 70 };
 
 const hash = (n: number): number => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
@@ -95,9 +95,9 @@ const CIBLES: Record<Mode, Cible> = {
   ouvert: { h: 1, cards: 0, panels: 0, open: 1, spec: 0, fast: 0, voice: 0.6 },
   menu: { h: 1, cards: 0, panels: 0, open: 0, spec: 0, fast: 0, voice: 0 },   // cylindre dressé, vide : les cartes du menu (hud/menu_roue.ts) s'y posent
 };
-const MODE_DE_ETAT: Record<OrbState, Mode> = { idle: "veille", listening: "ecoute", thinking: "reflexion", speaking: "parole", searching: "ouvert" };
+const MODE_DE_ETAT: Record<CylindreState, Mode> = { idle: "veille", listening: "ecoute", thinking: "reflexion", speaking: "parole", searching: "ouvert" };
 
-export function createOrb(canvas: HTMLCanvasElement): Orb {
+export function createCylindre(canvas: HTMLCanvasElement): Cylindre {
   const g = canvas.getContext("2d") as CanvasRenderingContext2D;
   const dots: number[][] = [];
   const colonnes: Colonne[] = [];
@@ -109,10 +109,10 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
   let cible: Cible = CIBLES.veille;
   let tSeq = 0;             // début de la séquence « recherche de la fiche » (s) : continue de réflexion à parole
   let tempoVeille: ReturnType<typeof setTimeout> | null = null;
-  let ecoMode = "auto";   // mode économe (voir Orb.setEco)
+  let ecoMode = "auto";   // mode économe (voir Cylindre.setEco)
   let dernierRendu = 0, tPrec = 0, dtF = 1;   // dtF : durée de l'image en « images à 60 Hz » (lissages indépendants de la cadence)
   const perf = { ms: 0, fps: 0, n: 0, t0: 0, pRoue: 0, niveau: 0, cat: "", sous: "" };   // coût du dessin, lu par la surimpression et par les bancs de mesure
-  (window as unknown as { __orbPerf?: typeof perf }).__orbPerf = perf;
+  (window as unknown as { __cylindrePerf?: typeof perf }).__cylindrePerf = perf;
   let surimpression: HTMLElement | null = null;
   let rechercheForcee = false;  // recherche jouée à la demande (widget) : l'état du backend ne la coupe pas
   let cibleCat = DEFAUT, cibleSous = 0;  // catégorie et sous-catégorie trouvées pour la phrase en cours
@@ -155,13 +155,13 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     const { nVis, tp } = fenetreSous(), ph = planifier(rhoCourant, Math.floor(cibleCat / NLIG), 0, 0);
     return { T: 0.12 + ph.duree + PAUSE + 0.1 + (nVis - 1) * DELAI_SOUS + DUREE_SOUS + (tp + 1) * SAUT + PAUSE };
   }
-  let menuActif = false;   // menu en roue ouvert (voir Orb.setMenu)
+  let menuActif = false;   // menu en roue ouvert (voir Cylindre.setMenu)
   let derniereBrute = "";  // dernière phrase telle que prononcée (accents conservés), citée dans la fiche du module
   let contenuCyl: ContenuCylindre | null = null, contenuA = 0;   // contenu central du cylindre (pièces éclatées) et son apparition douce
-  const fragments: { t0: number; d: number; x0: number; y0: number; rot: number }[] = [];   // éclats de souvenir en vol (voir Orb.souvenir)
+  const fragments: { t0: number; d: number; x0: number; y0: number; rot: number }[] = [];   // éclats de souvenir en vol (voir Cylindre.souvenir)
   let ficheMasquee = 0, ficheCible = 0;   // masquage doux de la fiche du module et du radar (pièces éclatées ouvertes)
   let tDossier = 0, tFinRecherche = 0;   // apparition de la fiche du module et fin de la recherche (contenu affiché), en secondes
-  let etatBackend: OrbState = "idle";
+  let etatBackend: CylindreState = "idle";
   interface RectEcran { left: number; right: number; top: number; bottom: number; width: number; height: number }
   const raisonsOuvert = new Map<string, { el: HTMLElement | null; centre: boolean; rect?: RectEcran }>();
   // Un élément « centré » se pose dans l'écran du cylindre : centré sur sa colonne, bas de l'écran au-dessus du socle
@@ -169,7 +169,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
     const basPx = origY + (BY - 62) * echelle;
     return { left: Math.round(largeur / 2 - el.offsetWidth / 2), top: Math.round(Math.max(34, basPx - el.offsetHeight)) };
   };
-  let echelle = 1, origX = 0, origY = 0;  // passage de l'écran (pixels) au repère de l'orbe, mis à jour à chaque image
+  let echelle = 1, origX = 0, origY = 0;  // passage de l'écran (pixels) au repère du cylindre, mis à jour à chaque image
   const ecran = { demi: W * 0.46, top: BY - HF, bas: BY - 62, dx: 0 };  // taille lissée de l'écran ouvert ; dx : décalage de son centre par rapport à l'axe du cylindre
   let raf = 0;
   let largeur = 0, hauteur = 0, dpr = 1;
@@ -984,7 +984,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
       surimpression.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:99999;font:11px Consolas,monospace;color:#7dffb0;background:rgba(0,0,0,.6);padding:3px 7px;pointer-events:none";
       document.body.appendChild(surimpression);
     }
-    surimpression.textContent = `orbe ${perf.ms.toFixed(1)} ms/image · ${perf.fps.toFixed(0)} images/s · ${mode}${ecoMode === "1" ? " · économe" : ""}`;
+    surimpression.textContent = `cylindre ${perf.ms.toFixed(1)} ms/image · ${perf.fps.toFixed(0)} images/s · ${mode}${ecoMode === "1" ? " · économe" : ""}`;
   }
 
   function boucle(ms: number): void {
@@ -1007,7 +1007,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
 
   const maintenant = (): number => performance.now() / 1000;
 
-  function appliquer(etat: OrbState): void {
+  function appliquer(etat: CylindreState): void {
     etatBackend = etat;
     if (rechercheForcee) return;
     let prochain: Mode = raisonsOuvert.size > 0 ? "ouvert" : (menuActif || contenuCyl !== null) && etat === "idle" ? "menu" : (MODE_DE_ETAT[etat] ?? "veille");
@@ -1023,7 +1023,7 @@ export function createOrb(canvas: HTMLCanvasElement): Orb {
 
   // Le retour en veille est retardé : entre la réflexion et la parole (ou entre deux phrases), le backend repasse
   // brièvement en « idle » ; sans ce délai le cylindre se refermait puis se rouvrait.
-  function setState(etat: OrbState): void {
+  function setState(etat: CylindreState): void {
     if (tempoVeille) { clearTimeout(tempoVeille); tempoVeille = null; }
     if (etat === "idle" && mode !== "veille") { tempoVeille = setTimeout(() => { tempoVeille = null; appliquer("idle"); }, 1400); return; }
     appliquer(etat);

@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- **Cylindre** : l'« orbe » devient « cylindre » partout dans le code (fichiers `cylindre.ts`, `cylindre_themes.ts`, `hud/cylindre_etat.ts`, ids du HUD, `speech.parler(cylindre=…)`) ; la page téléphone garde son orbe, et les réglages déjà enregistrés sont conservés.
+- **Chargement** : les conduits sortent du disque de l'orbe en fondu au lieu d'être coupés net. Titre « 24 HEURES » du HUD traduit en anglais.
+
 ## 12.2.1 — Globe, échecs, atelier 3D et demandes vocales corrigés
 
 - **Vues 3D** : en rouvrir une pendant qu'une autre se ferme ne la fait plus disparaître.

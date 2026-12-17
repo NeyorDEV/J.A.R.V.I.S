@@ -1,11 +1,11 @@
 import { wsRef } from "../ws_link";
 import { keyboardHudEl, keyboardInputEl, keyboardToggleButtonEl } from "./dom_refs";
 import { hudState } from "./state";
-import { orb } from "./orb_state";
+import { cylindre } from "./cylindre_etat";
 
 // (Écouteur de #mute-button retiré ici : un second, plus complet, existe plus bas
 //  dans le fichier. Les deux étant actifs, un clic envoyait « stop_audio » DEUX
-//  fois et forçait l'orbe en « idle » sans attendre la confirmation du backend.)
+//  fois et forçait le cylindre en « idle » sans attendre la confirmation du backend.)
 
 // NOTE : l'écouteur "click" direct de #subtitle-toggle a été supprimé. Ce bouton
 // vit dans le carrousel, dont le gestionnaire délégué exécute déjà son action via
@@ -130,7 +130,7 @@ export function initKeyboard(): void {
     }
     const folderInput = document.getElementById("wb-folder-input") as HTMLInputElement | null;
     const targetDir = folderInput?.value.trim() || undefined;
-    orb.noteText(val);
+    cylindre.noteText(val);
     wsRef.current.send(JSON.stringify({ type: "user_input", text: val, target_dir: targetDir }));
     keyboardInputEl.value = "";
   };

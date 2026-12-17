@@ -1,9 +1,9 @@
 // Panneaux éclatés : un widget n'est plus une boîte posée dans l'écran du cylindre mais plusieurs « pièces » de formes variées,
 // posées de part et d'autre de lui. Elles sortent du sol (même mécanique que les panneaux latéraux : plein_ecran.ts) et s'y enfoncent.
 // Chaque pièce se redessine à la demande (`rafraichirPieces`) sans rejouer son apparition, et peut s'animer à chaque image (`tick`).
-import { orb } from "./orb_state";
+import { cylindre } from "./cylindre_etat";
 import { t } from "../i18n/i18n";
-import type { ContenuCylindre } from "../orb_cylindre";
+import type { ContenuCylindre } from "../cylindre";
 import { jouerSol, annuler } from "./plein_ecran";
 
 export type Forme = "rect" | "cut" | "cut2" | "libre";
@@ -26,7 +26,7 @@ interface Ouvert { els: HTMLElement[]; defs: PieceDef[]; sortis: boolean }
 const ouverts = new Map<string, Ouvert>();
 const centres = new Map<string, () => ContenuCylindre>();   // contenu à afficher au milieu du cylindre, par jeu (le plus récent l'emporte)
 const masquants = new Set<string>();   // jeux ouverts qui occupent la zone de la fiche du module : celle-ci s'efface tant qu'il y en a
-const majFiche = (): void => orb.masquerFiche(masquants.size > 0);
+const majFiche = (): void => cylindre.masquerFiche(masquants.size > 0);
 const jetons = new Map<string, number>();
 /** Confirmation, question et notifications passent devant tout le reste : les autres jeux se cachent tant qu'un de ceux-là est ouvert (jamais deux jeux l'un sur l'autre). */
 const estCedant = (raison: string): boolean => raison === "confirmation" || raison === "question" || raison.startsWith("notif-");
@@ -52,7 +52,7 @@ function laCouche(): HTMLElement {
 
 const bornes = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 
-type Geo = ReturnType<typeof orb.geometrie>;
+type Geo = ReturnType<typeof cylindre.geometrie>;
 
 /** Taille d'une pièce à l'écran : agrandie selon la hauteur du cylindre, bornée par la place disponible entre le bord de l'écran et lui ; `f` : réduction commune d'un côté trop chargé. */
 function dimensions(d: PieceDef, g: Geo, f: number): { z: number; w: number; h: number; ec: number } {
@@ -81,7 +81,7 @@ function placer(el: HTMLElement, d: PieceDef, g: Geo, f: number, top: number): n
  * hauteur de l'écran, elles rétrécissent ensemble.
  */
 function placerJeu(els: HTMLElement[], defs: PieceDef[]): void {
-  const g = orb.geometrie();
+  const g = cylindre.geometrie();
   const span = Math.max(240, g.solY - g.haut), bas = Math.min(g.hauteur - MARGE, g.solY + 60), dispo = bas - g.haut;
   for (const cote of ["g", "d"] as const) {
     const idx = defs.map((_, i) => i).filter((i) => defs[i].cote === cote).sort((a, b) => defs[a].rang - defs[b].rang);
@@ -111,7 +111,7 @@ const corpsDe = (el: HTMLElement): HTMLElement => el.querySelector(".ec-corps") 
 function boucle(): void {
   const t = performance.now() / 1000;
   const dernier = [...centres.values()].pop();
-  if (dernier) orb.setContenu(dernier());
+  if (dernier) cylindre.setContenu(dernier());
   for (const o of ouverts.values()) o.els.forEach((el, i) => { if (!el.isConnected) return; o.defs[i].tick?.(corpsDe(el), t); decoder(el, t); });
   raf = ouverts.size ? requestAnimationFrame(boucle) : 0;
 }
@@ -146,7 +146,7 @@ const leDecor = (): SVGSVGElement => {
 };
 
 function tracerDecor(): void {
-  const d = leDecor(), g = orb.geometrie(), L = g.largeur, H = g.hauteur;
+  const d = leDecor(), g = cylindre.geometrie(), L = g.largeur, H = g.hauteur;
   const C = "#2fe6ff";
   let s = "";
   for (const [k, x] of [22, L - 22].entries()) {
@@ -223,9 +223,9 @@ export function ouvrirPieces(raison: string, defs: PieceDef[], module?: Module, 
     }, i * 170));
   };
   if (direct) { sortir(); return; }
-  void orb.chercher(undefined, module).then(() => {
+  void cylindre.chercher(undefined, module).then(() => {
     if (jetons.get(raison) !== jeton) return;
-    orb.setOuvert(raison, false);         // la recherche seule suffit : l'écran du cylindre reste fermé
+    cylindre.setOuvert(raison, false);         // la recherche seule suffit : l'écran du cylindre reste fermé
     sortir();
   });
 }
@@ -254,8 +254,8 @@ export function fermerPieces(raison: string): void {
   const jeton = ++compteur;
   jetons.set(raison, jeton);
   const o = ouverts.get(raison);
-  centres.delete(raison); if (!centres.size) orb.setContenu(null);
-  if (!o) { orb.setOuvert(raison, false); masquants.delete(raison); majFiche(); return; }
+  centres.delete(raison); if (!centres.size) cylindre.setContenu(null);
+  if (!o) { cylindre.setOuvert(raison, false); masquants.delete(raison); majFiche(); return; }
   const n = o.els.length;
   avecDecor.delete(raison);
   if (!avecDecor.size && decor) decor.classList.remove("on");
@@ -268,5 +268,5 @@ export function fermerPieces(raison: string): void {
       jouerSol(`${raison}#${o.defs[i].id}`, el, -1, () => { el.remove(); if (jetons.get(raison) === jeton && o.els.every((e) => !e.isConnected)) { ouverts.delete(raison); majCede(); } });
     }, (n - 1 - i) * 90);
   });
-  window.setTimeout(() => { if (jetons.get(raison) === jeton) { retirer(raison); orb.setOuvert(raison, false); masquants.delete(raison); majFiche(); } }, 90 * n + 900);
+  window.setTimeout(() => { if (jetons.get(raison) === jeton) { retirer(raison); cylindre.setOuvert(raison, false); masquants.delete(raison); majFiche(); } }, 90 * n + 900);
 }

@@ -1,8 +1,8 @@
 // Index de l'aide et de la palette de commandes : les phrases qu'on peut dire à JARVIS, rangées à la main dans l'une des 21 catégories
-// du cylindre (orb_themes.ts). Chaque phrase est un exemple qui marche (resolvers de backend/plugins, commandes locales, actions de
+// du cylindre (cylindre_themes.ts). Chaque phrase est un exemple qui marche (resolvers de backend/plugins, commandes locales, actions de
 // l'IA), écrits comme des phrases complètes. Pour ajouter une commande : l'écrire dans la bonne catégorie.
 // La sous-catégorie est celle que la roue de recherche choisirait pour la phrase (même `choisir`), si elle tombe dans la même catégorie.
-import { CATEGORIES, choisir } from "../orb_themes";
+import { CATEGORIES, choisir } from "../cylindre_themes";
 
 export interface CommandeAide { texte: string; cat: string; sous: string }
 

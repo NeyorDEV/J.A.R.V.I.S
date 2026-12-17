@@ -1,6 +1,6 @@
 """Annonce au HUD le module réellement exécuté (catégorie et sous-catégorie du cylindre).
 
-La roue de recherche de l'orbe (interfaces/frontend/src/orb_themes.ts) devine d'abord la catégorie par mots-clés d'après la
+La roue de recherche du cylindre (interfaces/frontend/src/cylindre_themes.ts) devine d'abord la catégorie par mots-clés d'après la
 phrase ; ce module envoie ensuite `module_trouve`, et la roue s'arrête sur ce que JARVIS fait vraiment, même pour une
 phrase mal transcrite ou une formulation imprévue.
 
@@ -9,7 +9,7 @@ Trois sources, de la plus précise à la moins précise :
   2. le nom du resolver qui a répondu (RESOLVEUR_VERS_CATEGORIE) ;
   3. le nom de l'action JSON produite par l'IA (ACTION_VERS_CATEGORIE).
 Sans sous-catégorie, le HUD la devine d'après la phrase, à l'intérieur de la catégorie annoncée.
-Les noms doivent être exactement ceux de orb_themes.ts (vérifié par scratch/outils_test/test_module_catalogue.py).
+Les noms doivent être exactement ceux de cylindre_themes.ts (vérifié par scratch/outils_test/test_module_catalogue.py).
 """
 
 import json

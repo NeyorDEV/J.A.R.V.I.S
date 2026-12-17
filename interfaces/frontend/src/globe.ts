@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { fermerPleinEcran, ouvrirPleinEcran } from "./hud/plein_ecran";
-import { orb } from "./hud/orb_state";
+import { cylindre } from "./hud/cylindre_etat";
 
 /**
  * JARVIS GLOBE 3D — Terre réaliste Three.js, pilotée par le backend (window.jarvisGlobe)
@@ -33,7 +33,7 @@ const canvas = document.getElementById("globe-canvas") as HTMLCanvasElement;
 const mapOverlay = document.getElementById("map-overlay") as HTMLDivElement | null;
 const tLabel = document.getElementById("globe-target-label");
 const cLabel = document.getElementById("globe-coords");
-const orbCanvas = document.getElementById("orb-canvas") as HTMLCanvasElement;
+const cylindreCanvas = document.getElementById("cylindre-canvas") as HTMLCanvasElement;
 
 // Vol en cours : direction (dans le repère de la Terre, suit sa rotation) et distance au
 // centre. distanceOnly : zoom / recul sur place (la direction suit la caméra, ce qui laisse
@@ -349,10 +349,10 @@ let showTimer: ReturnType<typeof setTimeout> | null = null;
 let hideTimer: ReturnType<typeof setTimeout> | null = null;
 let enFermeture = false;
 
-/** La petite orbe du coin montre le cylindre, pas l'écran d'où le globe est sorti (réduit, il formait un panneau illisible). */
-function reduireOrbe() {
-  orbCanvas?.classList.add("minimized");
-  orb.setOuvert("globe", false);
+/** Le cylindre réduit du coin montre le cylindre lui-même, pas l'écran d'où le globe est sorti (réduit, il formait un panneau illisible). */
+function reduireCylindre() {
+  cylindreCanvas?.classList.add("minimized");
+  cylindre.setOuvert("globe", false);
 }
 
 function show() {
@@ -364,10 +364,10 @@ function show() {
   overlay.style.display = "flex";
   enFermeture = false;
   if (wasHidden) {
-    // le globe sort du cylindre ; l'orbe ne se réduit qu'une fois le globe étendu par-dessus
+    // le globe sort du cylindre ; le cylindre ne se réduit qu'une fois le globe étendu par-dessus
     overlay.style.transition = "none"; overlay.style.opacity = "1";
-    ouvrirPleinEcran("globe", overlay, ["JEUX ET 3D", "Globe"], () => { reduireOrbe(); });
-  } else reduireOrbe();
+    ouvrirPleinEcran("globe", overlay, ["JEUX ET 3D", "Globe"], () => { reduireCylindre(); });
+  } else reduireCylindre();
 
   // Masquer les brackets HUD pour l'intégration
   document.querySelectorAll(".globe-bracket").forEach(b => (b as HTMLElement).style.opacity = "0");
@@ -394,14 +394,14 @@ function hide() {
   flightTarget = null;
 
   if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
-  // le globe se rétracte dans le cylindre (l'orbe reprend sa taille), puis disparaît
+  // le globe se rétracte dans le cylindre (le cylindre reprend sa taille), puis disparaît
   if (overlay.style.display === "flex") enFermeture = true;
   fermerPleinEcran("globe", overlay, () => {
     enFermeture = false;
     overlay.style.transition = "none"; overlay.style.opacity = "0";
     overlay.style.display = "none";
     stopLoop();
-  }, () => { orbCanvas?.classList.remove("minimized"); orb.setOuvert("globe", true); });
+  }, () => { cylindreCanvas?.classList.remove("minimized"); cylindre.setOuvert("globe", true); });
   clearGroups();
   notifyBackend(false);
 }

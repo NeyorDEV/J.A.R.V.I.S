@@ -1,45 +1,45 @@
 import { initHoloClock } from "../holo_clock";
-import { createOrb, type Orb, type OrbState } from "../orb_cylindre";
+import { createCylindre, type Cylindre, type CylindreState } from "../cylindre";
 import { badgeEl, badgeLabelEl, canvas, errorEl, micBtnEl, statusEl, visualizerHudEl } from "./dom_refs";
 
-// ── Orb ───────────────────────────────────────────────────────────────────────
-export let orb!: Orb;
+// ── Cylindre ───────────────────────────────────────────────────────────────────────
+export let cylindre!: Cylindre;
 
-export function initOrb(): void {
-  orb = createOrb(canvas);
+export function initCylindre(): void {
+  cylindre = createCylindre(canvas);
   initHoloClock();
 
-  // Load and apply the saved color theme / orb style
-  const savedOrbStyle = localStorage.getItem("jarvis-orb-style") || "cyan";
-  orb.setTheme(savedOrbStyle);
+  // Load and apply the saved color theme / cylindre style
+  const styleCylindreSauve = localStorage.getItem("jarvis-orb-style") || "cyan";
+  cylindre.setTheme(styleCylindreSauve);
 
-  // Mode économe (allège l'orbe pour ne pas gêner un jeu)
+  // Mode économe (allège le cylindre pour ne pas gêner un jeu)
   let ecoSauve = "auto";
   try { ecoSauve = localStorage.getItem("jarvis-orb-eco") || "auto"; } catch { /* stockage indisponible */ }
-  orb.setEco(ecoSauve);
-  const ecoSelect = document.getElementById("settings-orb-eco") as HTMLSelectElement | null;
+  cylindre.setEco(ecoSauve);
+  const ecoSelect = document.getElementById("settings-cylindre-eco") as HTMLSelectElement | null;
   if (ecoSelect) {
     ecoSelect.value = ecoSauve;
     ecoSelect.addEventListener("change", () => {
       try { localStorage.setItem("jarvis-orb-eco", ecoSelect.value); } catch { /* stockage indisponible */ }
-      orb.setEco(ecoSelect.value);
+      cylindre.setEco(ecoSelect.value);
     });
   }
 
   // Initialize select element value
-  const orbStyleSelect = document.getElementById("settings-orb-style") as HTMLSelectElement;
-  if (orbStyleSelect) {
-    orbStyleSelect.value = savedOrbStyle;
-    // Aperçu immédiat : l'orbe, l'horloge et les paroles changent de couleur dès le choix
-    orbStyleSelect.addEventListener("change", () => {
-      localStorage.setItem("jarvis-orb-style", orbStyleSelect.value);
-      orb.setTheme(orbStyleSelect.value);
+  const cylindreStyleSelect = document.getElementById("settings-cylindre-style") as HTMLSelectElement;
+  if (cylindreStyleSelect) {
+    cylindreStyleSelect.value = styleCylindreSauve;
+    // Aperçu immédiat : le cylindre, l'horloge et les paroles changent de couleur dès le choix
+    cylindreStyleSelect.addEventListener("change", () => {
+      localStorage.setItem("jarvis-orb-style", cylindreStyleSelect.value);
+      cylindre.setTheme(cylindreStyleSelect.value);
     });
   }
 }
 
 // ── State labels (French) ────────────────────────────────────────────────────
-const STATE_LABELS: Record<OrbState, string> = {
+const STATE_LABELS: Record<CylindreState, string> = {
   idle: "",
   listening: "ecoute...",
   thinking: "reflexion...",
@@ -47,8 +47,8 @@ const STATE_LABELS: Record<OrbState, string> = {
   searching: "recherche..."
 };
 
-export function applyState(state: OrbState): void {
-  orb.setState(state);
+export function applyState(state: CylindreState): void {
+  cylindre.setState(state);
   if (state === "thinking") window.dispatchEvent(new CustomEvent("jarvis-recherche"));   // nouvelle demande : les écrans de résultats se retirent (panels/ecran_module.ts)
   statusEl.textContent = STATE_LABELS[state];
 

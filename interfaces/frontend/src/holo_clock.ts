@@ -1,7 +1,7 @@
 import { nomJour, nomMois } from "./i18n/i18n";
 /**
  * J.A.R.V.I.S — Horloge « lignes » (canvas 2D) : l'heure en grand entre deux lignes fines à repères ;
- * le curseur de la ligne de gauche avance avec les secondes, la date est dessous. Même teinte que l'orbe.
+ * le curseur de la ligne de gauche avance avec les secondes, la date est dessous. Même teinte que le cylindre.
  */
 
 

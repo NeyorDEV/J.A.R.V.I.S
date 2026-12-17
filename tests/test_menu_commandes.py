@@ -11,7 +11,7 @@ def _lire(*chemin):
 
 
 def test_toutes_les_sous_categories_ont_une_commande():
-    themes, menu = _lire("orb_themes.ts"), _lire("hud", "menu_roue.ts")
+    themes, menu = _lire("cylindre_themes.ts"), _lire("hud", "menu_roue.ts")
     morceaux = re.split(r'\{ nom: "([^"]+)",', themes.split("CATEGORIES: Categorie[] = [")[1])[1:]
     sous = [f"{cat}|{nom}" for cat, bloc in zip(morceaux[::2], morceaux[1::2]) for nom in re.findall(r'\bs\("([^"]+)"', bloc)]
     assert len(sous) > 120

@@ -2,7 +2,7 @@
  * J.A.R.V.I.S — Interface Web (HUD)
  *
  * Point d'entrée du HUD : n'orchestre plus que le démarrage. La logique vit dans
- *   hud/    — état partagé, orbe, menus, paramètres, clavier, aide, minuteur, carrousel...
+ *   hud/    — état partagé, cylindre, menus, paramètres, clavier, aide, minuteur, carrousel...
  *   ws/     — connexion WebSocket (ws://localhost:8765) et traitement des messages du backend
  *   panels/ — panneaux (atelier de code, confirmation, météo, recette, coffre-fort...)
  *
@@ -10,7 +10,7 @@
  * exactement celui de l'ancien main.ts monolithique : ne pas le réordonner.
  */
 
-import "./orb_cylindre";
+import "./cylindre";
 import { injectVisionButton } from "./screen_capture";
 import { initJarvisGlobe } from "./globe";
 import { initWidgets } from "./widgets";
@@ -44,7 +44,7 @@ import { initControlButtons, initPanelShortcuts } from "./hud/control_buttons";
 import { initVues3D } from "./hud/vues_3d";
 import { initKeyboard } from "./hud/keyboard";
 import { initMenu } from "./hud/menu";
-import { applyState, initOrb, setConnected, setMuted } from "./hud/orb_state";
+import { applyState, initCylindre, setConnected, setMuted } from "./hud/cylindre_etat";
 import { initSettingsForm, initSettingsNav } from "./hud/settings";
 import { initClock } from "./hud/timer_clock";
 import { initSwarmLounge, initWebsiteBuilderHud } from "./panels/code_workshop";
@@ -77,8 +77,8 @@ initWebsiteBuilderHud();
 // ── Langue du HUD (avant tout panneau : traduit le DOM déjà présent puis observe les ajouts) ──
 initI18n();
 
-// ── Orb ──
-initOrb();
+// ── Cylindre ──
+initCylindre();
 
 initMenu();
 initKeyboard();

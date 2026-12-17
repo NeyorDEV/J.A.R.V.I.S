@@ -1,8 +1,8 @@
 import { esc } from "../panels/pm_utils";
-import { type OrbState } from "../orb_cylindre";
+import { type CylindreState } from "../cylindre";
 import { statusEl } from "../hud/dom_refs";
 import { showHelpHUD } from "../hud/help_hud";
-import { applyState, orb, setMuted } from "../hud/orb_state";
+import { applyState, cylindre, setMuted } from "../hud/cylindre_etat";
 import { showSubtitles } from "../hud/subtitles";
 import { addTimer, removeTimer, startTimer, stopTimer } from "../hud/timer_clock";
 import { updateVoiceVaultUI } from "../panels/vault_panel";
@@ -17,7 +17,7 @@ import { type JarvisMessage } from "./message_types";
 import { donneesOutils, signalerOutils, type AlarmeHud } from "../hud/donnees_outils";
 
 // Messages backend : coffre-fort, actions DOM, aide, minuteur, globe, sous-titres,
-// stats système, panneaux, recette, état de l'orbe (fin du gestionnaire de main.ts).
+// stats système, panneaux, recette, état du cylindre (fin du gestionnaire de main.ts).
 export function handleHudMessage(data: JarvisMessage, pushDomAction: (domAction: any) => void): void {
   // ── VOICE VAULT WEBSOCKET HANDLERS ──
   if (data.type === "vault_status" || data.type === "vault_unlock_result" || data.type === "vault_file_added" || data.type === "vault_file_deleted" || data.type === "vault_lock_result") {
@@ -64,7 +64,7 @@ export function handleHudMessage(data: JarvisMessage, pushDomAction: (domAction:
     return;
   }
   if (data.action === "set_volume" && typeof data.volume === "number") {
-    orb.setVolume(data.volume);
+    cylindre.setVolume(data.volume);
     return;
   }
   if (data.action === "agent_pc_etat") {
@@ -84,7 +84,7 @@ export function handleHudMessage(data: JarvisMessage, pushDomAction: (domAction:
     return;
   }
   if (data.action === "souvenir_utilise") {
-    orb.souvenir(typeof data.n === "number" ? data.n : 1);
+    cylindre.souvenir(typeof data.n === "number" ? data.n : 1);
     return;
   }
   if (data.action === "menu_roue") {
@@ -92,7 +92,7 @@ export function handleHudMessage(data: JarvisMessage, pushDomAction: (domAction:
     return;
   }
   if (data.action === "mic_level" && typeof data.level === "number") {
-    orb.setMicLevel(data.level);
+    cylindre.setMicLevel(data.level);
     return;
   }
   if (data.action === "jarvis_text" && typeof data.text === "string") {
@@ -100,7 +100,7 @@ export function handleHudMessage(data: JarvisMessage, pushDomAction: (domAction:
     return;
   }
   if (data.action === "interim_speech" && typeof data.text === "string") {
-    orb.noteText(data.text);
+    cylindre.noteText(data.text);
     const container = document.getElementById("subtitle-hud")!;
     const textEl = document.getElementById("subtitle-text")!;
     const metaEl = document.getElementById("subtitle-meta")!;
@@ -122,7 +122,7 @@ export function handleHudMessage(data: JarvisMessage, pushDomAction: (domAction:
   }
 
   if (data.action === "module_trouve" && typeof data.categorie === "string") {
-    orb.setModule(data.categorie, typeof data.sous === "string" ? data.sous : null);
+    cylindre.setModule(data.categorie, typeof data.sous === "string" ? data.sous : null);
     return;
   }
 
@@ -158,13 +158,13 @@ export function handleHudMessage(data: JarvisMessage, pushDomAction: (domAction:
   }
 
   if (data.state) {
-    applyState(data.state as OrbState);
+    applyState(data.state as CylindreState);
     if (data.status_text && statusEl) {
       statusEl.textContent = data.status_text;
     }
   }
   if (typeof data.volume === "number") {
-    orb.setVolume(data.volume);
+    cylindre.setVolume(data.volume);
   }
   if (typeof data.muted === "boolean") {
     setMuted(data.muted);

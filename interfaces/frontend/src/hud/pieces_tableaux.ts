@@ -3,7 +3,7 @@
 // affiché / masqué et exposent leur état (lireEtat…) et leurs actions. Rien n'est inventé : une donnée absente est écrite comme telle.
 import { locale } from "../i18n/i18n";
 import { rafraichirPieces, type PieceDef } from "./eclate";
-import type { ContenuCylindre } from "../orb_cylindre";
+import type { ContenuCylindre } from "../cylindre";
 import { AX, AX2, COUL, bornes, courbe, donut, ticks } from "./fin_graph";
 import { esc, formatDate, formatTaille } from "../panels/pm_utils";
 import { lireEtatSysteme } from "../panels/system_panel";

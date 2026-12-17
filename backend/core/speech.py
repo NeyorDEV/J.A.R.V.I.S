@@ -34,7 +34,7 @@ speak_volume = 0.0
 STOP_PARLER = False
 stop_depuis = 0.0   # instant du dernier « stop » (cf. parler)
 parole_queue = queue.Queue()
-_SANS_ORBE = set()  # phrases dites sans animer l'orbe du HUD (accueil du lancement)
+_SANS_CYLINDRE = set()  # phrases dites sans animer le cylindre du HUD (accueil du lancement)
 _DIT_APRES_TRADUCTION = set()  # phrases dont la ligne « [DIT] » de la console attend la traduction (mode anglais)
 
 
@@ -133,8 +133,8 @@ async def _jouer_tts_fichier(texte, tmp_path):
     envoyer_etat_hud = getattr(builtins, "envoyer_etat_hud", None)
     envoyer_texte_hud = getattr(builtins, "envoyer_texte_hud", None)
     envoyer_volume_hud = getattr(builtins, "envoyer_volume_hud", None)
-    if texte in _SANS_ORBE:  # l'orbe reste en veille : ni état « speaking », ni volume
-        _SANS_ORBE.discard(texte)
+    if texte in _SANS_CYLINDRE:  # le cylindre reste en veille : ni état « speaking », ni volume
+        _SANS_CYLINDRE.discard(texte)
         envoyer_etat_hud = envoyer_volume_hud = None
 
     is_speaking = True
@@ -291,7 +291,7 @@ def vider_files():
         except Exception:
             break
 
-def parler(texte, print_console=True, orbe=True, role=None):
+def parler(texte, print_console=True, cylindre=True, role=None):
     global STOP_PARLER
     if STOP_PARLER:
         # « Stop » coupe la réponse en cours ; mais le drapeau restait levé jusqu'à la
@@ -334,8 +334,8 @@ def parler(texte, print_console=True, orbe=True, role=None):
     except Exception as _exc_silencieuse:
         from core.trace_erreurs import noter
         noter("core/speech.py:320", _exc_silencieuse)
-    if not orbe:
-        _SANS_ORBE.add(texte)
+    if not cylindre:
+        _SANS_CYLINDRE.add(texte)
     if role:
         _ROLES[texte] = role
     parole_queue.put(texte)

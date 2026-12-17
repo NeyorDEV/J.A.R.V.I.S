@@ -95,13 +95,13 @@ function updateClock() {
   const clockEl = document.getElementById("globe-clock");
   if (clockEl) clockEl.textContent = timeStr;
 
-  // Orb HUD clock (top of screen, always visible)
-  const orbTime = document.getElementById("orb-time-display");
-  if (orbTime) orbTime.textContent = timeStr;
+  // Cylindre HUD clock (top of screen, always visible)
+  const cylindreTime = document.getElementById("cylindre-time-display");
+  if (cylindreTime) cylindreTime.textContent = timeStr;
 
-  const orbDate = document.getElementById("orb-date-display");
-  if (orbDate) {
-    orbDate.textContent = now.toLocaleDateString(locale(), {
+  const cylindreDate = document.getElementById("cylindre-date-display");
+  if (cylindreDate) {
+    cylindreDate.textContent = now.toLocaleDateString(locale(), {
       day: '2-digit', month: '2-digit', year: 'numeric'
     });
   }

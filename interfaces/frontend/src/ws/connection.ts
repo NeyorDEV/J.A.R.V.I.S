@@ -2,7 +2,7 @@ import { recevoirTraduction, traduireMessage } from "../i18n/i18n";
 import { captureFrame } from "../screen_capture";
 import { wsRef } from "../ws_link";
 import { createDomActionQueue } from "../hud/dom_automation";
-import { applyState, setConnected } from "../hud/orb_state";
+import { applyState, setConnected } from "../hud/cylindre_etat";
 import { handleSettingsMessage } from "../hud/settings";
 import { hudState } from "../hud/state";
 import { handleCodeWorkshopMessage } from "../panels/code_workshop";

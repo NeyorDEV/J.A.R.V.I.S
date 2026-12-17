@@ -10,8 +10,8 @@ import { commandesAide, type CommandeAide } from "./aide_commandes";
 import { hideHelpHUD, showHelpHUD } from "./help_hud";
 import { addTimer, lireMinuteurs, resteMinuteur, stopTimer } from "./timer_clock";
 import { closeSettingsModal, ouvrirReglagesClassique } from "./settings";
-import { orb } from "./orb_state";
-import { CATEGORIES } from "../orb_themes";
+import { cylindre } from "./cylindre_etat";
+import { CATEGORIES } from "../cylindre_themes";
 import { esc } from "../panels/pm_utils";
 import { wsRef } from "../ws_link";
 import { DEVICES, NIVEAUX, ROOMS } from "../domotic_map";
@@ -64,7 +64,7 @@ function surligner(texte: string): string {
 function lancerCommande(c: CommandeAide | undefined): void {
   if (!c) return;
   if (!envoyerWs({ type: "user_input", text: c.texte })) { aide.msg = "JARVIS N'EST PAS CONNECTÉ"; majAide(); return; }
-  orb.noteText(c.texte);
+  cylindre.noteText(c.texte);
   aide.msg = `ENVOYÉE : ${c.texte.toUpperCase()}`;
   majAide();
   window.setTimeout(hideHelpHUD, 700);
@@ -340,7 +340,7 @@ function poser(id: string, valeur: string): void {
 const majReglages = (): void => rafraichirPieces("parametres");
 
 function rendreApparence(c: HTMLElement): void {
-  const accent = champ("settings-orb-style")?.value || "cyan", eco = champ("settings-orb-eco")?.value || "auto", langue = champ("settings-langue")?.value || "fr";
+  const accent = champ("settings-cylindre-style")?.value || "cyan", eco = champ("settings-cylindre-eco")?.value || "auto", langue = champ("settings-langue")?.value || "fr";
   const cur = ACCENTS.find((a) => a[0] === accent) ?? ACCENTS[0];
   c.innerHTML = `<div class="ec-lab" style="margin-bottom:8px">COULEUR</div><div>${ACCENTS.map(([v, nom, col]) => `<span class="ec-sw${v === accent ? " on" : ""}" data-sw="${v}" title="${nom}" role="button" style="background:${col};--col:${col}"></span>`).join("")}</div>
     <div style="height:3px;margin:10px 0 6px;background:linear-gradient(90deg,${cur[2]},transparent)"></div><div class="ec-sub">ACCENT ${cur[1]}</div>
@@ -348,8 +348,8 @@ function rendreApparence(c: HTMLElement): void {
     <div class="ec-lab" style="margin:14px 0 6px">LANGUE</div><div data-i18n-skip>${LANGUES.map(([v, nom]) => bouton(`data-langue="${v}"`, nom, v === langue ? "on" : "")).join("")}</div>`;
   surClic(c, (cible) => {
     const s = cible.closest("[data-sw]") as HTMLElement | null, e = cible.closest("[data-eco]") as HTMLElement | null, l = cible.closest("[data-langue]") as HTMLElement | null;
-    if (s?.dataset.sw) poser("settings-orb-style", s.dataset.sw);
-    else if (e?.dataset.eco) poser("settings-orb-eco", e.dataset.eco);
+    if (s?.dataset.sw) poser("settings-cylindre-style", s.dataset.sw);
+    else if (e?.dataset.eco) poser("settings-cylindre-eco", e.dataset.eco);
     else if (l?.dataset.langue) poser("settings-langue", l.dataset.langue);   // même gestionnaire que le select : effet immédiat + envoi au backend
     else return;
     majReglages();

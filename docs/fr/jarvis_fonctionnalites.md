@@ -133,7 +133,7 @@ programmée dans le système J.A.R.V.I.S.
 * Protection en temps réel : Moniteur résident activable à chaud pour bloquer l'écriture de scripts malveillants.
 
 ================================================================================
-18. CYLINDRE HOLOGRAPHIQUE ET ROUE DE RECHERCHE (frontend/src/orb_cylindre.ts, orb_themes.ts)
+18. CYLINDRE HOLOGRAPHIQUE ET ROUE DE RECHERCHE (frontend/src/cylindre.ts, cylindre_themes.ts)
 ================================================================================
 * Roue de recherche : la catégorie et la sous-catégorie sont devinées d'après la phrase, puis confirmées par le backend (module réellement exécuté).
 * Écran du cylindre : il s'ouvre pour les widgets et les panneaux, avec une fiche du module (phrase, mot reconnu, sous-catégories, rang, durée de recherche, étapes).

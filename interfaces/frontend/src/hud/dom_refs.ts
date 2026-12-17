@@ -1,7 +1,7 @@
 // Références DOM du HUD partagées entre modules (extraites de main.ts).
 
 // ── DOM refs ──────────────────────────────────────────────────────────────────
-export const canvas = document.getElementById("orb-canvas") as HTMLCanvasElement;
+export const canvas = document.getElementById("cylindre-canvas") as HTMLCanvasElement;
 export const statusEl = document.getElementById("status-text") as HTMLDivElement;
 export const errorEl = document.getElementById("error-text") as HTMLDivElement;
 export const badgeEl = document.getElementById("connection-badge") as HTMLDivElement;

@@ -1,11 +1,11 @@
-// Le cylindre de l'orbe s'étire en écran tant qu'un panneau de résultat est affiché (recette, courses,
+// Le cylindre s'étire en écran tant qu'un panneau de résultat est affiché (recette, courses,
 // état du système) ; les widgets météo / calendrier / musique, eux, attendent que l'écran soit ouvert puis
 // s'y posent. On observe leur classe plutôt que de modifier chaque panneau : ouverture ou fermeture,
 // quelle qu'en soit la cause (commande vocale, bouton, croix), le cylindre suit.
-import { orb } from "./orb_state";
+import { cylindre } from "./cylindre_etat";
 import { surveillerPleinEcran } from "./plein_ecran";
 import { fermerPieces, ouvrirPieces, type PieceDef } from "./eclate";
-import type { ContenuCylindre } from "../orb_cylindre";
+import type { ContenuCylindre } from "../cylindre";
 import { centreAgenda, centreMeteo, centreMusique, piecesAgenda, piecesMeteo, piecesMusique } from "./pieces_widgets";
 import { initOutilsEclates, piecesAide, piecesMaison, piecesMinuteurs, piecesReglages } from "./pieces_outils";
 import { centreAntivirus, centreDesinstall, centreLogiciels, centreSysteme, piecesAntivirus, piecesDesinstall, piecesLogiciels, piecesSysteme } from "./pieces_tableaux";
@@ -42,16 +42,16 @@ export function ouvrirEcran(raison: string, el: HTMLElement, mot = "", centre = 
   const jeton = ++compteur;
   jetons.set(raison, jeton);
   el.style.visibility = "hidden";
-  void orb.chercher(mot || undefined, module).then(() => {
-    if (jetons.get(raison) !== jeton) { orb.setOuvert(raison, false); return; }  // fermé entre-temps
-    orb.setOuvert(raison, true, el, centre);
+  void cylindre.chercher(mot || undefined, module).then(() => {
+    if (jetons.get(raison) !== jeton) { cylindre.setOuvert(raison, false); return; }  // fermé entre-temps
+    cylindre.setOuvert(raison, true, el, centre);
     const debut = performance.now();
     const id = window.setInterval(() => {
-      if (!orb.ecranOuvert() && performance.now() - debut < 3500) return;
+      if (!cylindre.ecranOuvert() && performance.now() - debut < 3500) return;
       clearInterval(id); attentes.delete(raison);
       if (jetons.get(raison) !== jeton) return;
       if (centre) {
-        const p = orb.emplacement(el);
+        const p = cylindre.emplacement(el);
         Object.assign(el.style, { left: `${p.left}px`, top: `${p.top}px`, right: "auto", bottom: "auto" });
       }
       el.style.visibility = "";
@@ -61,7 +61,7 @@ export function ouvrirEcran(raison: string, el: HTMLElement, mot = "", centre = 
         suiveurs.get(raison)?.disconnect();
         const suiveur = new ResizeObserver(() => {
           if (jetons.get(raison) !== jeton) return;
-          const q = orb.emplacement(el);
+          const q = cylindre.emplacement(el);
           Object.assign(el.style, { left: `${q.left}px`, top: `${q.top}px` });
         });
         suiveur.observe(el);
@@ -86,8 +86,8 @@ export function fermerEcran(raison: string, el?: HTMLElement, centre = false): v
     else window.setTimeout(() => { if (!jetons.has(raison)) reinitialiserPosition(el); }, centre ? 0 : 450);
   }
   // Un widget posé dans l'écran s'enfonce d'abord (0,45 s) : le cylindre garde son écran jusque-là, sinon il se replierait sous lui
-  if (centre && el) window.setTimeout(() => { if (!jetons.has(raison)) orb.setOuvert(raison, false); }, DUREE_ENFONCEMENT);
-  else orb.setOuvert(raison, false);
+  if (centre && el) window.setTimeout(() => { if (!jetons.has(raison)) cylindre.setOuvert(raison, false); }, DUREE_ENFONCEMENT);
+  else cylindre.setOuvert(raison, false);
 }
 
 // Éléments suivis par leur classe : ouverture ou fermeture, quelle qu'en soit la cause (voix, bouton, croix), l'écran suit.
@@ -142,7 +142,7 @@ export function initCylindreOuvert(): void {
   surveillerPleinEcran("#swarm-lounge-hud", "salon-agents", ["CRÉATION", "Projet"]);
   surveillerPleinEcran("#code-editor-modal", "editeur-code", ["CRÉATION", "Éditeur"]);
   // Aide (liste des commandes), minuteur, créateur de site, atelier de projets : même chose. Les panneaux latéraux météo et capteurs,
-  // posés sur les côtés du cylindre, sortent du sol (comme les panneaux de l'orbe) et s'y enfoncent : le cylindre ne s'étend pas pour eux.
+  // posés sur les côtés du cylindre, sortent du sol (comme les panneaux du cylindre) et s'y enfoncent : le cylindre ne s'étend pas pour eux.
   surveillerPleinEcran("#website-builder-hud", "createur-site", ["CRÉATION", "Site web"]);
   surveillerPleinEcran("#dev-swarm-hud", "atelier-projet", ["CRÉATION", "Projet"]);
   surveillerPleinEcran("#weather-panel", "panneau-meteo", ["MÉTÉO", null], { visible: (el) => el.classList.contains("wp-visible"), sol: true });

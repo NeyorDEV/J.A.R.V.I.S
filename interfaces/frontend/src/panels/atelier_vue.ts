@@ -2,7 +2,7 @@
 // Commandes communes souris / mains : tourner, deplacer, basculer, zoomer, eclater, choisir. Les mains (hand_tracking.ts) appelleront les mêmes fonctions.
 import * as THREE from "three";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
-import { orb } from "../hud/orb_state";
+import { cylindre } from "../hud/cylindre_etat";
 
 const CYAN = 0x2fe6ff, BLANC = 0xbff3ff;
 
@@ -81,7 +81,7 @@ const surEchap = (e: KeyboardEvent): void => { if (e.key === "Escape") pleinEcra
 
 function placerHote(): void {
   if (!hote) return;
-  const g = orb.geometrie(), plein = hote.classList.contains("plein");
+  const g = cylindre.geometrie(), plein = hote.classList.contains("plein");
   const h = plein ? window.innerHeight : Math.max(160, g.solY - g.haut), l = plein ? window.innerWidth : g.rayon * 1.9;
   Object.assign(hote.style, { left: `${plein ? 0 : g.cx - l / 2}px`, top: `${plein ? 0 : g.haut}px`, width: `${l}px`, height: `${h}px` });
   if (rendu) { rendu.setSize(l, h, false); camera.aspect = l / h; camera.updateProjectionMatrix(); }
@@ -222,7 +222,7 @@ export function fermerVue(): void {
   liberer();
   morceaux = [];
   zoom = 1; ecl = 0;   // la pièce suivante s'ouvre assemblée, à la bonne taille
-  rendu?.forceContextLoss();   // sans cela chaque ouverture garde un contexte WebGL (16 au plus, l'orbe finirait par perdre le sien)
+  rendu?.forceContextLoss();   // sans cela chaque ouverture garde un contexte WebGL (16 au plus, le cylindre finirait par perdre le sien)
   rendu?.dispose();
   rendu = null;
   hote?.remove();

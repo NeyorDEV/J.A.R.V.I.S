@@ -94,8 +94,8 @@ export async function toggleHandTracking(active?: boolean): Promise<boolean> {
         document.body.classList.add("ar-mode-active");
         
         // Réduire le cylindre dans le coin bas gauche (classe « minimized », voir 01_base_hud.css)
-        const orbCanvas = document.getElementById("orb-canvas");
-        if (orbCanvas) orbCanvas.classList.add("minimized");
+        const cylindreCanvas = document.getElementById("cylindre-canvas");
+        if (cylindreCanvas) cylindreCanvas.classList.add("minimized");
 
         // Créer un bouton de sortie flottant d'urgence "QUITTER AR" au sommet de l'écran
         let exitBtn = document.getElementById("ar-exit-floating-btn");
@@ -152,11 +152,11 @@ export async function toggleHandTracking(active?: boolean): Promise<boolean> {
     }
     
     // Rendre sa taille au cylindre si le globe n'est pas affiché
-    const orbCanvas = document.getElementById("orb-canvas");
+    const cylindreCanvas = document.getElementById("cylindre-canvas");
     const globeOverlay = document.getElementById("globe-overlay");
     const globeVisible = globeOverlay && globeOverlay.style.display !== "none" && globeOverlay.style.opacity === "1";
-    if (orbCanvas && !globeVisible) {
-      orbCanvas.classList.remove("minimized");
+    if (cylindreCanvas && !globeVisible) {
+      cylindreCanvas.classList.remove("minimized");
     }
     return false;
   }
@@ -621,7 +621,7 @@ function simulateDomClick(x: number, y: number) {
 
   if (
     element && 
-    element.id !== "orb-canvas" && 
+    element.id !== "cylindre-canvas" && 
     element.id !== "globe-canvas" && 
     element.id !== "hand-video" && 
     element.id !== "hand-canvas" && 
