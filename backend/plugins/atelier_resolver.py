@@ -30,7 +30,8 @@ _VEUX = re.compile(r"(?:je voudrais|j'aimerais|je veux|il me faut|j'ai besoin d'
 _PREFIXE_3D = re.compile(r"^(?:un|une)\s+(?:(?:modele|fichier)\s+(?:3d|stl)|stl|modelisation(?:\s+3d)?)\s+(?:(?:de|du|pour)\s+|d')")
 _PUIS_MODELISE = re.compile(r"^(?P<objet>.*\b3d\b.*?),\s*modelise[\s-](?:le|la)(?:[\s-]moi)?$")
 _SCAN = re.compile(r"^(?:me\s+)?(?:scan|scanne|scanner|numerise|numeriser)(?:[\s-]+moi)?\s+(?:(?:cet|cette|ce|mon|ma)\s+(?:objet|piece)\b|l'\s*(?:objet|piece)\b|ca en 3d\b)|^regarde ce que je te montre$")
-_SCAN_ORGA = re.compile(r"^(?:me\s+)?(?:scan|scanne|scanner|numerise|numeriser|modelise|modeliser)(?:[\s-]+moi)?\s+(?:cet objet|cette piece|ca|l'objet)\s+(?:en\s+(?:organique|forme libre|detail)|par photo|avec l'ia)$")
+_SCAN_ORGA = re.compile(r"^(?:me\s+)?(?:scan|scanne|scanner|numerise|numeriser|modelise|modeliser)(?:[\s-]+moi)?\s+(?:cet objet|cette piece|ca|l'objet|cette figurine|cette peluche)\s+(?:en\s+(?:organique|forme libre|detail|une\s+(?:seule\s+)?photo)|(?:par|avec|a partir d'|d'apres)\s*(?:une\s+|1\s+)?(?:seule\s+)?photo|avec l'ia)$")
+_PHOTO_3D = re.compile(r"^(?:transforme|convertis|fais)(?:[\s-]+moi)?\s+(?:cette photo|ca|une photo)\s+en\s+(?:modele\s+)?3d$")
 _CANON = re.compile(r"^\s*atelier\s*:\s*(?P<objet>.+)$", re.S)   # phrase canonique (routeur d'intentions, action atelier_task)
 _ARRETE = re.compile(r"^(?:arrete|stoppe|stop|coupe|annule|interromps)\s+(?:l'\s*atelier|la modelisation|le scan)(?: 3d| en cours)?$")
 # Pièce en cours seulement
@@ -322,7 +323,7 @@ async def resoudre_atelier(cmd: str):
             return None
         atelier.arreter()
         return f"J'interromps l'atelier{nom_virgule()}."
-    if _SCAN_ORGA.match(reste):
+    if _SCAN_ORGA.match(reste) or _PHOTO_3D.match(reste):
         if (refus := _occupation()) is not None:
             return refus
         _annoncer()

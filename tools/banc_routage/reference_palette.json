@@ -303,7 +303,7 @@
  "Enlève la coupe": null,
  "Fais-moi comme le boîtier d'hier mais plus grand": null,
  "Exporte la pièce en 3MF": null,
- "Scanne cet objet en organique": "resoudre_atelier",
+ "Modélise cet objet à partir d'une photo": "resoudre_atelier",
  "Crée une vidéo d'un chat astronaute": "resoudre_video",
  "Modifie la vidéo : il neige": "resoudre_video",
  "Ferme la vidéo": "resoudre_video",

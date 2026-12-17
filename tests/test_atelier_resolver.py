@@ -137,7 +137,7 @@ def test_les_autres_commandes_ne_sont_pas_prises(phrase):
     assert not any(getattr(res, r).match(t) for r in ("_IMPORTE", "_IMPRIMABLE", "_DIMENSIONS", "_COUPE", "_SANS_COUPE", "_COMME"))
 
 
-@pytest.mark.parametrize("phrase", ["scanne cet objet en organique", "numérise cet objet en forme libre", "modélise-moi cet objet par photo"])
+@pytest.mark.parametrize("phrase", ["scanne cet objet en organique", "numérise cet objet en forme libre", "modélise-moi cet objet par photo", "modélise cet objet à partir d'une photo", "scanne cet objet avec une seule photo", "scanne cette figurine en une photo"])
 def test_scan_organique_reconnu(phrase):
     assert res._SCAN_ORGA.match(res._norm(phrase))
 
