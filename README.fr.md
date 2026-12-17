@@ -15,10 +15,10 @@
   [![GitHub](https://img.shields.io/badge/github-NeyorDEV%2FJ.A.R.V.I.S-181717?logo=github&logoColor=white)](https://github.com/NeyorDEV/J.A.R.V.I.S)
 </div>
 
+https://github.com/user-attachments/assets/6b347361-fc19-40a8-b8f9-3a3f5c3e2c78
+
 <p align="center">
-  <video src="docs/images/demo.fr.mp4" poster="docs/images/apercu.webp" width="900" controls muted loop playsinline>Démo de J.A.R.V.I.S : des commandes vocales enchaînées sur le HUD</video>
-  <br />
-  <sub><i>Le HUD au repos : le cylindre holographique, l'horloge et la barre de commande. Menus, widgets et panneaux sortent du cylindre à la voix.</i></sub>
+  <sub><i>Commandes vocales enchaînées sur le HUD. Menus, widgets et panneaux sortent du cylindre à la voix.</i></sub>
 </p>
 
 ---

@@ -15,10 +15,10 @@
   [![GitHub](https://img.shields.io/badge/github-NeyorDEV%2FJ.A.R.V.I.S-181717?logo=github&logoColor=white)](https://github.com/NeyorDEV/J.A.R.V.I.S)
 </div>
 
+https://github.com/user-attachments/assets/d1390978-0861-4b70-af7e-fd5189984a0a
+
 <p align="center">
-  <video src="docs/images/demo.en.mp4" poster="docs/images/apercu.webp" width="900" controls muted loop playsinline>J.A.R.V.I.S demo: voice commands chained on the HUD</video>
-  <br />
-  <sub><i>The HUD at rest: the holographic cylinder, the clock and the command bar. Menus, widgets and panels come out of the cylinder on voice command.</i></sub>
+  <sub><i>Voice commands chained on the HUD. Menus, widgets and panels come out of the cylinder on voice command.</i></sub>
 </p>
 
 ---
