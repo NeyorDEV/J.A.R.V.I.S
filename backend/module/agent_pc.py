@@ -427,8 +427,8 @@ async def lancer(tache: str, origine: str = "") -> "str | None":
         except Exception as e:  # noqa: BLE001
             print(f"[AGENT PC] Repère à l'écran impossible ({type(e).__name__})")
 
-    # Gemini 4 Hydrogen d'abord (choix de l'utilisateur : meilleur que 3.8 Flash, sans le prix de Carbon) ; les autres en secours
-    modeles = modeles_pour("agent_pc", ["gemini-4-hydrogen"] + [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m])
+    # Gemini Helium d'abord (choix de l'utilisateur : meilleur que 3.8 Flash, sans le prix de Carbon) ; les autres en secours
+    modeles = modeles_pour("agent_pc", ["gemini-helium"] + [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m])
     agent = AgentPC(OutilsPC(_fabrique_systeme(), confirmer, audit_log.consigner, uia=UIAReel(), vision=VisionReelle(),
                              repondre=repondre, web=web, developpeur=developpeur), shared.client, modeles, panneau=panneau, relecteur=relecteur)   # pas de carte « Agent PC : … » : le panneau montre déjà la tâche et l'étape
     agent.outils.ecran_occupe = lambda: agent_web._courant is not None

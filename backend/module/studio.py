@@ -315,7 +315,7 @@ async def lancer(demande: str, projet: "str | None" = None) -> "str | None":
             from core.trace_erreurs import noter
             noter("module/studio.py:308", _exc_silencieuse)
 
-    modeles = modeles_pour("studio", ["gemini-4-hydrogen"] + [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m])
+    modeles = modeles_pour("studio", ["gemini-helium"] + [m for m in (shared.MODELS_LIST[1:2] + shared.MODELS_LIST[3:4] + shared.MODELS_LIST[:1]) if m])
     outils = OutilsDev(projets, nom, confirmer, audit_log.consigner, executeur=ExecuteurDocker(), ctx_docker=etat_docker, hote=studio_hote.executer)
     agent = AgentDev(outils, shared.client, modeles, panneau=panneau)   # pas de carte « Studio : … » : le panneau montre déjà projet et étape
     _courant = agent

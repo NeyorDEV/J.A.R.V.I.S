@@ -237,7 +237,7 @@ def _annuler_modifications(fichiers):
             print(f"[MUTATOR] Aucune copie en mémoire pour {rel} : laissé tel quel.")
 
 
-RELECTEUR = "gemini-4-hydrogen"
+RELECTEUR = "gemini-helium"
 
 
 def lancer_les_tests(racine=None, run=subprocess.run):

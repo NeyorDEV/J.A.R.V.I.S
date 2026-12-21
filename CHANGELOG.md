@@ -2,6 +2,7 @@
 
 ## Non publié
 
+- **Modèles** : Gemini Helium (`gemini-helium`) remplace Gemini 4 Hydrogen pour l'agent PC, le studio, le relecteur du mode développeur et le compteur de dépenses (mêmes prix : 1,50 / 7,50 $ le million de jetons).
 - **Atelier 3D** : bibliothèque de pièces vérifiées (vis, écrou, rondelle, entretoise, engrenage, boîtier) : sans cote dans la demande, la pièce sort sans appel au modèle ; avec des cotes, elle sert de base au modèle. Le modèle juge des rendus de la pièce d'après la demande et la corrige une fois. Cotes bornées par le modèle (`# plage 20-80`). « Importe le fichier x.stl » (Téléchargements, Documents, Bureau), « coupe la pièce » (plan de coupe, curseur COUPE), « est-ce que la pièce est imprimable ? » (surplombs et meilleure pose), « donne-moi les dimensions de la pièce », « fais comme le boîtier mais plus grand » (copie d'une pièce déjà faite).
 - **Atelier 3D (suite)** : export 3MF (« exporte la pièce en 3MF », bouton du panneau) ; vraies contraintes d'assemblage pour les scripts (`import assemblage` : poser_sur, centrer_sur, coaxial, a_cote, fusionner), qui suivent les cotes ; « scanne cet objet en organique » : une photo envoyée, après accord, à un service externe (Hugging Face TripoSR) pour les formes libres, importée comme un STL (jamais essayé en vrai).
 - **Anglais** : les ~30 commandes les plus courantes (lumières, minuteurs, météo, musique, volume, heure, capture, applications…) et toutes les phrases de l'aide sont comprises sans appel à Gemini (`core/commandes_en.py`) ; les autres passent toujours par la traduction.
